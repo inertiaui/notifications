@@ -423,6 +423,22 @@ class InboxNotification extends Model
     }
 
     /**
+     * Determine if a later notification with the notification's key replaced the given notification.
+     *
+     * The notification shows the message of the later notification then, so what the given notification still
+     * has to send, such as a channel that waits with `unlessReadWithin()`, a held digest, or a delayed push,
+     * would show an older message or one that is not meant for its channel.
+     */
+    public function supersedes(string $id): bool
+    {
+        if (! $this->isKeyed() || ! $this->includesNotification($id)) {
+            return false;
+        }
+
+        return Arr::last($this->collapsed['ids']) !== $id;
+    }
+
+    /**
      * Determine if the given notification is this one, or one that collapsed into it or replaced it.
      */
     public function includesNotification(string $id): bool

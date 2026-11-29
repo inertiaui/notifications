@@ -373,6 +373,10 @@ const isNewerCopy = (item: InboxItem, copy: InboxItem): boolean => {
     return (item.revision ?? 0) > (copy.revision ?? 0)
 }
 
+/** Whether two copies of a notification show the same message, such as the broadcast of one that a list loaded later. */
+const isSameMessage = (item: InboxItem, copy: InboxItem): boolean =>
+    item.type === copy.type && item.title === copy.title && item.body === copy.body && item.url === copy.url && item.toast === copy.toast
+
 /**
  * The notifications that arrived first, then the loaded ones. An arrival replaces the loaded copy of a notification only
  * when it is newer.
@@ -773,6 +777,9 @@ export function createInboxStore(): InternalInboxStore {
     const deleted = new Set<string>()
     // The newest copy of each notification whose message the server replaced, which the lists of pages may hold older copies of.
     const updates = new Map<string, InboxItem>()
+    // The notifications that a later notification with their key moved to another context, such as another team, with the
+    // revision of the copy that moved them. The older copies that lists hold stay out, until a copy arrives in this context.
+    const moved = new Map<string, number>()
     // Whether the user muted the thread of each group key that changed, with the revision of the change.
     const mutes = new Map<string, { muted: boolean; revision: number }>()
     // Whether the application offers pausing, from the shared prop, and the newest time that the server said
@@ -851,8 +858,14 @@ export function createInboxStore(): InternalInboxStore {
 
     const isDeleted = (id: string): boolean => deleted.has(id) || operations.some((operation) => operation.kind === 'delete' && operation.ids.includes(id))
 
+    const isMovedAway = (item: InboxItem): boolean => {
+        const revision = moved.get(item.id)
+
+        return revision !== undefined && (item.revision ?? Number.NEGATIVE_INFINITY) <= revision
+    }
+
     const belongs = (item: InboxItem, listFilter: InboxFilter, listCategory: string | null = null): boolean => {
-        if (isDeleted(item.id) || isExpired(item) || (listCategory !== null && item.category !== listCategory)) {
+        if (isDeleted(item.id) || isMovedAway(item) || isExpired(item) || (listCategory !== null && item.category !== listCategory)) {
             return false
         }
 
@@ -1057,6 +1070,29 @@ export function createInboxStore(): InternalInboxStore {
         loaded = loaded.filter((item) => !deleted.has(item.id))
     }
 
+    // Whether the store has a copy of the notification that the given one would show an older message over: a copy that
+    // arrived before and is as new, or a newer copy with another message that the list loaded or the server updated, such
+    // as after a later notification with its key replaced the given one. A list may load a notification before its own
+    // broadcast arrives, which still arrives for the lists of pages.
+    const hasNewerCopy = (item: InboxItem): boolean =>
+        arrived.some((copy) => copy.id === item.id && !isNewerCopy(item, copy)) ||
+        [...loaded, ...updates.values()].some((copy) => copy.id === item.id && isNewerCopy(copy, item) && !isSameMessage(copy, item))
+
+    // Drops a notification that a later notification with its key moved to another context, which the counts of this
+    // context no longer cover, and loads them again. A notification that this context never showed changes nothing.
+    const moveAway = (item: InboxItem): void => {
+        if (!known.has(item.id) && !arrived.some((copy) => copy.id === item.id) && !loaded.some((copy) => copy.id === item.id)) {
+            return
+        }
+
+        moved.set(item.id, item.revision ?? Number.POSITIVE_INFINITY)
+        arrived = arrived.filter((copy) => copy.id !== item.id)
+        loaded = loaded.filter((copy) => copy.id !== item.id)
+        recount()
+        emit()
+        void store.refresh()
+    }
+
     const reset = (): void => {
         generation++
         request++
@@ -1090,6 +1126,7 @@ export function createInboxStore(): InternalInboxStore {
         retained.clear()
         deleted.clear()
         updates.clear()
+        moved.clear()
         mutes.clear()
         pausable = false
         pause = { until: null, revision: Number.NEGATIVE_INFINITY }
@@ -1479,9 +1516,9 @@ export function createInboxStore(): InternalInboxStore {
         receive(value, counts) {
             const item = parseInboxItem(value)
 
-            // A copy that is not newer than the one that arrived before, such as a collapsed notification whose broadcasts
-            // crossed, would show an older message.
-            if (!item || url === undefined || deleted.has(item.id) || arrived.some((other) => other.id === item.id && !isNewerCopy(item, other))) {
+            // A copy that is not newer than one the store has would show an older message, such as a collapsed notification
+            // whose broadcasts crossed, or the delayed broadcast of a notification that a later one with its key replaced.
+            if (!item || url === undefined || deleted.has(item.id) || hasNewerCopy(item)) {
                 return undefined
             }
 
@@ -1489,9 +1526,12 @@ export function createInboxStore(): InternalInboxStore {
             const itemContext = isRecord(value) ? textOrNull(value.context) : null
 
             if (context !== null && itemContext !== null && itemContext !== context) {
+                moveAway(item)
+
                 return undefined
             }
 
+            moved.delete(item.id)
             arrived = [item, ...arrived.filter((other) => other.id !== item.id)].sort((a, b) => time(b.createdAt) - time(a.createdAt))
             remember([item])
 

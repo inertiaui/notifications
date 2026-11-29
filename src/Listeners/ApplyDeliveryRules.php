@@ -46,7 +46,7 @@ class ApplyDeliveryRules
 
         $stored = $this->findOrRecord($event, $message, $waits);
 
-        if ($waits && $this->removedOrReadWhileWaiting($event, $stored)) {
+        if ($waits && $this->removedReadOrReplacedWhileWaiting($event, $stored)) {
             return false;
         }
 
@@ -70,16 +70,17 @@ class ApplyDeliveryRules
     }
 
     /**
-     * Determine if the notification was removed or read while the channel waited.
+     * Determine if the notification was removed, read, or replaced while the channel waited.
      *
-     * A waiting channel skips a notification that was removed while it waited, such as by `Inbox::retract()`.
-     * A notification that the user turned off the notification center for was never stored, though, so a
+     * A waiting channel skips a notification that was removed while it waited, such as by `Inbox::retract()`,
+     * and one that a later notification with its key replaced, whose row the user reads in its place. A
+     * notification that the user turned off the notification center for was never stored, though, so a
      * missing row only means a removed notification when the notification center was meant to store it.
      */
-    protected function removedOrReadWhileWaiting(NotificationSending $event, ?InboxNotification $stored): bool
+    protected function removedReadOrReplacedWhileWaiting(NotificationSending $event, ?InboxNotification $stored): bool
     {
         if ($stored instanceof InboxNotification) {
-            return $stored->isRead();
+            return $stored->isRead() || $stored->supersedes((string) $event->notification->id);
         }
 
         return $this->goesToInbox($event);

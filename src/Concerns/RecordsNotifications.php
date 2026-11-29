@@ -3,6 +3,7 @@
 namespace InertiaUI\Notifications\Concerns;
 
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\RateLimiter;
@@ -216,6 +217,9 @@ trait RecordsNotifications
     /**
      * Get the row that another store of the given notification saved first, or replace the row that another
      * notification with the message's key saved first.
+     *
+     * The application's transaction may read a snapshot from before the other store saved its row, such as
+     * on MySQL, so we will read the row with a lock, which reads its newest version instead of the snapshot.
      */
     protected static function findOrReplaceStored(
         Model $notifiable,
@@ -223,13 +227,11 @@ trait RecordsNotifications
         InboxMessage $message,
         bool $quiet,
     ): ?InboxNotification {
-        $stored = self::findStored($notifiable, $notification->id, $message);
-
-        if ($stored instanceof InboxNotification && $stored->acceptsReplacement($notification->id, $message)) {
+        if ($message->getKey() !== null) {
             return self::replace($notifiable, $notification, $message, $quiet);
         }
 
-        return $stored;
+        return self::findStored($notifiable, $notification->id, $message, lock: true);
     }
 
     /**
@@ -301,11 +303,15 @@ trait RecordsNotifications
      *
      * The row is the notification's own, the row of the key of the message's `key()` or `once()`, which
      * may belong to another notification, or the row that the notification collapsed into, all of the
-     * notifiable model.
+     * notifiable model. With the lock, the row is locked until the transaction ends.
      */
-    public static function findStored(Model $notifiable, string $id, InboxMessage $message): ?InboxNotification
-    {
-        $stored = self::query($notifiable)->find($id);
+    public static function findStored(
+        Model $notifiable,
+        string $id,
+        InboxMessage $message,
+        bool $lock = false,
+    ): ?InboxNotification {
+        $stored = self::storedQuery($notifiable, $lock)->find($id);
 
         if ($stored instanceof InboxNotification) {
             return $stored;
@@ -314,7 +320,7 @@ trait RecordsNotifications
         $key = $message->getKey() ?? $message->getUniqueKey();
 
         if ($key !== null) {
-            return self::query($notifiable)
+            return self::storedQuery($notifiable, $lock)
                 ->where('unique_key', $key)
                 ->first();
         }
@@ -325,11 +331,21 @@ trait RecordsNotifications
 
         // The channels of one notification, and a retried job, collapse it only once, so we will look for the
         // row of its group key that it collapsed into, however many newer rows the group key opened since.
-        return self::query($notifiable)
+        return self::storedQuery($notifiable, $lock)
             ->where('group_key', $message->getGroup())
             ->whereNotNull('collapses_until')
             ->whereJsonContains('collapsed->ids', $id)
             ->first();
+    }
+
+    /**
+     * Get a query for the stored notifications of the notifiable model, which locks the rows it reads when asked.
+     *
+     * @return Builder<InboxNotification>
+     */
+    protected static function storedQuery(Model $notifiable, bool $lock): Builder
+    {
+        return self::query($notifiable)->when($lock, fn (Builder $query) => $query->lockForUpdate());
     }
 
     /**

@@ -453,6 +453,51 @@ describe('real-time updates', () => {
         expect(listItems(store, [], 'archived')).toEqual([])
     })
 
+    it('ignores the delayed broadcast of a notification that a later one with its key replaced in the loaded list', async () => {
+        const { store, calls } = setup()
+        const loading = store.load()
+        calls[0]!.resolve({
+            items: [
+                item('export', '2026-11-15T10:00:00Z', { title: 'Your files are ready', revision: 4 }),
+                item('invoice', '2026-11-15T09:00:00Z', { title: 'Invoice paid', revision: 4 }),
+            ],
+            nextCursor: null,
+        })
+        await loading
+
+        // Sent in the same second, before the list loaded.
+        expect(store.receive(item('export', '2026-11-15T10:00:00Z', { title: 'Exporting your files…', revision: 2 }))).toBeUndefined()
+        // The broadcast of a notification that the list loaded with the same message still arrives, for the lists of pages.
+        expect(store.receive(item('invoice', '2026-11-15T09:00:00Z', { title: 'Invoice paid', revision: 2 }))).toBeDefined()
+
+        expect(store.getSnapshot().items.map((notification) => notification.title)).toEqual(['Your files are ready', 'Invoice paid'])
+    })
+
+    it('drops a notification that a later one with its key moved to another context, until it comes back', async () => {
+        const { store, calls, flush } = setup()
+        store.sync({ inertiauiInbox: { url: '/inbox', user: 'A', ...summary(1, 1, 2, { context: 'acme' }) } }, 'visit')
+        const loading = store.load()
+        calls[0]!.resolve({ items: [item('export', '2026-11-15T10:00:00Z', { revision: 3 })], nextCursor: null })
+        await loading
+
+        // A notification that this context never showed changes nothing.
+        store.receive({ ...item('other', '2026-11-15T10:01:00Z', { revision: 4 }), context: 'globex' })
+        expect(calls).toHaveLength(1)
+
+        store.receive({ ...item('export', '2026-11-15T10:01:00Z', { revision: 5 }), context: 'globex' }, summary(1, 1, 5, { context: 'globex' }))
+
+        expect(store.getSnapshot().items).toEqual([])
+        expect(listItems(store, [item('export', '2026-11-15T10:00:00Z', { revision: 3 })], 'all')).toEqual([])
+        expect(calls[1]!.url).toBe('/inbox/counts')
+
+        calls[1]!.resolve({ counts: summary(0, 0, 6, { context: 'acme' }) })
+        await flush()
+        expect(store.getSnapshot().counts).toEqual({ unread: 0, unseen: 0 })
+
+        store.receive({ ...item('export', '2026-11-15T10:02:00Z', { revision: 7 }), context: 'acme' })
+        expect(store.getSnapshot().items.map((notification) => notification.id)).toEqual(['export'])
+    })
+
     it('applies the changes of other sessions to one notification and in bulk, in the order they were made', () => {
         const { store } = setup()
         const notification = item('a', '2026-11-15T09:00:00Z')

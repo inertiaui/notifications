@@ -8,7 +8,7 @@ import { pushStore } from './push'
 import { arrivalToast, createRealtime, inboxIdOfToast, inboxToastId, toastContent, type ArrivalToasts, type Realtime, type ViewAction } from './realtime'
 import { createToastStore, type ToastStore } from './toastStore'
 import { DEFAULT_TRANSLATIONS, formatTranslation, trans, translation, type TranslationValue } from './translations'
-import type { ErrorToastContent, ErrorToastMessages, NotificationsOptions, ToastAction, ToastOptions, ToastType, ToastUpdate } from './types'
+import type { ErrorToastContent, ErrorToastMessages, NotificationsOptions, Toast, ToastAction, ToastOptions, ToastType, ToastUpdate } from './types'
 
 /** The store shared by the `toast()` API and every Toaster in the application. */
 export const toastStore = createToastStore()
@@ -135,6 +135,27 @@ export function errorToastContent(error: unknown, messages: ErrorToastMessages):
 
 const viewAction = (): ViewAction => ({ label: trans('inbox_toast_view'), altText: trans('inbox_toast_view_alt') })
 
+/**
+ * Whether an open toast shows the toast of a notification. The server translates the label of the link to the notification's
+ * URL for a flashed toast, and the browser for a toast that arrives in real time, so that link counts by its URL alone.
+ */
+const showsContent = (open: Toast, { title, options }: { title: string; options: ToastOptions }, item: InboxItem): boolean => {
+    const same = (shown: unknown, next: unknown): boolean => (shown ?? undefined) === (next ?? undefined)
+    const target = (action: ToastAction | undefined): string =>
+        item.actions.length > 0 ? JSON.stringify([action?.label, action?.method, action?.href]) : JSON.stringify([action?.href])
+    const actions = options.actions ?? []
+
+    return (
+        same(open.type, options.type) &&
+        same(open.title, title) &&
+        same(open.description, options.description) &&
+        same(open.icon, options.icon) &&
+        same(open.image, options.image) &&
+        open.actions.length === actions.length &&
+        actions.every((action, index) => target(action) === target(open.actions[index]))
+    )
+}
+
 const showArrival = (item: InboxItem): void => {
     const content = arrivalToast(item, arrivalToasts, viewAction())
 
@@ -147,14 +168,14 @@ const showArrival = (item: InboxItem): void => {
         void pushStore.close([item.id])
     }
 
-    const { id, ...options } = content.options
-    const open = toastStore.getSnapshot().find((toast) => toast.id === id && toast.state !== 'closing')
+    const open = toastStore.getSnapshot().find((toast) => toast.id === content.options.id && toast.state !== 'closing')
 
     // The server already flashed the toast when the notification was sent during the user's own request. An open toast
-    // with another message belongs to a notification that a later notification with its key replaced, so it changes.
+    // that shows something else belongs to a notification that a later notification with its key replaced, so the new
+    // toast takes its place, with every field of its own.
     if (open) {
-        if (open.title !== content.title || open.description !== options.description) {
-            toastStore.update(open.id, { title: content.title, ...options })
+        if (!showsContent(open, content, item)) {
+            toastStore.add(content.title, content.options)
         }
 
         return

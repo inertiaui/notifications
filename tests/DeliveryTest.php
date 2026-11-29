@@ -499,6 +499,74 @@ it('holds back a notification with a key() whose once() key replaced the notific
     expect($this->sent)->toBe(['sms']);
 });
 
+it('skips a waiting channel of a notification that a later notification with its key() replaced', function (): void {
+    Queue::fake();
+
+    $this->user->notify(new ExportStatus('Exporting your files…', waiting: ['sms']));
+    $this->user->notify(new ExportStatus('Your files are ready', channels: ['inbox']));
+    sendQueued('inbox');
+
+    $this->travel(10)
+        ->minutes();
+    sendQueued('sms');
+
+    expect($this->user->inbox()->sole()->isRead())
+        ->toBeFalse()
+        ->and($this->sent)
+        ->toBe(['inbox', 'inbox']);
+});
+
+it('counts no replacement of the notification of a key() against the throttle when an observer cancels it', function (): void {
+    config(['inertia-notifications.inbox.throttle' => ['exports' => ['limit' => 2, 'seconds' => 60]]]);
+    $message = fn (string $title): InboxMessage => InboxMessage::make($title)
+        ->key('export-7')
+        ->category('exports');
+
+    InboxNotification::updating(fn (InboxNotification $notification): bool => $notification->data['title'] !== 'Cancelled');
+
+    Inbox::record($this->user, (string) Str::uuid(), 'test', $message('Exporting your files…'));
+    $cancelled = Inbox::record($this->user, (string) Str::uuid(), 'test', $message('Cancelled'));
+    $stored = Inbox::record($this->user, (string) Str::uuid(), 'test', $message('Your files are ready'));
+
+    expect($cancelled->data['title'])
+        ->toBe('Exporting your files…')
+        ->and($stored->data['title'])
+        ->toBe('Your files are ready')
+        ->and($stored->isThrottled())
+        ->toBeFalse();
+});
+
+it('replaces the notification of a key() that another connection stored after the transaction read an older snapshot', function (): void {
+    $default = DB::getDefaultConnection();
+    $message = fn (string $title): InboxMessage => InboxMessage::make($title)->key('export-7');
+
+    config(['database.connections.other' => config("database.connections.{$default}")]);
+
+    // RefreshDatabase runs the test in a transaction, which reads a snapshot from its first read on.
+    expect(Inbox::query($this->user)->where('unique_key', 'export-7')->exists())->toBeFalse();
+
+    DB::setDefaultConnection('other');
+    $first = Inbox::record($this->user, (string) Str::uuid(), 'test', $message('Exporting your files…'));
+    DB::setDefaultConnection($default);
+
+    // The other connection committed its row, which outlives the transaction of the test, so we will delete
+    // it once that transaction, which locks the row after replacing it, rolls back.
+    $this->beforeApplicationDestroyed(function () use ($default): void {
+        DB::connection($default)->rollBack();
+        DB::connection('other')->table('inbox_notifications')->delete();
+    });
+
+    $second = Inbox::record($this->user, (string) Str::uuid(), 'test', $message('Your files are ready'));
+
+    expect($second->id)
+        ->toBe($first->id)
+        ->and($second->data['title'])
+        ->toBe('Your files are ready');
+})->skip(
+    ! in_array(getenv('DB_CONNECTION'), ['mysql', 'mariadb'], true),
+    'Only MySQL and MariaDB keep reading the snapshot of a transaction after another connection commits.',
+);
+
 it('broadcasts the arrival of the notification that replaced the notification of a key() once, with the counts', function (): void {
     config(['inertia-notifications.inbox.broadcast_notifications' => true]);
 

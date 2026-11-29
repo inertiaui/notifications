@@ -45,11 +45,19 @@ trait ReplacesNotifications
                     return $row;
                 }
 
-                $row->fillReplacement($notification->id, $notification->type, $message);
+                $row->fillReplacement($notification->id, $notification->type, $message)->forceFill(['quiet' => $quiet]);
+
+                // An observer that cancels the update replaces nothing, so the delivery doesn't count against
+                // the throttle, and we will return the row as it is stored instead of the unsaved changes.
+                if (! $row->save()) {
+                    return $row->refresh();
+                }
 
                 self::addDeliveryFlags($notifiable, $row, $message, $quiet);
 
-                $row->save();
+                if ($row->isDirty()) {
+                    $row->save();
+                }
 
                 return $row;
             },

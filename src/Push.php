@@ -153,8 +153,8 @@ class Push
      * Dispatch the job that pushes the given stored notification to every device of the notifiable model.
      *
      * The `inbox` channel calls this once it stored the notification. A notification that collapsed into the
-     * stored one keeps the ID of its row, and so the tag of its push, so the device replaces the notification
-     * that it showed before.
+     * stored one, or replaced it through its key, keeps the ID of its row, and so the tag of its push, so the
+     * device replaces the notification that it showed before.
      */
     public static function dispatchFor(
         Model $notifiable,
@@ -166,7 +166,7 @@ class Push
             return;
         }
 
-        $job = new SendPushNotification($notifiable, self::payloadOf($stored, $message));
+        $job = new SendPushNotification($notifiable, self::payloadOf($stored, $message), (string) $notification->id);
 
         dispatch($job)
             ->onConnection(self::connection())

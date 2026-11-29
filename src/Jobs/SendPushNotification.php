@@ -33,18 +33,31 @@ class SendPushNotification implements ShouldQueue
      * Create a new job instance.
      *
      * @param  PushPayload  $payload  The push, whose ID is the ID of the stored notification that it shows.
+     * @param  string|null  $notificationId  The ID of the notification that the push delivers.
      */
     public function __construct(
         public Model $notifiable,
         public PushPayload $payload,
+        public ?string $notificationId = null,
     ) {}
 
     /**
      * Execute the job.
+     *
+     * The job drops the push of a notification that was removed, read, or archived while it waited in the queue.
+     * The `inbox` channel decided whether the notification arrived quietly or over the throttle when it dispatched
+     * the job. The job does not read these flags again, as a later notification that collapses into the same row,
+     * or replaces it, sets them with its own.
      */
     public function handle(PushSender $sender): void
     {
-        if ($this->removedReadOrArchivedWhileQueued()) {
+        $stored = Inbox::query($this->notifiable)->find($this->payload->id);
+
+        if (! $stored instanceof InboxNotification || $stored->isReadOrArchived()) {
+            return;
+        }
+
+        if ($this->replacedWhileQueued($stored)) {
             return;
         }
 
@@ -52,16 +65,16 @@ class SendPushNotification implements ShouldQueue
     }
 
     /**
-     * Determine if the stored notification was removed, read, or archived while the push waited in the queue.
+     * Determine if a later notification with the key of the pushed notification replaced it while the push waited.
      *
-     * The `inbox` channel decided whether the notification arrived quietly or over the throttle when it
-     * dispatched the job. The job does not read these flags again, as a later notification that collapses
-     * into the same row replaces them with its own.
+     * The later notification sends its own push with the same tag, which this older push would replace on the device.
+     * A job that was queued before the package gave it the ID of its notification is unserialized without the property,
+     * which `??` reads without an error, so it pushes as before.
      */
-    protected function removedReadOrArchivedWhileQueued(): bool
+    protected function replacedWhileQueued(InboxNotification $stored): bool
     {
-        $stored = Inbox::query($this->notifiable)->find($this->payload->id);
+        $notificationId = $this->notificationId ?? null;
 
-        return ! $stored instanceof InboxNotification || $stored->isReadOrArchived();
+        return $notificationId !== null && $stored->supersedes($notificationId);
     }
 }

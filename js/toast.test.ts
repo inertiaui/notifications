@@ -269,7 +269,7 @@ describe('Inertia integration', () => {
         expect(byTitle('Invoice paid')!.actions).toEqual([{ label: 'View', altText: 'Also in your notifications.', href: '/invoices/7' }])
     })
 
-    it('changes the open toast of a notification to the message of the notification with its key that replaced it', () => {
+    it('replaces the open toast of a notification with the toast of the notification with its key that replaced it', () => {
         const callbacks = new Map<string, (payload: unknown) => void>()
         const echo = {
             private: (channel: string) => ({
@@ -278,18 +278,21 @@ describe('Inertia integration', () => {
             }),
             socketId: () => undefined,
         }
-        const arrive = (title: string, toast: string, revision: number) =>
+        const arrive = (overrides: Record<string, unknown>) =>
             callbacks.get('App.Models.User.6.inertiaui.inbox.arrived')!({
-                item: { id: 'export', title, toast, url: '/exports/7', createdAt: '2026-11-15T10:00:00Z', revision },
+                item: { id: 'export', title: 'Export 7', createdAt: '2026-11-15T10:00:00Z', ...overrides },
             })
 
         initNotifications({} as InertiaBindings, { inbox: { echo } })
         listeners.onNavigate!(inbox({ channel: 'App.Models.User.6' }), 'visit')
 
-        arrive('Exporting your files…', 'info', 1)
-        arrive('Your files are ready', 'success', 2)
+        // The title, body, and type stay the same, while the icon and link change.
+        arrive({ toast: 'success', icon: 'loader', url: '/exports/7', revision: 1 })
+        arrive({ toast: 'success', url: '/exports/7/download', revision: 2 })
 
-        expect(open().map((item) => [item.id, item.title, item.type])).toEqual([['inertiaui-inbox-export', 'Your files are ready', 'success']])
+        expect(open()).toHaveLength(1)
+        expect(byTitle('Export 7')).toMatchObject({ id: 'inertiaui-inbox-export', actions: [{ href: '/exports/7/download' }] })
+        expect(byTitle('Export 7')!.icon).toBeUndefined()
     })
 
     it('closes the toasts of notifications once a panel opens, and shows none while it is open', () => {

@@ -186,7 +186,9 @@ return InboxMessage::make('Your files are ready')
 
 The first notification with the key is stored as a new one. A later notification with the same key for the same user replaces it instead of adding one, also when it is another notification class. The notification takes the new message, type, category, group key, and context, and moves to the top as unread, so the bell counts it once. It comes back from the archive or a snooze, and loses the result of an earlier action.
 
-The toast, the [throttle](/notification-center/real-time-updates#throttling-a-category), the [notification hours](/preferences/notification-hours), and the user's preferences apply as they do for a new notification, and the other channels send, such as `mail`. A [digest](/preferences/digests) lists the notifications that replaced one only once, with the newest message. To change the message without alerting the user again, use [`Inbox::update`](/notification-center/reading-and-changing#updating-and-retracting-notifications) instead.
+The toast, the [throttle](/notification-center/real-time-updates#throttling-a-category), the [notification hours](/preferences/notification-hours), and the user's preferences apply as they do for a new notification, and the other channels send, such as `mail`. To change the message without alerting the user again, use [`Inbox::update`](/notification-center/reading-and-changing#updating-and-retracting-notifications) instead.
+
+A notification that a later one replaced no longer sends what still waits, since the notification center shows the later message in its place. That covers its channels that [wait for a read](#waiting-for-a-read), its mail held for a [digest](/preferences/digests), and its delayed [push](/notification-center/web-push). Its other channels send as usual.
 
 A notification with a key may also call the `once` method, for code that may send it twice, such as a retried job or a webhook that arrives twice. The stored notification remembers every `once` key that replaced it, so a notification whose `once` key replaced it before doesn't replace it again, and none of its channels send:
 
@@ -197,8 +199,10 @@ return InboxMessage::make('Your files are ready')
     ->once("export-{$this->export->id}:ready");
 ```
 
+The notification remembers its `once` keys until it is retracted or [pruned](/notification-center/configuration#pruning), and a later notification stores a new one then. A user who turned off the notification center for the category stores nothing, so the notifications sent to that user meanwhile don't remember their `once` keys, and a replay of one sends its other channels again.
+
 > [!NOTE] Keys and once()
-> The `key` and `once` methods share the `unique_key` column. A notification stored with a `once` key alone holds that key: a later notification with the same `key` is neither stored nor sent.
+> The `key` and `once` methods share the `unique_key` column. A notification stored with a `once` key alone holds that key, and so does a notification stored with a `key`: a later notification that gives the same key to the other method is neither stored nor sent.
 
 ## Collapsing Notifications
 

@@ -382,6 +382,21 @@ it('sends the held mail of a notification that replaced the notification of a ke
     $this->assertNothingHeldForDigest($this->user);
 });
 
+it('leaves out the held mail of a notification that a later notification with its key() replaced', function (): void {
+    NotificationPreferences::update($this->user, frequencies: ['reports' => 'daily']);
+
+    $this->user->notify(new ExportStatus('Exporting your files…', channels: ['inbox', 'mail'], category: 'reports'));
+    // The deployments category only offers the notification center.
+    $this->user->notify(new ExportStatus('Your files are ready', channels: ['inbox'], category: 'deployments'));
+
+    Notification::fake();
+
+    sendDigestsAt('2026-11-17 13:00');
+
+    $this->assertNoDigestSent($this->user);
+    $this->assertNothingHeldForDigest($this->user);
+});
+
 it('leaves out every notification that collapsed into a row that was retracted', function (): void {
     NotificationPreferences::update($this->user, frequencies: ['comments' => 'daily']);
 

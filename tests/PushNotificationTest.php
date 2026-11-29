@@ -2,6 +2,9 @@
 
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\ChannelManager;
+use Illuminate\Notifications\Notification;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Date;
@@ -15,6 +18,7 @@ use InertiaUI\Notifications\Jobs\SendPushNotification;
 use InertiaUI\Notifications\NotificationPreferences;
 use InertiaUI\Notifications\Testing\InteractsWithNotificationCenter;
 use InertiaUI\Notifications\Tests\Fixtures\CommentAdded;
+use InertiaUI\Notifications\Tests\Fixtures\ExportStatus;
 use InertiaUI\Notifications\Tests\Fixtures\InvoiceOverdue;
 use InertiaUI\Notifications\Tests\Fixtures\InvoicePaid;
 use InertiaUI\Notifications\Tests\Fixtures\Team;
@@ -60,6 +64,15 @@ function runQueuedPushes(): void
 {
     Queue::pushed(SendPushNotification::class)
         ->each(fn (SendPushNotification $job) => unserialize(serialize($job))->handle(app(PushSender::class)));
+}
+
+/**
+ * Run the queued jobs that send notifications, in the order they were queued.
+ */
+function sendQueuedNotifications(): void
+{
+    Queue::pushed(SendQueuedNotifications::class)
+        ->each(fn (SendQueuedNotifications $job) => $job->handle(app(ChannelManager::class)));
 }
 
 /**
@@ -283,6 +296,46 @@ it('drops the delayed push of a notification that the user read in the meantime'
     runQueuedPushes();
 
     expect(collect(pushedNotifications())->pluck('data.id')->all())->toBe([$unread->id]);
+});
+
+it('drops the delayed push of a notification that a later notification with its key() replaced', function (): void {
+    Queue::fake();
+
+    $this->user->notify(new ExportStatus('Exporting your files…', channels: ['inbox'], waiting: ['push'], push: true));
+    $this->user->notify(new ExportStatus('Your files are ready', channels: ['inbox'], push: true));
+    sendQueuedNotifications();
+
+    $this->travel(10)
+        ->minutes();
+
+    runQueuedPushes();
+
+    expect(collect(pushedNotifications())->pluck('title')->all())->toBe(['Your files are ready']);
+});
+
+it('pushes nothing for a notification whose inbox channel runs after a later notification with its key() replaced it', function (): void {
+    Queue::fake();
+    app(ChannelManager::class)->extend('sms', fn (): object => new class
+    {
+        /**
+         * Send the given notification.
+         */
+        public function send(object $notifiable, Notification $notification): void {}
+    });
+
+    $this->user->notify(new ExportStatus('Exporting your files…', channels: ['sms', 'inbox'], push: true));
+    $this->user->notify(new ExportStatus('Your files are ready', channels: ['inbox'], push: true));
+
+    [$startedSms, $startedInbox, $readyInbox] = Queue::pushed(SendQueuedNotifications::class)->all();
+
+    // The sms channel stores the first notification, and its inbox channel runs once the second one replaced it.
+    foreach ([$startedSms, $readyInbox, $startedInbox] as $job) {
+        $job->handle(app(ChannelManager::class));
+    }
+
+    runQueuedPushes();
+
+    expect(collect(pushedNotifications())->pluck('title')->all())->toBe(['Your files are ready']);
 });
 
 it('skips the push that the user turned off', function (array $categories, array $channels): void {
