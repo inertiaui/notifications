@@ -147,9 +147,21 @@ const showArrival = (item: InboxItem): void => {
         void pushStore.close([item.id])
     }
 
-    // An open panel already shows the notification, and the toast would cover the panel. The server already flashed the
-    // toast when the notification was sent during the user's own request.
-    if (internalInboxStore.panelOpen() || toastStore.getSnapshot().some((open) => open.id === content.options.id && open.state !== 'closing')) {
+    const { id, ...options } = content.options
+    const open = toastStore.getSnapshot().find((toast) => toast.id === id && toast.state !== 'closing')
+
+    // The server already flashed the toast when the notification was sent during the user's own request. An open toast
+    // with another message belongs to a notification that a later notification with its key replaced, so it changes.
+    if (open) {
+        if (open.title !== content.title || open.description !== options.description) {
+            toastStore.update(open.id, { title: content.title, ...options })
+        }
+
+        return
+    }
+
+    // An open panel already shows the notification, and the toast would cover the panel.
+    if (internalInboxStore.panelOpen()) {
         return
     }
 

@@ -269,6 +269,29 @@ describe('Inertia integration', () => {
         expect(byTitle('Invoice paid')!.actions).toEqual([{ label: 'View', altText: 'Also in your notifications.', href: '/invoices/7' }])
     })
 
+    it('changes the open toast of a notification to the message of the notification with its key that replaced it', () => {
+        const callbacks = new Map<string, (payload: unknown) => void>()
+        const echo = {
+            private: (channel: string) => ({
+                listen: (event: string, callback: (payload: unknown) => void) => void callbacks.set(`${channel}${event}`, callback),
+                stopListening: () => {},
+            }),
+            socketId: () => undefined,
+        }
+        const arrive = (title: string, toast: string, revision: number) =>
+            callbacks.get('App.Models.User.6.inertiaui.inbox.arrived')!({
+                item: { id: 'export', title, toast, url: '/exports/7', createdAt: '2026-11-15T10:00:00Z', revision },
+            })
+
+        initNotifications({} as InertiaBindings, { inbox: { echo } })
+        listeners.onNavigate!(inbox({ channel: 'App.Models.User.6' }), 'visit')
+
+        arrive('Exporting your files…', 'info', 1)
+        arrive('Your files are ready', 'success', 2)
+
+        expect(open().map((item) => [item.id, item.title, item.type])).toEqual([['inertiaui-inbox-export', 'Your files are ready', 'success']])
+    })
+
     it('closes the toasts of notifications once a panel opens, and shows none while it is open', () => {
         const callbacks = new Map<string, (payload: unknown) => void>()
         const echo = {

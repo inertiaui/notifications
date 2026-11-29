@@ -326,6 +326,7 @@ class Digest
      *
      * A notification that collapsed lives on in the row that it collapsed into, which the inbox shows in its
      * place, so we will find that row through the notifications that collapsed into it, like `Inbox::findStored()`.
+     * A notification that replaced a row through its key lives on in that row the same way.
      *
      * @param  Collection<int, DigestItem>  $items
      * @return BaseCollection<string, InboxNotification>
@@ -339,7 +340,7 @@ class Digest
                 $query->whereKey($ids->all());
 
                 foreach ($ids as $id) {
-                    $query->orWhere(fn (Builder $query) => $query->whereNotNull('collapses_until')
+                    $query->orWhere(fn (Builder $query) => $query->whereNotNull('collapsed')
                         ->whereJsonContains('collapsed->ids', $id));
                 }
             })

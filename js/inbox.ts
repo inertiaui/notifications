@@ -358,10 +358,20 @@ const bump = (counts: Readonly<Record<string, number>>, category: string | null,
 
 /**
  * Whether a copy of a notification is newer than another: created later, such as a snoozed notification that came back,
- * or with more notifications collapsed into it in the same second. Creation times have no fractions of a second.
+ * with more notifications collapsed into it in the same second, or read later in the same second, such as one that a
+ * notification with its key replaced. Creation times have no fractions of a second.
  */
-const isNewerCopy = (item: InboxItem, copy: InboxItem): boolean =>
-    time(item.createdAt) > time(copy.createdAt) || (time(item.createdAt) === time(copy.createdAt) && item.total > copy.total)
+const isNewerCopy = (item: InboxItem, copy: InboxItem): boolean => {
+    if (time(item.createdAt) !== time(copy.createdAt)) {
+        return time(item.createdAt) > time(copy.createdAt)
+    }
+
+    if (item.total !== copy.total) {
+        return item.total > copy.total
+    }
+
+    return (item.revision ?? 0) > (copy.revision ?? 0)
+}
 
 /**
  * The notifications that arrived first, then the loaded ones. An arrival replaces the loaded copy of a notification only

@@ -406,6 +406,15 @@ it('cannot collapse a message with a once() key', function (): void {
     Inbox::record($this->user, (string) Str::uuid(), 'test', $message);
 })->throws(LogicException::class, 'The inbox message [Comment] cannot collapse and use once().');
 
+it('cannot collapse a message with a key()', function (): void {
+    $message = InboxMessage::make('Comment')
+        ->group('issue:42')
+        ->key('comment-9')
+        ->collapse();
+
+    Inbox::record($this->user, (string) Str::uuid(), 'test', $message);
+})->throws(LogicException::class, 'The inbox message [Comment] cannot collapse and use key().');
+
 it('keeps one row per notification without collapse()', function (): void {
     $message = InboxMessage::make('Comment')->group('issue:42');
 

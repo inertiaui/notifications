@@ -11,8 +11,8 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
  * Broadcast on the channel that receives the user's notifications, when `inbox.broadcast_notifications` is
  * enabled, and only once the database transaction that stored the notification commits.
  *
- * A notification that collapsed into one the user already has also sends the counts after it, so the browser
- * counts the notification once instead of adding it to the count of the one it replaces.
+ * A notification that collapsed into one the user already has, or replaced it through its key, also sends the
+ * counts after it, so the browser counts the notification once instead of adding it to the one it replaces.
  *
  * @phpstan-import-type InboxSummary from InboxChanged
  */
@@ -23,7 +23,7 @@ class InboxNotificationArrived implements ShouldBroadcast, ShouldDispatchAfterCo
      *
      * @param  string  $channel  The channel that receives the user's notifications.
      * @param  array<string, mixed>  $item  The notification as the frontend receives it.
-     * @param  InboxSummary|null  $counts  The counts after a notification that collapsed, or null for a new row.
+     * @param  InboxSummary|null  $counts  The counts after a notification that collapsed or replaced a row, or null for a new row.
      */
     public function __construct(
         public string $channel,

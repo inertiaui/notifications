@@ -15,8 +15,8 @@ use LogicException;
 /**
  * Skips the channels that the notification's inbox message holds back: every channel of a notification
  * in a thread that the notifiable model muted, every channel of a notification whose `once()` key another
- * notification already has, and the channels of `unlessReadWithin()` once the notification has been read
- * or removed.
+ * notification already has or that doesn't replace the notification of its `key()`, and the channels of
+ * `unlessReadWithin()` once the notification has been read or removed.
  */
 class ApplyDeliveryRules
 {
@@ -124,7 +124,7 @@ class ApplyDeliveryRules
      * A waiting channel reads the row that another channel stored and never stores the notification, so a
      * notification that was removed while the channel waited is not stored again through its `once()` key.
      * Another channel stores the notification when the preferences allow it, which we will only read
-     * when the key of `once()` needs the row.
+     * when the key of `key()` or `once()` needs the row.
      */
     protected function findOrRecord(NotificationSending $event, InboxMessage $message, bool $waits): ?InboxNotification
     {
@@ -134,7 +134,7 @@ class ApplyDeliveryRules
             return Inbox::findStored($event->notifiable, $id, $message);
         }
 
-        if ($message->getUniqueKey() === null) {
+        if ($message->getKey() === null && $message->getUniqueKey() === null) {
             return null;
         }
 
@@ -146,32 +146,32 @@ class ApplyDeliveryRules
     }
 
     /**
-     * Determine if another notification to the notifiable model already has the key of the message's `once()`.
+     * Determine if the key of the message's `key()` or `once()` belongs to another notification.
      *
-     * The first channel that stores the notification takes the key, so the key belongs to the notification
-     * whose channel ran first. When the user turned off the notification center for the category, nothing
-     * is stored, and only a key that an earlier notification stored holds the channel back.
+     * The first channel that stores the notification takes the key of `once()`, so the key belongs to the
+     * notification whose channel ran first. The row of a `key()` holds back the notifications it doesn't
+     * take, such as one whose `once()` key replaced it before. When the user turned off the notification
+     * center for the category, nothing is stored, and only a row of the key holds the channel back.
      */
     protected function keyBelongsToAnotherNotification(
         NotificationSending $event,
         InboxMessage $message,
         ?InboxNotification $stored,
     ): bool {
-        $key = $message->getUniqueKey();
+        $key = $message->getKey() ?? $message->getUniqueKey();
         $id = (string) $event->notification->id;
 
         if ($key === null) {
             return false;
         }
 
-        if ($stored instanceof InboxNotification) {
-            return $stored->id !== $id;
+        $stored ??= Inbox::query($event->notifiable)->where('unique_key', $key)->first();
+
+        if (! $stored instanceof InboxNotification) {
+            return false;
         }
 
-        return Inbox::query($event->notifiable)
-            ->where('unique_key', $key)
-            ->whereKeyNot($id)
-            ->exists();
+        return ! $stored->includesNotification($id) && ! $stored->acceptsReplacement($id, $message);
     }
 
     /**

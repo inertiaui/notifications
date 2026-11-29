@@ -79,7 +79,7 @@ The result is saved once the action succeeds, including from the notification's 
 
 ### Completing Notifications on the Server
 
-You may also complete notifications from your own code, such as once another admin approved the expense. The `Inbox::complete` method takes a notification or its [`once()`](/notification-center/sending-notifications#sending-a-notification-once) key:
+You may also complete notifications from your own code, such as once another admin approved the expense. The `Inbox::complete` method takes a notification or its [`key()`](/notification-center/sending-notifications#replacing-a-notification) or [`once()`](/notification-center/sending-notifications#sending-a-notification-once) key:
 
 ```php
 use InertiaUI\Notifications\Inbox;
@@ -104,7 +104,7 @@ With [changes in other sessions](/notification-center/real-time-updates#changes-
 
 ## Updating and Retracting Notifications
 
-You may change the message of a sent notification, such as once the build it announced has passed. The `Inbox::update` method takes a notification or its [`once()`](/notification-center/sending-notifications#sending-a-notification-once) key, and the new message:
+You may change the message of a sent notification, such as once the build it announced has passed. The `Inbox::update` method takes a notification or its [`key()`](/notification-center/sending-notifications#replacing-a-notification) or [`once()`](/notification-center/sending-notifications#sending-a-notification-once) key, and the new message:
 
 ```php
 use InertiaUI\Notifications\Inbox;

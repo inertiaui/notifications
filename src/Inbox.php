@@ -16,6 +16,7 @@ use InertiaUI\Notifications\Concerns\MutesThreads;
 use InertiaUI\Notifications\Concerns\PaginatesInbox;
 use InertiaUI\Notifications\Concerns\ReadsInboxWithSummary;
 use InertiaUI\Notifications\Concerns\RecordsNotifications;
+use InertiaUI\Notifications\Concerns\ReplacesNotifications;
 use InertiaUI\Notifications\Concerns\ResolvesInboxContext;
 use InertiaUI\Notifications\Concerns\RunsBatchActions;
 use InertiaUI\Notifications\Concerns\SummarizesInbox;
@@ -37,6 +38,7 @@ class Inbox
         PaginatesInbox,
         ReadsInboxWithSummary,
         RecordsNotifications,
+        ReplacesNotifications,
         ResolvesInboxContext,
         RunsBatchActions,
         SummarizesInbox,

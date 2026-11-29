@@ -28,7 +28,8 @@ return new class extends Migration
             $table->string('type');
             $table->string('category')->nullable();
             $table->string('group_key')->nullable();
-            // Set by InboxMessage::once(), so the notifiable model receives the notification only once.
+            // Set by InboxMessage::key(), so later notifications with the key replace the row, or by
+            // InboxMessage::once(), so the notifiable model receives the notification only once.
             $table->string('unique_key')->nullable();
             // Set by InboxMessage::for(), such as the team the notification belongs to.
             // Use nullableUuidMorphs() or nullableUlidMorphs() when your context models have UUID or ULID keys.
@@ -49,6 +50,7 @@ return new class extends Migration
             // Set by InboxMessage::collapse(): later notifications of the group key collapse into the row until then.
             $table->dateTime('collapses_until')->nullable();
             // Set when the message collapses: the IDs of the notifications in the row, and their newest actors.
+            // With a key: the IDs of the notifications that replaced the row, and the keys of their once().
             $table->json('collapsed')->nullable();
             $table->datetimes();
 

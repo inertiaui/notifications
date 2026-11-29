@@ -78,7 +78,7 @@ trait ChangesNotifications
     }
 
     /**
-     * Complete the given notification, or the notifications with the given `once()` key, with the given result.
+     * Complete the given notification, or the notifications with the given key, with the given result.
      *
      * The notifications show the result, such as "Approved by Sophie", in place of their actions. Without a
      * notifiable model, every notification with the key changes, such as the request that each admin got.
@@ -99,7 +99,7 @@ trait ChangesNotifications
     }
 
     /**
-     * Remove the result of the given notification, or of the notifications with the given `once()` key.
+     * Remove the result of the given notification, or of the notifications with the given key.
      *
      * The notifications show their actions again.
      */
@@ -113,7 +113,7 @@ trait ChangesNotifications
     }
 
     /**
-     * Replace the message of the given notification, or of the notifications with the given `once()` key.
+     * Replace the message of the given notification, or of the notifications with the given key.
      *
      * The notifications keep their state, such as read or archived, and their category, group, and context.
      * Pass a closure to build the message for each notifiable model. Open panels show the new message, and
@@ -136,7 +136,7 @@ trait ChangesNotifications
     }
 
     /**
-     * Delete the given notification, or the notifications with the given `once()` key, for good.
+     * Delete the given notification, or the notifications with the given key, for good.
      *
      * Open panels leave the notifications out and close their toasts. The channels that already sent the
      * notification, such as `mail`, cannot take it back, and those that wait with `unlessReadWithin()`
@@ -152,7 +152,7 @@ trait ChangesNotifications
     }
 
     /**
-     * Get the given notification, or the notifications with the given `once()` key.
+     * Get the given notification, or the notifications with the given key of `key()` or `once()`.
      *
      * The key finds the notifications of every notifiable model, or only those of the given one.
      *

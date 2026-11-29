@@ -74,7 +74,7 @@ trait CollapsesNotifications
     }
 
     /**
-     * Ensure the given message only collapses with a group key, and without the key of `once()`.
+     * Ensure the given message only collapses with a group key, and without the key of `key()` or `once()`.
      *
      * @throws LogicException
      */
@@ -86,6 +86,10 @@ trait CollapsesNotifications
 
         if ($message->getGroup() === null) {
             throw new LogicException("The inbox message [{$message->getTitle()}] needs a group key to collapse.");
+        }
+
+        if ($message->getKey() !== null) {
+            throw new LogicException("The inbox message [{$message->getTitle()}] cannot collapse and use key().");
         }
 
         if ($message->getUniqueKey() !== null) {

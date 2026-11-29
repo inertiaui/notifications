@@ -34,14 +34,14 @@ trait RecordsNotifications
         $model = self::model();
         $context = $message->getContext();
 
-        return (new $model)->forceFill([
+        $notification = (new $model)->forceFill([
             'id' => $id,
             'notifiable_type' => $notifiable->getMorphClass(),
             'notifiable_id' => $notifiable->getKey(),
             'type' => $type,
             'category' => $message->getCategory(),
             'group_key' => $message->getGroup(),
-            'unique_key' => $message->getUniqueKey(),
+            'unique_key' => $message->getKey() ?? $message->getUniqueKey(),
             'context_type' => $context?->getMorphClass(),
             'context_id' => $context?->getKey(),
             'data' => $message->toArray(),
@@ -52,6 +52,14 @@ trait RecordsNotifications
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        if ($message->getKey() === null) {
+            return $notification;
+        }
+
+        // A notification with a key remembers that it is the first notification with the key, so later
+        // notifications with the key replace it, instead of finding the key taken like with once().
+        return $notification->fillReplacement($id, $type, $message);
     }
 
     /**
@@ -63,8 +71,8 @@ trait RecordsNotifications
      * one, and broadcasts the arrival of the notification.
      *
      * When another notification already stored the key of the message's `once()`, nothing is stored and
-     * the row of that other notification is returned. A message that collapses updates the open row of
-     * its group key instead.
+     * the row of that other notification is returned. A message with a key replaces the stored row of
+     * its key, and a message that collapses updates the open row of its group key instead.
      */
     public static function record(
         Model $notifiable,
@@ -77,19 +85,21 @@ trait RecordsNotifications
         $revision = self::revision();
         $existing = self::findStored($notifiable, $id, $message);
 
-        if ($existing instanceof InboxNotification) {
+        if ($existing instanceof InboxNotification && ! $existing->acceptsReplacement($id, $message)) {
             $existing->revision = $revision;
 
             return $existing;
         }
 
-        // We will read the notification hours and the pause before a collapsing notification
-        // locks its row, so the lock stays short.
+        // We will read the notification hours and the pause before a notification that replaces
+        // or collapses into a row locks the row, so the lock stays short.
         $quiet = DoNotDisturb::silences($notifiable, $message->getCategory());
         $newRow = self::newNotification($notifiable, $id, $type, $message);
         $notification = null;
 
-        if ($message->getCollapseMinutes() !== null) {
+        if ($existing instanceof InboxNotification) {
+            $notification = self::replace($notifiable, $newRow, $message, $quiet);
+        } elseif ($message->getCollapseMinutes() !== null) {
             $notification = self::collapse($notifiable, $newRow, $message, $quiet);
         }
 
@@ -99,10 +109,11 @@ trait RecordsNotifications
             $notification = self::saveOnce($notifiable, $newRow, $message, $quiet);
         }
 
-        $notification->revision = $revision;
+        // A replacement reads its revision once it locked the row, which we will keep.
+        $notification->revision ??= $revision;
 
-        // Only the call that stored the row, or collapsed the notification into it, flashes the toast and
-        // broadcasts the arrival. A call that got the row of another store, or whose save an observer
+        // Only the call that stored the row, or replaced it or collapsed the notification into it, flashes the
+        // toast and broadcasts the arrival. A call that got the row of another store, or whose save an observer
         // cancelled, wrote nothing, so it sends neither and the open pages receive the row once.
         if ($notification->wasRecentlyCreated || $notification->wasChanged()) {
             self::flashToast($notifiable, $notification, $message);
@@ -195,11 +206,30 @@ trait RecordsNotifications
                 fn () => self::insertWithDeliveryFlags($notifiable, $notification, $message, $quiet),
             );
         } catch (UniqueConstraintViolationException $uniqueConstraintViolationException) {
-            return self::findStored($notifiable, $notification->id, $message)
+            return self::findOrReplaceStored($notifiable, $notification, $message, $quiet)
                 ?? throw $uniqueConstraintViolationException;
         }
 
         return $notification;
+    }
+
+    /**
+     * Get the row that another store of the given notification saved first, or replace the row that another
+     * notification with the message's key saved first.
+     */
+    protected static function findOrReplaceStored(
+        Model $notifiable,
+        InboxNotification $notification,
+        InboxMessage $message,
+        bool $quiet,
+    ): ?InboxNotification {
+        $stored = self::findStored($notifiable, $notification->id, $message);
+
+        if ($stored instanceof InboxNotification && $stored->acceptsReplacement($notification->id, $message)) {
+            return self::replace($notifiable, $notification, $message, $quiet);
+        }
+
+        return $stored;
     }
 
     /**
@@ -269,8 +299,9 @@ trait RecordsNotifications
     /**
      * Find the stored row of the given notification.
      *
-     * The row is the notification's own, the row of another notification that stored the key of the
-     * message's `once()`, or the row that the notification collapsed into, all of the notifiable model.
+     * The row is the notification's own, the row of the key of the message's `key()` or `once()`, which
+     * may belong to another notification, or the row that the notification collapsed into, all of the
+     * notifiable model.
      */
     public static function findStored(Model $notifiable, string $id, InboxMessage $message): ?InboxNotification
     {
@@ -280,9 +311,11 @@ trait RecordsNotifications
             return $stored;
         }
 
-        if ($message->getUniqueKey() !== null) {
+        $key = $message->getKey() ?? $message->getUniqueKey();
+
+        if ($key !== null) {
             return self::query($notifiable)
-                ->where('unique_key', $message->getUniqueKey())
+                ->where('unique_key', $key)
                 ->first();
         }
 
@@ -379,9 +412,9 @@ trait RecordsNotifications
             return;
         }
 
-        // A notification that collapsed replaces a row that the pages already counted, so we will send the
-        // counts with it, and the pages count the row once instead of adding the notification to it.
-        $counts = $notification->isCollapsed() ? self::summaryOf($notification) : null;
+        // A notification that collapsed into a row, or replaced it, changes a row that the pages may have counted
+        // already, so we will send the counts with it, and the pages count the row once instead of twice.
+        $counts = $notification->wasRecentlyCreated ? null : self::summaryOf($notification);
 
         broadcast(new InboxNotificationArrived($channel, $notification->toInboxArray(), $counts));
     }

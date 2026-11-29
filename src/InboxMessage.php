@@ -98,6 +98,11 @@ class InboxMessage implements Arrayable
     protected array $meta = [];
 
     /**
+     * The key of the stored notification that the message replaces.
+     */
+    protected ?string $key = null;
+
+    /**
      * The key that the notifiable model receives the message under only once.
      */
     protected ?string $uniqueKey = null;
@@ -294,10 +299,25 @@ class InboxMessage implements Arrayable
     }
 
     /**
+     * Replace the stored notification with the given key of the notifiable model, instead of adding one.
+     *
+     * A later notification with the same key, also of another class, replaces the stored one: it takes the
+     * new message, moves to the top as unread, and alerts the user like a new notification. The first
+     * notification with the key is stored as a new one.
+     */
+    public function key(?string $key): static
+    {
+        $this->key = $key;
+
+        return $this;
+    }
+
+    /**
      * Store and send the notification only once per notifiable model under the given key.
      *
      * A later notification with the same key, such as from a retried job, is not stored, and none of its
-     * channels send.
+     * channels send. With `key()`, the stored notification remembers the keys of `once()` that replaced
+     * it, so a notification that comes again doesn't replace it a second time.
      */
     public function once(?string $key): static
     {
@@ -465,6 +485,14 @@ class InboxMessage implements Arrayable
     public function getUrl(): ?string
     {
         return $this->url;
+    }
+
+    /**
+     * Get the key of the stored notification that the message replaces.
+     */
+    public function getKey(): ?string
+    {
+        return $this->key;
     }
 
     /**

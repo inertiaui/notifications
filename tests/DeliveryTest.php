@@ -24,6 +24,7 @@ use InertiaUI\Notifications\Models\DigestItem;
 use InertiaUI\Notifications\Models\InboxNotification;
 use InertiaUI\Notifications\NotificationPreferences;
 use InertiaUI\Notifications\Tests\Fixtures\ApplicationNotification;
+use InertiaUI\Notifications\Tests\Fixtures\ExportStatus;
 use InertiaUI\Notifications\Tests\Fixtures\InvoiceOverdue;
 use InertiaUI\Notifications\Tests\Fixtures\InvoicePaid;
 use InertiaUI\Notifications\Tests\Fixtures\User;
@@ -374,6 +375,168 @@ it('returns the row of the notification that stored the key of once() while anot
         ->toBe($first->id)
         ->and($this->user->inbox()->count())
         ->toBe(1);
+});
+
+it('replaces the notification of a key() with a later notification with the key', function (): void {
+    $this->user->notify(new ExportStatus('Exporting your files…'));
+
+    $stored = $this->user->inbox()->sole();
+
+    $stored->complete('Cancelled');
+    $stored->markAsRead();
+    $stored->archive();
+    $stored->snooze(now()->addDay());
+
+    $this->travel(5)
+        ->minutes();
+    $this->user->notify(new ExportStatus('Your files are ready'));
+
+    $replaced = $this->user->inbox()->sole();
+
+    expect($replaced->id)
+        ->toBe($stored->id)
+        ->and($replaced->toInboxArray())
+        ->toMatchArray([
+            'title' => 'Your files are ready',
+            'total' => 1,
+            'readAt' => null,
+            'seenAt' => null,
+            'archivedAt' => null,
+            'snoozedUntil' => null,
+            'result' => null,
+            'createdAt' => now()->toIso8601String(),
+        ])
+        ->and($this->sent)
+        ->toBe(['inbox', 'sms', 'inbox', 'sms']);
+});
+
+it('takes the type, category, and group of the notification that replaces the notification of a key()', function (): void {
+    $message = fn (string $title): InboxMessage => InboxMessage::make($title)->key('export-7');
+
+    Inbox::record($this->user, (string) Str::uuid(), 'export.started', $message('Exporting your files…')
+        ->category('exports'));
+    Inbox::record($this->user, (string) Str::uuid(), 'export.ready', $message('Your files are ready')
+        ->category('downloads')
+        ->group('export:7'));
+
+    expect($this->user->inbox()->sole()->only(['type', 'category', 'group_key']))
+        ->toBe(['type' => 'export.ready', 'category' => 'downloads', 'group_key' => 'export:7']);
+});
+
+it('does not replace the notification of a key() again with a notification whose once() key replaced it before', function (): void {
+    $this->user->notify(new ExportStatus('Exporting your files…', once: 'export-7:started'));
+    $this->user->notify(new ExportStatus('Your files are ready', once: 'export-7:ready'));
+
+    // The action that sends each notification runs again, such as for a webhook that arrives twice.
+    $this->user->notify(new ExportStatus('Exporting your files…', once: 'export-7:started'));
+    $this->user->notify(new ExportStatus('Your files are ready', once: 'export-7:ready'));
+
+    expect($this->user->inbox()->sole()->data['title'])
+        ->toBe('Your files are ready')
+        ->and($this->sent)
+        ->toBe(['inbox', 'sms', 'inbox', 'sms']);
+});
+
+it('replaces the notification of a key() once for every channel of the notification that replaces it', function (): void {
+    Queue::fake();
+
+    $this->user->notify(new ExportStatus('Exporting your files…'));
+    $this->user->notify(new ExportStatus('Your files are ready'));
+
+    [$startedInbox, $startedSms, $readyInbox, $readySms] = Queue::pushed(SendQueuedNotifications::class)->all();
+
+    foreach ([$startedInbox, $readyInbox, $startedSms] as $job) {
+        $job->handle(app(ChannelManager::class));
+    }
+
+    // The user reads the notification before the other channel of the notification that replaced it runs.
+    $this->user->inbox()->sole()->markAsRead();
+
+    $readySms->handle(app(ChannelManager::class));
+
+    $stored = $this->user->inbox()->sole();
+
+    expect($stored->isRead())
+        ->toBeTrue()
+        ->and($stored->data['title'])
+        ->toBe('Your files are ready')
+        ->and($this->sent)
+        ->toBe(['inbox', 'inbox', 'sms', 'sms']);
+});
+
+it('holds back a notification with a key() that a notification stored with once() alone has', function (): void {
+    $this->user->notify(new InvoiceOverdue(['inbox', 'sms'], waiting: [], once: 'export-7'));
+    $this->user->notify(new ExportStatus('Your files are ready'));
+
+    expect($this->user->inbox()->sole()->data['title'])
+        ->toBe('Invoice INV-7 is overdue')
+        ->and($this->sent)
+        ->toBe(['inbox', 'sms']);
+});
+
+it('holds back a notification under the key of once() that a notification with a key() has', function (): void {
+    $this->user->notify(new ExportStatus('Your files are ready'));
+    $this->user->notify(new InvoiceOverdue(['inbox', 'sms'], waiting: [], once: 'export-7'));
+
+    expect($this->user->inbox()->sole()->data['title'])
+        ->toBe('Your files are ready')
+        ->and($this->sent)
+        ->toBe(['inbox', 'sms']);
+});
+
+it('holds back a notification with a key() whose once() key replaced the notification before while the inbox is off', function (): void {
+    config(['inertia-notifications.preferences.categories' => ['exports' => ['label' => 'Exports']]]);
+
+    $this->user->notify(new ExportStatus('Exporting your files…', once: 'export-7:started', category: 'exports'));
+
+    NotificationPreferences::update($this->user, ['exports' => ['inbox' => false]]);
+
+    $this->sent = [];
+
+    $this->user->notify(new ExportStatus('Exporting your files…', once: 'export-7:started', category: 'exports'));
+    $this->user->notify(new ExportStatus('Your files are ready', once: 'export-7:ready', category: 'exports'));
+
+    expect($this->sent)->toBe(['sms']);
+});
+
+it('broadcasts the arrival of the notification that replaced the notification of a key() once, with the counts', function (): void {
+    config(['inertia-notifications.inbox.broadcast_notifications' => true]);
+
+    $this->user->notify(new ExportStatus('Exporting your files…'));
+    $this->user->inbox()->sole()->markAsRead();
+
+    Event::fake([InboxNotificationArrived::class]);
+
+    $this->user->notify(new ExportStatus('Your files are ready'));
+
+    $broadcast = Event::dispatched(InboxNotificationArrived::class)->sole()[0]->broadcastWith();
+
+    expect($broadcast['item'])
+        ->toMatchArray(['id' => $this->user->inbox()->sole()->id, 'title' => 'Your files are ready'])
+        ->and($broadcast['counts'])
+        ->toMatchArray(['unread' => 1, 'unseen' => 1]);
+});
+
+it('replaces the notification of a key() that another notification stored after this one looked for it', function (): void {
+    $message = fn (string $title): InboxMessage => InboxMessage::make($title)->key('export-7');
+    $first = null;
+
+    // The other notification is stored right after this one looked for the key, and before this one is stored.
+    DB::listen(function (QueryExecuted $query) use (&$first, $message): void {
+        if ($first === null && str_starts_with($query->sql, 'select') && str_contains($query->sql, 'unique_key')) {
+            // Storing the notification runs queries that call this listener
+            // again, so we will mark it as stored before we store it.
+            $first = false;
+            $first = Inbox::record($this->user, (string) Str::uuid(), 'test', $message('Exporting your files…'));
+        }
+    });
+
+    $second = Inbox::record($this->user, (string) Str::uuid(), 'test', $message('Your files are ready'));
+
+    expect($second->id)
+        ->toBe($first->id)
+        ->and($this->user->inbox()->sole()->data['title'])
+        ->toBe('Your files are ready');
 });
 
 it('does not give a second user the row of a notification with the same preset ID', function (): void {
