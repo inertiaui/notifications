@@ -43,17 +43,27 @@ php artisan boost:update
 Next, install the Vue or React package from your application's `vendor` directory:
 
 ```bash
-# Vue
+# Vue (npm)
 npm install vendor/inertiaui/notifications/vue
 ```
 
 ```bash
-# React
+# Vue (pnpm)
+pnpm add file:vendor/inertiaui/notifications/vue
+```
+
+```bash
+# React (npm)
 npm install vendor/inertiaui/notifications/react
 ```
 
+```bash
+# React (pnpm)
+pnpm add file:vendor/inertiaui/notifications/react
+```
+
 > [!INFO] pnpm users
-> The package depends on `@inertiaui/vanilla` and `tailwind-merge`. pnpm installs the dependencies of a local directory only with the `file:` protocol, such as `pnpm add file:vendor/inertiaui/notifications/vue`. The install command prints this command once it finds a `pnpm-lock.yaml` file.
+> The package depends on `@inertiaui/vanilla` and `tailwind-merge`. pnpm installs the dependencies of a local directory only with the `file:` protocol, so use `pnpm add file:` instead of a plain `pnpm install`. The install command prints the pnpm command once it finds a `pnpm-lock.yaml` file.
 
 ### Installing From npm
 
