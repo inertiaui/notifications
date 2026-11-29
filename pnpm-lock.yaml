@@ -153,7 +153,7 @@ importers:
         version: 3.11.0(vue@3.5.45(typescript@6.0.3))
       '@inertiaui/docs-theme':
         specifier: github:inertiaui/docs-theme#main
-        version: https://codeload.github.com/inertiaui/docs-theme/tar.gz/b0793eb27b923806b8acc7cee93afb573d34f3d9(vitepress@1.6.4(@algolia/client-search@5.64.0)(@types/node@25.9.9)(@types/react@19.3.0)(jiti@2.7.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(search-insights@2.17.3)(typescript@6.0.3))(vue@3.5.45(typescript@6.0.3))
+        version: https://codeload.github.com/inertiaui/docs-theme/tar.gz/73d228ceeb2a1955bf19f990daae94fcb6eaadd7(vitepress@1.6.4(@algolia/client-search@5.64.0)(@types/node@25.9.9)(@types/react@19.3.0)(jiti@2.7.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(search-insights@2.17.3)(typescript@6.0.3))(vue@3.5.45(typescript@6.0.3))
       '@inertiaui/notifications-vue':
         specifier: workspace:*
         version: link:../vue
@@ -555,8 +555,8 @@ packages:
       '@laravel/echo-vue':
         optional: true
 
-  '@inertiaui/docs-theme@https://codeload.github.com/inertiaui/docs-theme/tar.gz/b0793eb27b923806b8acc7cee93afb573d34f3d9':
-    resolution: {gitHosted: true, integrity: sha512-R5mthgKHAFqd85K7apNWPQs9NC8IAfOuOBitLqWNOusSm/cEAuo4koPjDOVz33ECM9ZGvSLBU0w0fpWaisJcpw==, tarball: https://codeload.github.com/inertiaui/docs-theme/tar.gz/b0793eb27b923806b8acc7cee93afb573d34f3d9}
+  '@inertiaui/docs-theme@https://codeload.github.com/inertiaui/docs-theme/tar.gz/73d228ceeb2a1955bf19f990daae94fcb6eaadd7':
+    resolution: {gitHosted: true, integrity: sha512-cvp/qG08969Eeish0yVG2uWKrSL6eYfZEywlBNeVwUb7I4aUiR6OmZa0UuP5cxyMQGJy9yhEm7T7BCLPh++nMg==, tarball: https://codeload.github.com/inertiaui/docs-theme/tar.gz/73d228ceeb2a1955bf19f990daae94fcb6eaadd7}
     version: 0.1.0
     hasBin: true
     peerDependencies:
@@ -3379,7 +3379,7 @@ snapshots:
     transitivePeerDependencies:
       - axios
 
-  '@inertiaui/docs-theme@https://codeload.github.com/inertiaui/docs-theme/tar.gz/b0793eb27b923806b8acc7cee93afb573d34f3d9(vitepress@1.6.4(@algolia/client-search@5.64.0)(@types/node@25.9.9)(@types/react@19.3.0)(jiti@2.7.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(search-insights@2.17.3)(typescript@6.0.3))(vue@3.5.45(typescript@6.0.3))':
+  '@inertiaui/docs-theme@https://codeload.github.com/inertiaui/docs-theme/tar.gz/73d228ceeb2a1955bf19f990daae94fcb6eaadd7(vitepress@1.6.4(@algolia/client-search@5.64.0)(@types/node@25.9.9)(@types/react@19.3.0)(jiti@2.7.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(search-insights@2.17.3)(typescript@6.0.3))(vue@3.5.45(typescript@6.0.3))':
     dependencies:
       vitepress: 1.6.4(@algolia/client-search@5.64.0)(@types/node@25.9.9)(@types/react@19.3.0)(jiti@2.7.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(search-insights@2.17.3)(typescript@6.0.3)
       vue: 3.5.45(typescript@6.0.3)
