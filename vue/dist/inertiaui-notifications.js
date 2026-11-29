@@ -388,7 +388,7 @@ var Qe = [
 		...i,
 		[t]: a
 	};
-}, lt = (e, t) => Y(e.createdAt) > Y(t.createdAt) || Y(e.createdAt) === Y(t.createdAt) && e.total > t.total, ut = (e, t) => {
+}, lt = (e, t) => Y(e.createdAt) === Y(t.createdAt) ? e.total === t.total ? (e.revision ?? 0) > (t.revision ?? 0) : e.total > t.total : Y(e.createdAt) > Y(t.createdAt), ut = (e, t) => {
 	let n = new Map(t.map((e) => [e.id, e])), r = e.filter((e) => {
 		let t = n.get(e.id);
 		return t === void 0 || lt(e, t);
@@ -2399,7 +2399,13 @@ var Jr = () => ({
 	altText: Je("inbox_toast_view_alt")
 }), Yr = (e) => {
 	let t = sn(e, Pr, Jr());
-	t && (typeof document < "u" && document.visibilityState === "visible" && _r.close([e.id]), Vt.panelOpen() || Q.getSnapshot().some((e) => e.id === t.options.id && e.state !== "closing") || Q.add(t.title, t.options));
+	if (!t) return;
+	typeof document < "u" && document.visibilityState === "visible" && _r.close([e.id]);
+	let { id: n, ...r } = t.options, i = Q.getSnapshot().find((e) => e.id === n && e.state !== "closing");
+	i ? (i.title !== t.title || i.description !== r.description) && Q.update(i.id, {
+		title: t.title,
+		...r
+	}) : Vt.panelOpen() || Q.add(t.title, t.options);
 }, Xr = (e) => document.visibilityState === "visible" && Q.getSnapshot().some((t) => t.id === an(e) && t.state !== "closing"), Zr = () => Q.getSnapshot().filter((e) => on(e.id) !== void 0 && e.pendingAction === void 0).forEach((e) => Q.dismiss(e.id)), Qr = (e) => {
 	e.kind === "delete" ? e.ids.forEach((e) => Q.dismiss(an(e))) : e.kind === "update" && Q.update(an(e.item.id), cn(e.item, Jr()));
 }, $r = (e) => {
