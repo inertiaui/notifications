@@ -107,6 +107,10 @@ Below the control, the component lists the user's [other devices](/preferences/c
 
 Clicking a push focuses an open tab of your application and visits the notification's page with Inertia. Without an open tab, the browser opens one. A push arrives without a sound while the user looks at a tab of your application. The push of a notification closes on the device once the page shows its toast, or once the user reads, archives, or deletes the notification.
 
+### Shared Computers
+
+The package removes the device of the current browser once its user signs out, and once another user signs in on that browser, using Laravel's `Logout` and `Login` events. The next person on a shared computer never gets the pushes of the previous user.
+
 ## How It Works
 
 Once a user turns push on for a device, the browser registers the package's service worker, subscribes to its push service with your VAPID public key, and posts the subscription to the package's routes. The package stores it in the `push_subscriptions` table, and a cookie remembers which subscription belongs to this browser.
@@ -119,7 +123,11 @@ Clicking a push opens the `/_inertia-notifications/{id}/open` route, which marks
 
 The package removes a device once its push service says that it no longer exists, and once the browser's subscription expires. It only accepts the subscriptions of the push services in the [`hosts` option](#configuration), and only sends to them, so a browser cannot make your server send requests to other hosts. A device whose push service you remove from the option keeps its subscription, and receives pushes again once you add the host back.
 
-## What a Push Shows
+## Sending Pushes
+
+The `inbox` channel pushes each notification whose `toInbox` message calls `push` to every device of the user. You may also make the push wait for a read, and the package drops the push in a few cases.
+
+### What a Push Shows
 
 A push shows the title and body of the notification's `toInbox` message, translated in the notification's locale. Its icon is the avatar of the message's actor when that is an absolute URL, or else the [`icon` option](#configuration). The package shortens a long body first, and then the title, so the push fits in the 4 KB that every push service accepts:
 
@@ -137,13 +145,7 @@ Each push has the tag of its notification. A notification that [collapses](/noti
 
 The push uses the [Declarative Web Push](https://webkit.org/blog/16535/meet-declarative-web-push/) format, which Safari shows without the service worker on iOS and iPadOS 18.4 and later. Other browsers hand it to the service worker, which shows the same notification.
 
-## Notification Hours, Pausing, and Throttling
-
-A push shows exactly when the [browser alerts](/notification-center/browser-alerts) of an open tab would show for the same notification. The package drops the push of a notification that arrives outside the user's [notification hours](/preferences/notification-hours), while the user [paused their notifications](/preferences/pausing), or over the [throttle of its category](/notification-center/real-time-updates#throttling-a-category). It also drops the push of a notification that the user already read or archived, such as on another device.
-
-The notification center still stores these notifications. The package does not hold their pushes for a digest, so a user who comes back from a pause finds the notifications in the panel instead of a burst of pushes.
-
-## Waiting for a Read
+### Waiting for a Read
 
 You may push a notification only to users who have not read it within a few minutes, such as in an open tab of your application. Pass `push` to the [`unlessReadWithin` method](/notification-center/sending-notifications#waiting-for-a-read) of the message, next to any channels that wait as well:
 
@@ -159,11 +161,33 @@ The package stores the notification right away, and the job that sends the push 
 > [!WARNING] The sync connection
 > The `sync` queue connection ignores delays, so it sends a waiting push right away. Set the [`connection` option](#configuration) to a queue that a worker runs.
 
-## Shared Computers
+### Notification Hours, Pausing, and Throttling
 
-The package removes the device of the current browser once its user signs out, and once another user signs in on that browser, using Laravel's `Logout` and `Login` events. The next person on a shared computer never gets the pushes of the previous user.
+A push shows exactly when the [browser alerts](/notification-center/browser-alerts) of an open tab would show for the same notification. The package drops the push of a notification that arrives outside the user's [notification hours](/preferences/notification-hours), while the user [paused their notifications](/preferences/pausing), or over the [throttle of its category](/notification-center/real-time-updates#throttling-a-category). It also drops the push of a notification that the user already read or archived, such as on another device.
 
-## Rotating the Keys
+The notification center still stores these notifications. The package does not hold their pushes for a digest, so a user who comes back from a pause finds the notifications in the panel instead of a burst of pushes.
+
+## Browsers and Environments
+
+Web push needs a browser that supports it, a site on HTTPS or `localhost`, and the VAPID keys that each device subscribed with.
+
+### Browser Support
+
+| Browser | Support |
+| --- | --- |
+| Chrome and Edge | On desktop and Android. On desktop, the browser should be running, also in the background. |
+| Firefox | On desktop and Android. |
+| Safari on macOS | Safari 16.1 and later, on macOS 13 and later, also while Safari is not running. |
+| Safari on iPhone and iPad | iOS and iPadOS 16.4 and later, only for a site that the user added to the Home Screen. Your site needs a [web app manifest](https://developer.mozilla.org/docs/Web/Manifest) with `"display": "standalone"`. |
+| Brave | Only with its "Use Google services for push messaging" setting turned on. |
+
+### Local Development
+
+Browsers only offer push on HTTPS sites and on `localhost`. A site served by `php artisan serve` on `http://localhost:8000` works. A site on another local domain, such as `http://acme.test`, needs HTTPS, such as with `herd secure` or `valet secure`. The `APP_URL` of your `.env` file should be the same URL, since every push links to it.
+
+Your machine sends each push to the push service of the device, so it needs to reach the internet. Apple refuses pushes whose subject is on `localhost` or `example.com`, so use an address on a domain you own, also locally.
+
+### Rotating the Keys
 
 Push services refuse the pushes of new VAPID keys to the devices that subscribed with the previous keys. You may replace the keys with the `--force` option:
 
@@ -174,22 +198,6 @@ php artisan inertia-notifications:vapid --force
 The package skips the devices of the previous keys. Each of them gets pushes again once its user opens your application on it, as the page then subscribes the device with the new keys. The `check-push` command counts the devices that still wait for this.
 
 Use the same keys in every environment that sends to the same devices, such as each of your servers.
-
-## Browser Support
-
-| Browser | Support |
-| --- | --- |
-| Chrome and Edge | On desktop and Android. On desktop, the browser should be running, also in the background. |
-| Firefox | On desktop and Android. |
-| Safari on macOS | Safari 16.1 and later, on macOS 13 and later, also while Safari is not running. |
-| Safari on iPhone and iPad | iOS and iPadOS 16.4 and later, only for a site that the user added to the Home Screen. Your site needs a [web app manifest](https://developer.mozilla.org/docs/Web/Manifest) with `"display": "standalone"`. |
-| Brave | Only with its "Use Google services for push messaging" setting turned on. |
-
-## Local Development
-
-Browsers only offer push on HTTPS sites and on `localhost`. A site served by `php artisan serve` on `http://localhost:8000` works. A site on another local domain, such as `http://acme.test`, needs HTTPS, such as with `herd secure` or `valet secure`. The `APP_URL` of your `.env` file should be the same URL, since every push links to it.
-
-Your machine sends each push to the push service of the device, so it needs to reach the internet. Apple refuses pushes whose subject is on `localhost` or `example.com`, so use an address on a domain you own, also locally.
 
 ## Configuration
 
