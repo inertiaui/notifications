@@ -5,7 +5,7 @@ description: Build your own preferences form with the usePreferences() composabl
 
 # Custom Preferences Forms
 
-You may build your own preferences form with the `usePreferences()` composable in Vue or hook in React. It loads the signed-in user's preferences once your component mounts, and shares its state with every `NotificationPreferences` component:
+You may build your own preferences form with the `usePreferences` composable in Vue or hook in React. It loads the signed-in user's preferences once your component mounts, and shares its state with every `NotificationPreferences` component:
 
 ::: code-group
 
@@ -258,7 +258,7 @@ Each range is two times of day with a dash between them, and the action sorts th
 
 ## Push Notifications
 
-The `usePush()` composable in Vue and hook in React tells whether this device receives [web push](/notification-center/web-push) and why it cannot, and returns the actions that turn push on and off for this device. It shares its state with the [device control](/preferences/component#push-notifications-on-this-device) of the `NotificationPreferences` component:
+The `usePush` composable in Vue and hook in React tells whether this device receives [web push](/notification-center/web-push) and why it cannot, and returns the actions that turn push on and off for this device. It shares its state with the [device control](/preferences/component#push-notifications-on-this-device) of the `NotificationPreferences` component:
 
 ::: code-group
 
@@ -330,7 +330,7 @@ It returns the following state:
 | `reason` | Why push cannot turn on, or why the last request failed, as listed below. `null` while nothing is in the way. |
 | `request` | The request that turns push on or off for this device while it runs, or after it failed, as an object with an `action` of `'subscribe'` or `'unsubscribe'` and a `status` of `'pending'`, `'brave'`, or `'failed'`. `null` once the request succeeded. |
 | `deviceState` | The `data-state` of the component's device control in this state, or `null` while your application sends no web push or the browser has no web push. The component also hides the control while no channel of the preferences sends push, such as while they load. |
-| `devices` | The devices that receive the user's pushes, the most recently active first, once `loadDevices()` loaded them. `null` before. |
+| `devices` | The devices that receive the user's pushes, the most recently active first, once `loadDevices` loaded them. `null` before. |
 
 The `reason` is one of the following:
 
@@ -350,25 +350,25 @@ It also returns the following actions:
 | `subscribe()` | Asks for permission, registers the service worker, subscribes the device, and saves the subscription. A subscription that fails to save is undone, so the browser and the server agree. |
 | `unsubscribe()` | Removes the subscription from the server, then from the browser. |
 | `loadDevices()` | Loads the user's devices into `devices`. Call it once your list of devices shows. |
-| `removeDevice(id)` | Removes the subscription of another device, which leaves `devices` at once and comes back with an error toast when the request fails. Use `unsubscribe()` for this device, which also removes the subscription from the browser. |
+| `removeDevice(id)` | Removes the subscription of another device, which leaves `devices` at once and comes back with an error toast when the request fails. Use `unsubscribe` for this device, which also removes the subscription from the browser. |
 
-Browsers only ask for permission after a click or another gesture, so call `subscribe()` from a click handler. After a `'brave'` or `'failed'` reason, the `request` tells which action failed, and calling that action again tries again.
+Browsers only ask for permission after a click or another gesture, so call `subscribe` from a click handler. After a `'brave'` or `'failed'` reason, the `request` tells which action failed, and calling that action again tries again.
 
 Each of the `devices` has the following fields, which the component's [list of other devices](/preferences/component#other-devices) shows. `devices` loads again once this device turns push on or off:
 
 | Field | Description |
 | --- | --- |
-| `id` | The key of the device, which `removeDevice()` takes. |
+| `id` | The key of the device, which `removeDevice` takes. |
 | `browser` | The name of the browser, such as `'Chrome'`, or `null` for a browser that the package does not know. |
 | `platform` | The operating system, such as `'macOS'`, or `null` for one that the package does not know. |
 | `activeAt` | When the device last opened your application while push was on, or turned push on, as an ISO 8601 string. |
 | `current` | Whether this is the device of the page. |
 
-The column of switches of the push channel, whose `push` is `true`, works like any other channel: each category's choice for the channel decides which categories send a push to the devices that turned push on. Pushes need the notification center, which the channel whose `inbox` is `true` covers, so `receives()` returns `false` and `isDisabled()` returns `true` for the push channel of a category that the user does not receive on that channel. The category keeps its push choice, which `receives()` returns again once the user receives the category in the notification center.
+The column of switches of the push channel, whose `push` is `true`, works like any other channel: each category's choice for the channel decides which categories send a push to the devices that turned push on. Pushes need the notification center, which the channel whose `inbox` is `true` covers, so `receives` returns `false` and `isDisabled` returns `true` for the push channel of a category that the user does not receive on that channel. The category keeps its push choice, which `receives` returns again once the user receives the category in the notification center.
 
 ## JSON Endpoints
 
-`Route::inertiaNotifications()` registers the following routes, named `inertia-notifications.preferences` and `inertia-notifications.preferences.update`. They have the same prefix and middleware as the [notification center's routes](/notification-center/custom-interfaces#json-endpoints):
+`Route::inertiaNotifications` registers the following routes, named `inertia-notifications.preferences` and `inertia-notifications.preferences.update`. They have the same prefix and middleware as the [notification center's routes](/notification-center/custom-interfaces#json-endpoints):
 
 | Method | Path | Description |
 | --- | --- | --- |
@@ -402,7 +402,7 @@ Both routes return the following format:
 }
 ```
 
-A channel's `enabled` is `false` while the user turned it off for every category, and always `true` without `globalSwitch`. The `notificationHours` key is `null` while the application does not offer them. The other fields match the `usePreferences()` state above.
+A channel's `enabled` is `false` while the user turned it off for every category, and always `true` without `globalSwitch`. The `notificationHours` key is `null` while the application does not offer them. The other fields match the `usePreferences` state above.
 
 The `POST` route takes any of the following keys: the choices by category and channel in `preferences`, the channel switches in `channels`, the [digest frequencies](#digest-frequencies) in `frequencies`, and the [notification hours](#notification-hours) in `notificationHours`, with the browser's `timezone`:
 

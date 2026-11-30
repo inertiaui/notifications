@@ -50,7 +50,7 @@ The control has a `data-state` attribute, and explains each state in a sentence:
 
 The control hides in a browser without web push. The column's switches still save there, as they apply to every device of the user.
 
-Each page also keeps the device in step with the server once the user allowed notifications, such as after you rotate your VAPID keys, as [Keeping Devices in Step](/notification-center/web-push#keeping-devices-in-step) describes. To build your own control, use [`usePush()`](/preferences/custom-forms#push-notifications).
+Each page also keeps the device in step with the server once the user allowed notifications, such as after you rotate your VAPID keys, as [Keeping Devices in Step](/notification-center/web-push#keeping-devices-in-step) describes. To build your own control, use [`usePush`](/preferences/custom-forms#push-notifications).
 
 ### Other Devices
 
@@ -103,7 +103,7 @@ You may replace the headers of the table with slots in Vue or render props in Re
 | `category` | `renderCategory(category)` | The label, badge, and description of each category |
 | `group` | `renderGroup(group)` | The label and description of each group |
 | `channel` | `renderChannel(channel)` | The label of each channel's column |
-| `empty` | `renderEmpty()` | The text shown when there are no categories |
+| `empty` | `renderEmpty` | The text shown when there are no categories |
 
 ::: code-group
 
@@ -154,11 +154,11 @@ export default function NotificationSettings() {
 
 :::
 
-To change the switches too, build your own form with [`usePreferences()`](/preferences/custom-forms).
+To change the switches too, build your own form with [`usePreferences`](/preferences/custom-forms).
 
 ## Labels
 
-To translate the text of the component for the whole application, use [`setTranslations()`](/translations) with the `preferences_` keys. To change the text of one component, pass the `labels` prop, which takes the place of the translations. The component replaces the `:category`, `:channel`, `:day`, `:start`, `:end`, `:browser`, `:platform`, `:time`, and `:device` placeholders:
+To translate the text of the component for the whole application, use [`setTranslations`](/translations) with the `preferences_` keys. To change the text of one component, pass the `labels` prop, which takes the place of the translations. The component replaces the `:category`, `:channel`, `:day`, `:start`, `:end`, `:browser`, `:platform`, `:time`, and `:device` placeholders:
 
 | Label | Default |
 | --- | --- |

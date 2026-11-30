@@ -62,7 +62,7 @@ The kits register URL defaults for the current team, so the endpoint URL in the 
 
 The service worker of [web push](/notification-center/web-push) stays outside the team prefix and its middleware, at `/_inertia-notifications/push/worker.js`. A browser scopes a service worker to the path of its script, so every team shares the device's one worker and its push subscription.
 
-The route that [opens a notification from its push](/notification-center/web-push#how-it-works) stays outside the team prefix and its middleware too, at `/_inertia-notifications/{id}/open`, since a queued job or a command builds the push's link without the URL defaults of a request. It runs the `web` middleware and the middleware you pass to `Route::inertiaNotifications()`, and finds the user's notification in every team.
+The route that [opens a notification from its push](/notification-center/web-push#how-it-works) stays outside the team prefix and its middleware too, at `/_inertia-notifications/{id}/open`, since a queued job or a command builds the push's link without the URL defaults of a request. It runs the `web` middleware and the middleware you pass to `Route::inertiaNotifications`, and finds the user's notification in every team.
 
 ## Prefixed Broadcast Channels
 

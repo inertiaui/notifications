@@ -158,7 +158,7 @@ Announcement::make('Your team now has a shared inbox')
     ->publish();
 ```
 
-The announcement then only shows while `Inbox::resolveContextUsing()` resolves that context, and shows to nobody in an application without a context resolver. Announcements without a context show in every context.
+The announcement then only shows while `Inbox::resolveContextUsing` resolves that context, and shows to nobody in an application without a context resolver. Announcements without a context show in every context.
 
 ## Real-Time Updates
 

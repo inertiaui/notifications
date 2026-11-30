@@ -87,7 +87,7 @@ The package sends each push with a queued job, so run a queue worker, such as wi
 
 Users turn push on in the [`NotificationPreferences` component](/preferences/component#push-notifications-on-this-device). While push is enabled, the component shows a **Push** column with a switch for each category, and a **Push notifications on this device** control below the table. The switches choose which categories send a push, on every device of the user. The control turns push on for the device the user is on: its **Turn on for this device** button asks the browser for permission, registers the package's service worker, and saves the device's subscription. There is nothing to copy to your `public` directory, and the public key reaches the browser in the shared prop, so you need no `VITE_` variable.
 
-The control always tells the user why push is off, such as on a site that is not served over HTTPS or from `localhost`, and hides in a browser without web push. [Push Notifications on This Device](/preferences/component#push-notifications-on-this-device) lists each state of the control, and you may build your own control with [`usePush()`](/preferences/custom-forms#push-notifications).
+The control always tells the user why push is off, such as on a site that is not served over HTTPS or from `localhost`, and hides in a browser without web push. [Push Notifications on This Device](/preferences/component#push-notifications-on-this-device) lists each state of the control, and you may build your own control with [`usePush`](/preferences/custom-forms#push-notifications).
 
 ### Keeping Devices in Step
 
@@ -271,7 +271,7 @@ A callback receives the `notification` of the push, with keys such as `title`, `
 
 The `fakePush` method returns the fake. Its `recordedPushes` method returns each push with its subscription and its whole payload, such as to check the `data` of the notification.
 
-A queued job sends the pushes, so the fake runs the job on the `sync` connection, whatever the `connection` option names. The fake also sends a push that [waits for a read](#waiting-for-a-read) right away, since the `sync` connection ignores delays. Under `Queue::fake()`, the job stays in the fake queue, so no push reaches a device. The fake sets VAPID keys and a subject for the test when your configuration has none.
+A queued job sends the pushes, so the fake runs the job on the `sync` connection, whatever the `connection` option names. The fake also sends a push that [waits for a read](#waiting-for-a-read) right away, since the `sync` connection ignores delays. Under `Queue::fake`, the job stays in the fake queue, so no push reaches a device. The fake sets VAPID keys and a subject for the test when your configuration has none.
 
 ## Troubleshooting
 
@@ -297,6 +297,6 @@ A queued job sends the pushes, so the fake runs the job on the `sync` connection
 | `test-push` shows "Not sent" with a connection error, such as `Could not resolve host`. | Your server could not reach the push service. | Allow your server to make outgoing HTTPS requests to the push services of the [`hosts` option](#configuration). |
 | Push services accept the test push, but nothing shows. | The operating system silences the browser, such as with Focus or Do Not Disturb. | Allow notifications for the browser in the system settings. |
 | Pushes arrive late, or only after a deploy. | No queue worker runs the jobs. | Run `php artisan queue:work`, or set the `connection` option to a queue that a worker runs. |
-| No notification is pushed. | The `toInbox` message does not call `push`, or the notification is not sent through the `inbox` channel. | Call `push` on the message, and return `inbox` from `via()`. |
+| No notification is pushed. | The `toInbox` message does not call `push`, or the notification is not sent through the `inbox` channel. | Call `push` on the message, and return `inbox` from the `via` method. |
 | A notification arrives without a push. | It arrived outside the notification hours, during a pause, over its throttle, or after the user read it. | Nothing. See [Notification Hours, Pausing, and Throttling](#notification-hours-pausing-and-throttling). |
 | A category is never pushed to a user. | The user turned the notification center off for the category, or for every category. | Nothing. A push [needs the notification center](#how-it-works). |

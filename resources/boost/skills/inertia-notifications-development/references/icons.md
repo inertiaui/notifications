@@ -60,7 +60,7 @@ import * as Icons from '@heroicons/react/20/solid'
 setIconResolver((icon, context) => Icons[icon])
 ```
 
-A component's `iconResolver` prop takes the place of the global resolver for that component. Pass `null` to `setIconResolver()` to clear the global resolver.
+A component's `iconResolver` prop takes the place of the global resolver for that component. Pass `null` to `setIconResolver` to clear the global resolver.
 
 In Vue, a resolver returns a component, or the name of a globally registered component. In React, it returns a component, which receives the `className` of the built-in icon, or an element.
 
@@ -117,7 +117,7 @@ The components use the following names:
 | `dismiss` | The dismiss button of each toast, and the clear button of the selection bar. |
 | `success`, `info`, `warning`, `error`, `loading`, `default` | The icon of each toast type. A [custom type](toasts-custom-toasts.md#custom-types) uses its own name, such as `deployment`. |
 
-Your own icon names, from `->icon()` in Laravel or the `icon` option of `toast()`, go through the same resolver. For an unknown name, a toast shows the icon of its type, and a notification shows its actor's avatar or initials, or the `notification` icon.
+Your own icon names, from `->icon()` in Laravel or the `icon` option of `toast`, go through the same resolver. For an unknown name, a toast shows the icon of its type, and a notification shows its actor's avatar or initials, or the `notification` icon.
 
 ### The Context Argument
 

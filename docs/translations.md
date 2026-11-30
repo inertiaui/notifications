@@ -5,13 +5,13 @@ description: Translate the built-in text of the Toaster, the notification center
 
 # Translations
 
-The Vue and React components ship with English text for their buttons, tabs, empty states, error toasts, and screen reader labels. You may override any or all of it with `setTranslations()`.
+The Vue and React components ship with English text for their buttons, tabs, empty states, error toasts, and screen reader labels. You may override any or all of it with `setTranslations`.
 
 The text of your toasts and notifications comes from your Laravel application, which translates it with its own translator. See the translation of [toasts](/toasts/flashing-from-laravel#translation) and of [notifications](/notification-center/sending-notifications#translation).
 
 ## Setting Translations
 
-Import `setTranslations()` and pass it the translations you want to change. Register them once in your app entry file, before `createInertiaApp()`:
+Import `setTranslations` and pass it the translations you want to change. Register them once in your app entry file, before `createInertiaApp`:
 
 ::: code-group
 
@@ -43,7 +43,7 @@ initNotifications()
 
 :::
 
-`setTranslations()` merges your translations with the current ones, so the keys you leave out keep their text.
+`setTranslations` merges your translations with the current ones, so the keys you leave out keep their text.
 
 ### Placeholders
 
@@ -103,7 +103,7 @@ You may store the translations in a separate file. For example, create a `nl.jso
 }
 ```
 
-Then import the file and pass it to `setTranslations()`:
+Then import the file and pass it to `setTranslations`:
 
 ::: code-group
 

@@ -41,7 +41,7 @@ class MessageController extends Controller
 
 The middleware only handles the requests of Inertia's HTTP client, which sends the same header to say that it reads toasts from responses. A response that renders a page, redirects, or sends the browser to another URL leaves the toasts flashed for the next page. Toasts that an earlier request flashed for the next page go in the header too, so they show right away.
 
-You may also add toasts to the header of a response with the `withToasts` method, such as a response that a plain `fetch()` call receives. This method does not need the middleware:
+You may also add toasts to the header of a response with the `withToasts` method, such as a response that a plain `fetch` call receives. This method does not need the middleware:
 
 ```php
 return response()
@@ -53,7 +53,7 @@ return response()
     ->withToasts(Toast::success('Deleted'));
 ```
 
-The frontend reads the header from every response that goes through Inertia's HTTP client. For a `fetch()` response, pass its headers to `toast.fromHeaders()`:
+The frontend reads the header from every response that goes through Inertia's HTTP client. For a `fetch` response, pass its headers to `toast.fromHeaders`:
 
 ```js
 const response = await fetch('/api/copy', { method: 'POST' })

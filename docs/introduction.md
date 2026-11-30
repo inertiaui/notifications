@@ -8,7 +8,7 @@ description: Inertia Notifications is a free and open source package for toasts,
 Inertia Notifications adds toasts, a notification center, and notification preferences to Laravel applications that use [Inertia.js](https://inertiajs.com). You may use it with Vue 3 or React 19. It's part of [Inertia UI](https://inertiaui.com), a suite of packages for Laravel, Inertia.js, and Tailwind CSS.
 
 - [Toasts flashed from Laravel](/toasts/flashing-from-laravel) with the `Toast` class, which use Inertia flash data, so they never show again when the user navigates back
-- [Toasts from Vue or React](/toasts/browser-toasts) with `toast()`, including promises and Inertia visits
+- [Toasts from Vue or React](/toasts/browser-toasts) with `toast`, including promises and Inertia visits
 - [Actions](/toasts/actions) that visit a URL, send a request, dispatch a browser event, or run a callback
 - [Descriptions, durations, progress bars, images, icons, positions](/toasts/options), and IDs that replace an open toast
 - Toasts from [JSON endpoints](/toasts/json-endpoints), [error toasts](/toasts/configuration#error-toasts) for failed requests, and a guide to [moving the toasts of the Laravel starter kits](/toasts/flashing-from-laravel#starter-kit-toasts)

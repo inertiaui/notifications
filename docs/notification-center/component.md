@@ -146,7 +146,7 @@ Next to the built-in tabs, you may add tabs of your own, a row of category butto
 
 ### Custom Tabs
 
-You may add tabs in the `tabs` option of the configuration file. A tab lists the notifications of its `category`, the notifications whose [`with()` data](/notification-center/sending-notifications) has its `data` values, or both:
+You may add tabs in the `tabs` option of the configuration file. A tab lists the notifications of its `category`, the notifications whose [`with` data](/notification-center/sending-notifications) has its `data` values, or both:
 
 ```php
 // config/inertia-notifications.php
@@ -167,11 +167,11 @@ return [
 
 Custom tabs show after the built-in tabs. Like **All**, they leave out snoozed and archived notifications, and their labels are translated.
 
-A tab's key may only contain letters, numbers, dashes, and underscores, and may not be the name of a built-in tab. The keys of its `data` may only contain letters, numbers, and underscores, and the values must be strings, numbers, or booleans. The package throws an `InvalidArgumentException` for a tab that breaks these rules. The `NotificationList` and `Inbox::scroll()` accept the tab keys as their filter too.
+A tab's key may only contain letters, numbers, dashes, and underscores, and may not be the name of a built-in tab. The keys of its `data` may only contain letters, numbers, and underscores, and the values must be strings, numbers, or booleans. The package throws an `InvalidArgumentException` for a tab that breaks these rules. The `NotificationList` and `Inbox::scroll` accept the tab keys as their filter too.
 
 ### Filtering by Category
 
-To show a row of category buttons below the tabs, list the categories in the `category_filter` option of the configuration file. The keys are the values you pass to `InboxMessage::category()`, and the buttons show in the order of the list:
+To show a row of category buttons below the tabs, list the categories in the `category_filter` option of the configuration file. The keys are the values you pass to `InboxMessage::category`, and the buttons show in the order of the list:
 
 <DocsExample>
     <LiveInboxDemo example="categories" />
@@ -207,7 +207,7 @@ Each button shows the unread count of its category. While a category is selected
 
 ### Grouping
 
-Notifications with the same `InboxMessage::group()` key show as one: the newest notification, with a **Show 2 more** button for the others. You may group the notifications about one thing, such as the comments on an issue:
+Notifications with the same `InboxMessage::group` key show as one: the newest notification, with a **Show 2 more** button for the others. You may group the notifications about one thing, such as the comments on an issue:
 
 ```php
 // In the toInbox() method of a CommentPosted notification
@@ -250,7 +250,7 @@ Leaving out an action keeps what users did with it:
 - Archived notifications stay archived, and show in the **Archived** tab again once you add `archive` back.
 - Muted threads reach users again on every channel. The package keeps the mutes, so they apply again once you add `mute` back.
 
-A [custom item](/notification-center/custom-markup#custom-item-markup) receives the actions as its `allowedActions` prop, and `useNotifications()` returns them as `allowedActions`. The methods of `Inbox` and of the models, such as `Inbox::mute()`, keep working in your own code.
+A [custom item](/notification-center/custom-markup#custom-item-markup) receives the actions as its `allowedActions` prop, and `useNotifications` returns them as `allowedActions`. The methods of `Inbox` and of the models, such as `Inbox::mute`, keep working in your own code.
 
 ### Snoozing
 
@@ -299,7 +299,7 @@ $message = InboxMessage::make(':name replied in ":title"', [
 return $message->mention($reply->mentionedUsers->contains($notifiable));
 ```
 
-Muting covers the notifications that Laravel sends with `notify()`, not the ones you store with `Inbox::record()`. You may also mute threads from your own code, such as from a settings page:
+Muting covers the notifications that Laravel sends with `notify`, not the ones you store with `Inbox::record`. You may also mute threads from your own code, such as from a settings page:
 
 ```php
 use InertiaUI\Notifications\Inbox;
@@ -309,7 +309,7 @@ Inbox::unmute($user, 'discussion:3');
 Inbox::isMuted($user, 'discussion:3'); // false
 ```
 
-Each notification item has a `muted` field, and `useNotifications()` has `mute(item)` and `unmute(item)` for [custom items](/notification-center/custom-markup#custom-item-markup) and [your own interface](/notification-center/custom-interfaces).
+Each notification item has a `muted` field, and `useNotifications` has `mute(item)` and `unmute(item)` for [custom items](/notification-center/custom-markup#custom-item-markup) and [your own interface](/notification-center/custom-interfaces).
 
 ### Selecting Notifications
 
@@ -363,11 +363,11 @@ return [
 ];
 ```
 
-The `useNotifications()` composable and hook return `pausedUntil`, `canPause`, `pause(until)`, and `resume()` for [your own interface](/notification-center/custom-interfaces).
+The `useNotifications` composable and hook return `pausedUntil`, `canPause`, `pause(until)`, and `resume` for [your own interface](/notification-center/custom-interfaces).
 
 ## Labels
 
-To translate the components for the whole application, use [`setTranslations()`](/translations) with the `inbox_` keys. To change the text of one component, pass the `labels` prop, with the keys in camel case and without their prefix, such as `markAllAsRead` for `inbox_mark_all_as_read`:
+To translate the components for the whole application, use [`setTranslations`](/translations) with the `inbox_` keys. To change the text of one component, pass the `labels` prop, with the keys in camel case and without their prefix, such as `markAllAsRead` for `inbox_mark_all_as_read`:
 
 ::: code-group
 

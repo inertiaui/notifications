@@ -2,7 +2,7 @@
 
 # Custom Interfaces
 
-The `useNotifications()` composable in Vue and hook in React return the state of the notification center and its actions. You may use it to build your own bell or panel, or to add a **Mark all as read** button to a page:
+The `useNotifications` composable in Vue and hook in React return the state of the notification center and its actions. You may use it to build your own bell or panel, or to add a **Mark all as read** button to a page:
 
 ```vue
 <!-- Vue -->
@@ -65,12 +65,12 @@ It also returns the following actions:
 | --- | --- |
 | `load(filter, category)` | Loads the first page of the filter, in one category, or in every category with `null`. |
 | `loadMore({ retry })` | Loads the next page. After a failure, it only loads again with `retry: true`. |
-| `opened(tabs, { markAllAsSeen, categories })` | Call when your panel opens. It loads the list when needed and marks it as seen. Every panel shares one list, so pass the tabs and category keys of your panel to switch away from a tab or category that another panel selected. To mark only what your panel shows as seen, pass `markAllAsSeen: false` and call `batch('seen', items)`. Until `closed()`, arriving notifications show no toast, and opening closes the toasts of notifications. |
+| `opened(tabs, { markAllAsSeen, categories })` | Call when your panel opens. It loads the list when needed and marks it as seen. Every panel shares one list, so pass the tabs and category keys of your panel to switch away from a tab or category that another panel selected. To mark only what your panel shows as seen, pass `markAllAsSeen: false` and call `batch('seen', items)`. Until `closed`, arriving notifications show no toast, and opening closes the toasts of notifications. |
 | `closed({ markAllAsSeen })` | Call when your panel closes, with the options it opened with. |
 | `refresh()` | Requests the counts. |
 | `receive(item, counts)` | Adds a notification from your own Echo listener. Pass the broadcast's `counts` too, so a [collapsed notification](notification-center-sending-notifications.md#collapsing-notifications) is not counted twice. |
 | `receiveChange(payload)` | Applies an `InboxChanged` broadcast, with its `change` and `counts`, from your own Echo listener. |
-| `markAsRead(item)`, `markAsUnread(item)` | Changes one notification. `markAsRead()` also takes the ID of a notification that no list shows. |
+| `markAsRead(item)`, `markAsUnread(item)` | Changes one notification. `markAsRead` also takes the ID of a notification that no list shows. |
 | `archive(item)`, `unarchive(item)` | Moves one notification to the archive, or back. |
 | `snooze(item, until)`, `unsnooze(item)` | Hides one notification until a `Date` or ISO 8601 time, or moves it back. |
 | `delete(item)` | Deletes one notification for good. |
@@ -80,12 +80,12 @@ It also returns the following actions:
 | `batch(action, items, until)` | Runs `'read'`, `'unread'`, `'seen'`, `'archive'`, `'unarchive'`, `'snooze'`, `'unsnooze'`, or `'delete'` on the given notifications. Snoozing needs the `until` time, a `Date` or an ISO 8601 string. While `selectable` is `false`, only `'seen'` runs. |
 | `markAllAsRead({ category })` | Marks the notifications of the selected category, or of every category, as read, up to the newest one loaded. A `category` option, or `null` for every category, takes the place of the selected one. |
 | `markAllAsSeen()` | Marks every notification as seen, up to the newest one loaded. |
-| `archiveAll({ onlyRead, category })` | Archives the notifications of the selected category, or of every category, up to the newest one loaded. With `onlyRead: true`, it only archives the read ones. It takes the `category` option of `markAllAsRead()`. |
+| `archiveAll({ onlyRead, category })` | Archives the notifications of the selected category, or of every category, up to the newest one loaded. With `onlyRead: true`, it only archives the read ones. It takes the `category` option of `markAllAsRead`. |
 | `open(item, event)` | Marks the notification as read and visits its URL, if it has one. A click that opens a new tab is left to the browser. |
 | `runAction(item, index, event)` | Marks the notification as read and runs one of its actions, saving its `result` once it succeeds. |
-| `toast` | The `toast()` function. |
+| `toast` | The `toast` function. |
 
-Every change shows right away, and a failed request undoes only its own change. The actions that snooze, archive, mute, or delete do nothing while your application does not offer that [action](notification-center-component.md#choosing-the-actions), such as `delete(item)` by default. The same goes for `archiveAll()` and for those actions of `batch()`.
+Every change shows right away, and a failed request undoes only its own change. The actions that snooze, archive, mute, or delete do nothing while your application does not offer that [action](notification-center-component.md#choosing-the-actions), such as `delete(item)` by default. The same goes for `archiveAll` and for those actions of `batch`.
 
 ## JSON Endpoints
 
@@ -110,7 +110,7 @@ The `Route::inertiaNotifications` method registers the following routes, named `
 | `POST` | `/pause`, `/resume` | [Pauses](preferences-pausing.md#json-endpoints) the user's notifications until the future `until` time, or resumes them. |
 | `GET`, `POST` | `/preferences` | Reads or saves the user's [preferences](preferences-custom-forms.md#json-endpoints). |
 | `POST` | `/push/subscribe`, `/push/unsubscribe` | Saves the browser's [push subscription](notification-center-web-push.md#how-it-works) for the user, or removes the one of the `endpoint`, and answers `subscribed`. Not found while push is off. |
-| `GET` | `/push/devices` | The user's devices with push, in the `devices` format of [`usePush()`](preferences-custom-forms.md#push-notifications). Not found while push is off. |
+| `GET` | `/push/devices` | The user's devices with push, in the `devices` format of [`usePush`](preferences-custom-forms.md#push-notifications). Not found while push is off. |
 | `POST` | `/push/devices/{device}/delete` | Removes the subscription of one of the user's devices by its numeric ID, and answers `removed`. A device of another user stays. Not found while push is off. |
 
 The `/read`, `/seen`, and `/archive` endpoints accept a `category`, a `before` time, and the `ids` of the newest notifications the browser had, up to 1000. They change the notifications created before `before`, and those created at that second whose IDs are listed, so a notification that arrived in the same second is left alone.

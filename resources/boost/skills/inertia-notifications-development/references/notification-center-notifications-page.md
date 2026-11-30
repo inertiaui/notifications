@@ -4,7 +4,7 @@
 
 The `NotificationList` component shows every notification on a page of its own. It loads them page by page with Inertia's [infinite scroll](https://inertiajs.com/docs/v3/data-props/infinite-scroll).
 
-First, render the page with the props of `Inbox::page()`:
+First, render the page with the props of `Inbox::page`:
 
 ```php
 use Inertia\Inertia;
@@ -15,11 +15,11 @@ Route::get('/notifications', function () {
 })->middleware('auth');
 ```
 
-The list's tabs and category buttons link to the current page with the `filter` and `category` query parameters. The `Inbox::page()` method reads them and gives the page three props: `filter`, `category`, and `notifications`, which holds the matching notifications of the signed-in user as an Inertia scroll prop.
+The list's tabs and category buttons link to the current page with the `filter` and `category` query parameters. The `Inbox::page` method reads them and gives the page three props: `filter`, `category`, and `notifications`, which holds the matching notifications of the signed-in user as an Inertia scroll prop.
 
 The filter is `'all'`, `'unread'`, `'snoozed'`, `'archived'`, or the key of a [custom tab](notification-center-component.md#custom-tabs). A filter that does not exist lists every notification, and so do `'snoozed'` and `'archived'` while your application does not offer [snoozing or archiving](notification-center-component.md#choosing-the-actions). You may pass a `perPage` argument in place of the `per_page` [configuration option](notification-center-configuration.md), such as `Inbox::page(perPage: 50)`.
 
-Inertia resolves the object that `Inbox::page()` returns into props, so you may pass it along with the page's other props:
+Inertia resolves the object that `Inbox::page` returns into props, so you may pass it along with the page's other props:
 
 ```php
 use Illuminate\Http\Request;
@@ -58,7 +58,7 @@ The list reads the filter and category from the same query parameters. Notificat
 
 ## Loading the Notifications Yourself
 
-The `Inbox::page()` method loads the notifications with `Inbox::scroll()`, which returns the scroll prop on its own. It accepts the notifiable model, the filter, the category, and a `perPage` argument. You may load the notifications with it yourself. Then pass the filter and category that you loaded them with to the component as the `filter` and `category` props, which take the place of the query parameters.
+The `Inbox::page` method loads the notifications with `Inbox::scroll`, which returns the scroll prop on its own. It accepts the notifiable model, the filter, the category, and a `perPage` argument. You may load the notifications with it yourself. Then pass the filter and category that you loaded them with to the component as the `filter` and `category` props, which take the place of the query parameters.
 
 ## What the List Shows
 
@@ -70,7 +70,7 @@ The component accepts the following props:
 
 | Prop | Default | Description |
 | --- | --- | --- |
-| `data` | | The name of the page prop that holds the notifications, such as `notifications` with `Inbox::page()`. Required. |
+| `data` | | The name of the page prop that holds the notifications, such as `notifications` with `Inbox::page`. Required. |
 | `filter` | The URL's `filter` | The filter the prop was loaded with, or `'all'` without one. |
 | `category` | The URL's `category` | The category the prop was loaded with, which keeps real-time notifications of other categories out. Pass `null` for every category. |
 | `buffer` | `250` | How far from the end of the list, in pixels, the next page starts loading. |

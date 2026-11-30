@@ -44,7 +44,7 @@ The `toast` function also has the `toast.info`, `toast.warning`, and `toast.load
 
 ## Updating and Dismissing Toasts
 
-You may change an open toast with `toast.update()`. Fields you leave out keep their value:
+You may change an open toast with `toast.update`. Fields you leave out keep their value:
 
 ```js
 const id = toast.loading('Uploading 1 of 3 files…', { dismissible: false })
@@ -56,7 +56,7 @@ toast.success('3 files uploaded', { id, dismissible: true })
 
 A change to the title, type, description, duration, or actions restarts the toast's timer and announces the toast again.
 
-To move the bar of a toast's progress, pass a new `progress` to `toast.update()`. A change of the progress neither restarts the timer nor announces the toast:
+To move the bar of a toast's progress, pass a new `progress` to `toast.update`. A change of the progress neither restarts the timer nor announces the toast:
 
 ```js
 const id = toast.loading('Uploading report.pdf…', { progress: 0 })
@@ -64,7 +64,7 @@ const id = toast.loading('Uploading report.pdf…', { progress: 0 })
 toast.update(id, { progress: 0.5 })
 ```
 
-To dismiss a toast, pass its ID to `toast.dismiss()`. Without an ID, it dismisses every toast:
+To dismiss a toast, pass its ID to `toast.dismiss`. Without an ID, it dismisses every toast:
 
 ```js
 toast.dismiss(id)
@@ -73,11 +73,11 @@ toast.dismiss()
 
 ## Duplicates
 
-A toast that is identical to an open one does not show twice. Instead, the open toast shows a counter, such as "×2", and restarts its timer. Loading toasts and toasts with an ID, actions, or data are never counted. To turn counting off, pass `dedupe: false` to `initNotifications()`.
+A toast that is identical to an open one does not show twice. Instead, the open toast shows a counter, such as "×2", and restarts its timer. Loading toasts and toasts with an ID, actions, or data are never counted. To turn counting off, pass `dedupe: false` to `initNotifications`.
 
 ## Promises
 
-To show a loading toast while a promise runs, pass the promise, or a function that returns it, to `toast.promise()`. It replaces the loading toast in place once the promise settles:
+To show a loading toast while a promise runs, pass the promise, or a function that returns it, to `toast.promise`. It replaces the loading toast in place once the promise settles:
 
 ```js
 toast.promise(buildReport(), {
@@ -99,7 +99,7 @@ toast.promise(fetch('/reports', { method: 'POST' }), {
 })
 ```
 
-The `toast.promise` method returns the toast's `id` and an `unwrap` method instead of a promise, so a failure does not become an unhandled rejection. To get the original promise, call `unwrap()`. Like `fetch()`, it resolves with a failed `Response` instead of rejecting:
+The `toast.promise` method returns the toast's `id` and an `unwrap` method instead of a promise, so a failure does not become an unhandled rejection. To get the original promise, call `unwrap`. Like `fetch`, it resolves with a failed `Response` instead of rejecting:
 
 ```js
 const report = await toast.promise(buildReport(), { loading: 'Building report…' }).unwrap()
@@ -107,7 +107,7 @@ const report = await toast.promise(buildReport(), { loading: 'Building report…
 
 ## Inertia Visits
 
-The `toast.track` method returns visit callbacks that show a loading toast while the visit runs, with a progress bar for file uploads. Pass them to the `post` method of a form from `useForm`, or to `router.post()`:
+The `toast.track` method returns visit callbacks that show a loading toast while the visit runs, with a progress bar for file uploads. Pass them to the `post` method of a form from `useForm`, or to `router.post`:
 
 ```js
 form.post('/invoices', toast.track({ loading: 'Saving…', error: 'Could not save the invoice' }))
@@ -115,7 +115,7 @@ form.post('/invoices', toast.track({ loading: 'Saving…', error: 'Could not sav
 
 The `error` message replaces the loading toast once the visit fails validation, and an `error` function receives the validation errors. A successful visit closes the loading toast, so a toast that the server flashes takes its place. To show a toast from the browser instead, pass `success`.
 
-To replace the loading toast in place, give it an `id` and flash the server's toast with the same [`id()`](toasts-options.md#replacing-a-toast-by-its-id):
+To replace the loading toast in place, give it an `id` and flash the server's toast with the same [`id`](toasts-options.md#replacing-a-toast-by-its-id):
 
 ```js
 router.post('/artboards/7/review', {}, toast.track({ id: 'review', loading: 'Requesting review…' }))
@@ -144,6 +144,6 @@ The `onClose` callback receives the reason the toast closed:
 | `swipe` | The user swiped it away. |
 | `action` | The user ran one of its actions. |
 | `escape` | The user pressed Escape while it had focus. |
-| `programmatic` | Code called `toast.dismiss()`. |
+| `programmatic` | Code called `toast.dismiss`. |
 | `replaced` | A new toast with the same ID took its place. |
 | `evicted` | The limit was reached and a newer toast pushed it out. |

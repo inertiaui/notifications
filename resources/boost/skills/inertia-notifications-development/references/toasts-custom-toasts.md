@@ -131,7 +131,7 @@ The Toaster still wraps the component and handles stacking, timers, swiping, <kb
 
 To change the markup of each toast, use the `toast` slot in Vue or the `renderToast` prop in React, as [Custom Markup](styling.md#custom-markup) describes.
 
-To render the toasts entirely yourself, call `useToasts()` instead of rendering a Toaster:
+To render the toasts entirely yourself, call `useToasts` instead of rendering a Toaster:
 
 ```vue
 <!-- Vue -->
@@ -185,7 +185,7 @@ export function Toasts() {
 }
 ```
 
-By default, `useToasts()` returns the toasts without a `toaster` option. To get the toasts of a [named Toaster](toasts-toaster.md#named-toasters), pass its name, such as `useToasts('uploads')`. In Vue, pass a ref or a getter, such as `useToasts(() => props.toaster)`, to follow a name that changes. Like a mounted Toaster, the hook runs the timers of its toasts and reads the toasts flashed for the current page.
+By default, `useToasts` returns the toasts without a `toaster` option. To get the toasts of a [named Toaster](toasts-toaster.md#named-toasters), pass its name, such as `useToasts('uploads')`. In Vue, pass a ref or a getter, such as `useToasts(() => props.toaster)`, to follow a name that changes. Like a mounted Toaster, the hook runs the timers of its toasts and reads the toasts flashed for the current page.
 
 | Returns | Description |
 | --- | --- |

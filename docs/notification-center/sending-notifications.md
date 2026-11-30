@@ -81,7 +81,7 @@ return InboxMessage::make('invoices.paid', ['number' => $this->invoice->number])
     ->action(ToastAction::make('invoices.receipt')->url(route('invoices.receipt', $this->invoice)));
 ```
 
-A user who switches to another language sees their notifications in that language too, and text without a translation shows as it is written. Toasts, emails, and broadcasts use the locale that Laravel sends the notification in, such as the user's `preferredLocale()`.
+A user who switches to another language sees their notifications in that language too, and text without a translation shows as it is written. Toasts, emails, and broadcasts use the locale that Laravel sends the notification in, such as the user's `preferredLocale`.
 
 ## Showing a Toast
 

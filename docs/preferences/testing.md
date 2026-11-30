@@ -85,6 +85,6 @@ The trait has the following assertions:
 | `assertNotificationsPaused($notifiable, $until)` | The model [paused its notifications](/preferences/pausing), until the given time to the second when you pass one. It fails while the application does not offer pausing. |
 | `assertNotificationsNotPaused($notifiable)` | The model did not pause its notifications, or its pause has passed. It fails while the application does not offer pausing. |
 
-`Notification::fake()` keeps every channel from running, also the one that holds the notification, so send the notification before you fake. The `assertDigestSent` and `assertNoDigestSent` methods need the fake.
+`Notification::fake` keeps every channel from running, also the one that holds the notification, so send the notification before you fake. The `assertDigestSent` and `assertNoDigestSent` methods need the fake.
 
 The notification hours assertions read the notification hours alone, so they leave out a pause. The [Pausing Notifications](/preferences/pausing#testing) page shows a test of a pause.
