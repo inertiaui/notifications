@@ -6,7 +6,7 @@ You may replace the markup of each notification, and of the other parts of the b
 
 ## Custom Item Markup
 
-You may replace the content of each notification with the `item` slot in Vue or the `renderItem` prop in React. In Vue, the slot receives the props of the built-in item, including the notification as `item` and the current time in milliseconds as `now`. In React, the render prop receives the notification, the current time, and those props. The current time updates every minute:
+The `item` slot in Vue and the `renderItem` prop in React replace the content of each notification. In Vue, the slot receives the props of the built-in item, including the notification as `item` and the current time in milliseconds as `now`. In React, the render prop receives the notification, the current time, and those props. The current time updates every minute:
 
 ```vue
 <!-- Vue -->

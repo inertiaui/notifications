@@ -22,7 +22,7 @@ it('confirms the invoice was sent', function () {
 });
 ```
 
-You may also call `Toast::assertNothingFlashed`, which fails when any toast was sent.
+The `Toast::assertNothingFlashed` method fails when any toast was sent.
 
 You may also assert on the toasts that a response delivers, with or without the fake. These are the toasts flashed for the page a redirect leads to, the toasts in an Inertia page, and the toasts in the header of a [JSON response](/toasts/json-endpoints). Toasts that a response leaves in the session for a later page do not count:
 

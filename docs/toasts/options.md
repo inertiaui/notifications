@@ -126,7 +126,7 @@ Toast::info('Copied')
 
 ## Defaults for Every Toast
 
-You may set defaults for every toast by calling `Toast::configureUsing` in a service provider. The callback runs for every toast created afterwards:
+To set defaults for every toast, call `Toast::configureUsing` in a service provider. The callback runs for every toast created afterwards:
 
 ```php
 use Illuminate\Support\ServiceProvider;

@@ -106,7 +106,7 @@ NotificationPreferences::resolveTimezoneUsing(fn (User $user): ?string => $user-
 
 The timezone of the browser applies while the callback returns `null`, and the application's timezone applies without either.
 
-Held notifications keep the digest time of the timezone they were held in, and the package does not notice a change of the timezone that your callback returns. Call the `reschedule` method of the `Digest` class once that timezone changes, such as in a model event, to move them to the digest time in the new timezone:
+Held notifications keep the digest time of the timezone they were held in, and the package does not notice a change of the timezone that your callback returns. Call the `Digest::reschedule` method once that timezone changes, such as in a model event, to move them to the digest time in the new timezone:
 
 ```php
 use App\Models\User;

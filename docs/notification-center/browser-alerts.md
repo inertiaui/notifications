@@ -48,7 +48,7 @@ setTranslations({
 
 ## App Badge
 
-You may show the number of unread notifications on the icon of your installed app, such as in the dock or on the taskbar, with the `appBadge` option:
+To show the number of unread notifications on the icon of your installed app, such as in the dock or on the taskbar, enable the `appBadge` option:
 
 ::: code-group
 

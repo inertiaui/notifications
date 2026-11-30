@@ -39,6 +39,8 @@ export default function MarkAllAsRead() {
 
 With [server-side rendering](/installation#server-side-rendering), the first render matches the server's HTML, and the current state shows once the component mounts. Code that reads `inboxStore` with React's `useSyncExternalStore` should pass `inboxStore.getServerSnapshot` as its third argument.
 
+## State
+
 The composable and hook return the following state. In Vue, each value is a computed ref. In React, each value is a plain value:
 
 | State | Description |
@@ -64,7 +66,9 @@ The composable and hook return the following state. In Vue, each value is a comp
 | `canPause` | Whether your application offers [pausing](/preferences/pausing). While it does not, `pausedUntil` is `null`. |
 | `pausePresets` | The pause times of the `pause.presets` option: numbers of minutes, and `'tomorrow'`. |
 
-It also returns the following actions:
+## Actions
+
+The composable and hook also return the following actions:
 
 | Action | Description |
 | --- | --- |

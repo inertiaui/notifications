@@ -14,7 +14,7 @@ You may add toast types of your own, render the toasts of a type with your own c
 
 ## Custom Types
 
-You may give a toast a type of your own, such as `deployment`, by passing its name wherever you pass a built-in type. A name has lowercase letters, digits, and dashes, and starts with a letter:
+To give a toast a type of your own, such as `deployment`, pass its name wherever you pass a built-in type. A name has lowercase letters, digits, and dashes, and starts with a letter:
 
 ```php
 Toast::make('Deployed to production', 'deployment')->flash();
