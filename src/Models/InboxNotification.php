@@ -38,7 +38,7 @@ use InertiaUI\Notifications\Toast;
  *     ids: list<string>,
  *     actors: list<array{key: string, name?: string, avatar?: string}>,
  *     actor_keys: list<string>,
- * }|null $collapsed
+ * }|array{ids: list<string>, once: list<string>}|null $collapsed
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -370,7 +370,76 @@ class InboxNotification extends Model
     }
 
     /**
-     * Determine if the given notification is this one, or one that collapsed into it.
+     * Fill the notification with the given notification that replaces it through its key, without saving it.
+     *
+     * The notification takes the message, type, category, group, and context of the given notification, and
+     * comes back to the inbox at the top as unread and unseen, without the result of an earlier action. It
+     * remembers the ID of the given notification, and the key of its `once()`.
+     */
+    public function fillReplacement(string $id, string $type, InboxMessage $message): static
+    {
+        $replaced = $this->collapsed ?? ['ids' => [], 'once' => []];
+        $once = $message->getUniqueKey();
+        $context = $message->getContext();
+
+        return $this->forceFill([
+            'type' => $type,
+            'category' => $message->getCategory(),
+            'group_key' => $message->getGroup(),
+            'context_type' => $context?->getMorphClass(),
+            'context_id' => $context?->getKey(),
+            'data' => $message->toArray(),
+            'collapsed' => [
+                'ids' => [...$replaced['ids'], $id],
+                'once' => $once === null ? $replaced['once'] : [...$replaced['once'], $once],
+            ],
+            'result' => null,
+            'archived_at' => null,
+            'snoozed_until' => null,
+            'created_at' => now(),
+            'read_at' => null,
+            'seen_at' => null,
+        ]);
+    }
+
+    /**
+     * Determine if the given notification with the notification's key replaces it.
+     *
+     * Each notification replaces it only once, and a notification whose `once()` key replaced it before
+     * doesn't replace it again. Only a message with a key replaces a notification, and only one that
+     * was stored with a key, never one that was stored with `once()` alone.
+     */
+    public function acceptsReplacement(string $id, InboxMessage $message): bool
+    {
+        if ($message->getKey() === null || ! $this->isKeyed()) {
+            return false;
+        }
+
+        if ($this->includesNotification($id)) {
+            return false;
+        }
+
+        return ! in_array($message->getUniqueKey(), $this->collapsed['once'], true);
+    }
+
+    /**
+     * Determine if a later notification with the notification's key replaced the given notification.
+     *
+     * The notification shows the message of the later notification then, so what the given notification still
+     * has to send, such as a channel that waits with `unlessReadWithin()`, a held digest, or a delayed push,
+     * would show an older message or one that is not meant for its channel.
+     */
+    public function supersedes(string $id): bool
+    {
+        if (! $this->isKeyed() || ! $this->includesNotification($id)) {
+            return false;
+        }
+
+        return Arr::last($this->collapsed['ids']) !== $id;
+    }
+
+    /**
+     * Determine if the given notification is this one, or one that collapsed into it or replaced it.
      */
     public function includesNotification(string $id): bool
     {
@@ -383,6 +452,14 @@ class InboxNotification extends Model
     public function isCollapsed(): bool
     {
         return $this->total() > 1;
+    }
+
+    /**
+     * Determine if the notification was stored with a key, so later notifications with the key replace it.
+     */
+    public function isKeyed(): bool
+    {
+        return isset($this->collapsed['once']);
     }
 
     /**
@@ -564,7 +641,11 @@ class InboxNotification extends Model
      */
     protected function total(): int
     {
-        return $this->collapsed === null ? 1 : count($this->collapsed['ids']);
+        if ($this->collapsed === null || $this->isKeyed()) {
+            return 1;
+        }
+
+        return count($this->collapsed['ids']);
     }
 
     /**
@@ -572,7 +653,7 @@ class InboxNotification extends Model
      */
     protected function actorCount(): int
     {
-        if ($this->collapsed !== null) {
+        if ($this->collapsed !== null && ! $this->isKeyed()) {
             return count($this->collapsed['actor_keys']);
         }
 
@@ -705,7 +786,7 @@ class InboxNotification extends Model
      */
     protected function newestActors(): array
     {
-        if ($this->collapsed === null) {
+        if ($this->collapsed === null || $this->isKeyed()) {
             return isset($this->data['actor']) ? [$this->data['actor']] : [];
         }
 

@@ -93,6 +93,25 @@ it('replaces the message of the notification with a key of one user', function (
         ->toBe('Build #42 is running');
 });
 
+it('replaces the message of the notification of a key() by its key, without bringing it back as unread', function (): void {
+    $message = fn (string $title): InboxMessage => InboxMessage::make($title)->key('export-7');
+
+    $stored = Inbox::record($this->user, (string) Str::uuid(), 'test', $message('Your files are ready'));
+
+    $stored->markAsRead();
+
+    Inbox::update('export-7', $message('Your download expires tomorrow'), $this->user);
+
+    expect($stored->refresh()->isRead())
+        ->toBeTrue()
+        ->and($stored->toInboxArray()['title'])
+        ->toBe('Your download expires tomorrow');
+
+    Inbox::record($this->user, (string) Str::uuid(), 'test', $message('Your files are ready again'));
+
+    expect($stored->refresh()->isRead())->toBeFalse();
+});
+
 it('builds the new message for each user who received the notification', function (): void {
     $mine = buildRunning($this->user);
     $theirs = buildRunning(User::named('Sophie'));

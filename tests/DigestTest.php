@@ -18,6 +18,7 @@ use InertiaUI\Notifications\Testing\InteractsWithNotificationCenter;
 use InertiaUI\Notifications\Tests\Fixtures\ApplicationServiceProvider;
 use InertiaUI\Notifications\Tests\Fixtures\CommentAdded;
 use InertiaUI\Notifications\Tests\Fixtures\CommentPosted;
+use InertiaUI\Notifications\Tests\Fixtures\ExportStatus;
 use InertiaUI\Notifications\Tests\Fixtures\IssueCommented;
 use InertiaUI\Notifications\Tests\Fixtures\User;
 
@@ -364,6 +365,35 @@ it('sends the held mail of a notification that collapsed into the row of a notif
     sendDigestsAt('2026-11-17 13:00');
 
     $this->assertDigestSent($this->user, 'Maria commented on issue #42');
+    $this->assertNothingHeldForDigest($this->user);
+});
+
+it('sends the held mail of a notification that replaced the notification of a key() without mail', function (): void {
+    NotificationPreferences::update($this->user, frequencies: ['reports' => 'daily']);
+
+    $this->user->notify(new ExportStatus('Exporting your files…', channels: ['inbox'], category: 'reports'));
+    $this->user->notify(new ExportStatus('Your files are ready', channels: ['inbox', 'mail'], category: 'reports'));
+
+    Notification::fake();
+
+    sendDigestsAt('2026-11-17 13:00');
+
+    $this->assertDigestSent($this->user, 'Your files are ready');
+    $this->assertNothingHeldForDigest($this->user);
+});
+
+it('leaves out the held mail of a notification that a later notification with its key() replaced', function (): void {
+    NotificationPreferences::update($this->user, frequencies: ['reports' => 'daily']);
+
+    $this->user->notify(new ExportStatus('Exporting your files…', channels: ['inbox', 'mail'], category: 'reports'));
+    // The deployments category only offers the notification center.
+    $this->user->notify(new ExportStatus('Your files are ready', channels: ['inbox'], category: 'deployments'));
+
+    Notification::fake();
+
+    sendDigestsAt('2026-11-17 13:00');
+
+    $this->assertNoDigestSent($this->user);
     $this->assertNothingHeldForDigest($this->user);
 });
 

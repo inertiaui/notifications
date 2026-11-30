@@ -169,6 +169,41 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 
 The package stores no later notification with the same key for the same user, and none of its channels send, such as `mail`. A unique index on the `unique_key` column holds the key per user, even for notifications sent at the same time, until [pruning](/notification-center/configuration#pruning) deletes the notification.
 
+## Replacing a Notification
+
+You may keep one notification per thing, such as one per export, that each later notification about it replaces. Pass a key that names the thing to the `key` method:
+
+```php
+// In the toInbox() method of an ExportStarted notification
+return InboxMessage::make('Exporting your files…')
+    ->key("export-{$this->export->id}");
+
+// In the toInbox() method of an ExportReady notification
+return InboxMessage::make('Your files are ready')
+    ->url(route('exports.download', $this->export))
+    ->key("export-{$this->export->id}");
+```
+
+The first notification with the key is stored as a new one. A later notification with the same key for the same user replaces it instead of adding one, also when it is another notification class. The notification takes the new message, type, category, group key, and context, and moves to the top as unread, so the bell counts it once. It comes back from the archive or a snooze, and loses the result of an earlier action.
+
+The toast, the [throttle](/notification-center/real-time-updates#throttling-a-category), the [notification hours](/preferences/notification-hours), and the user's preferences apply as they do for a new notification, and the other channels send, such as `mail`. To change the message without alerting the user again, use [`Inbox::update`](/notification-center/reading-and-changing#updating-and-retracting-notifications) instead.
+
+A notification that a later one replaced no longer sends what still waits, since the notification center shows the later message in its place. That covers its channels that [wait for a read](#waiting-for-a-read), its mail held for a [digest](/preferences/digests), and its delayed [push](/notification-center/web-push). Its other channels send as usual.
+
+A notification with a key may also call the `once` method, for code that may send it twice, such as a retried job or a webhook that arrives twice. The stored notification remembers every `once` key that replaced it, so a notification whose `once` key replaced it before doesn't replace it again, and none of its channels send:
+
+```php
+// In the toInbox() method of an ExportReady notification
+return InboxMessage::make('Your files are ready')
+    ->key("export-{$this->export->id}")
+    ->once("export-{$this->export->id}:ready");
+```
+
+The notification remembers its `once` keys until it is retracted or [pruned](/notification-center/configuration#pruning), and a later notification stores a new one then. A user who turned off the notification center for the category stores nothing, so the notifications sent to that user meanwhile don't remember their `once` keys, and a replay of one sends its other channels again.
+
+> [!NOTE] Keys and once()
+> The `key` and `once` methods share the `unique_key` column. A notification stored with a `once` key alone holds that key, and so does a notification stored with a `key`: a later notification that gives the same key to the other method is neither stored nor sent.
+
 ## Collapsing Notifications
 
 You may collapse the notifications about one thing into one notification, such as the comments on a pull request, so the bell counts one notification instead of one per comment. Give the message a group key and call the `collapse` method with the minutes that later notifications collapse into it:
@@ -206,5 +241,5 @@ The package replaces `:actors` with the actors, newest first, such as "Sophie", 
 
 Notifications only collapse into one that is still in the inbox and belongs to the same [context](/notification-center/teams-and-tenants), not one the user archived or snoozed. Each notification still sends its other channels, such as `mail`. A [digest](/preferences/digests) lists the notifications that collapsed into one only once, with the newest message.
 
-> [!WARNING] Group keys and once()
-> A message without a group key, or with a [`once` key](#sending-a-notification-once), cannot collapse. Storing one throws a `LogicException`.
+> [!WARNING] Group keys, key(), and once()
+> A message without a group key, or with a [`key`](#replacing-a-notification) or a [`once` key](#sending-a-notification-once), cannot collapse. Storing one throws a `LogicException`.

@@ -160,6 +160,27 @@ describe('realtime', () => {
         expect(store.getSnapshot().counts).toEqual({ unread: 1, unseen: 1 })
     })
 
+    it('shows the newest copy of a notification that a notification with its key replaced in the same second', () => {
+        const { store, realtime, arrivals } = setup()
+        const echo = fakeEcho()
+        realtime.configure({ echo: echo.echo })
+        store.sync(shared('App.Models.User.1'), 'initial')
+        const arrive = (title: string, revision: number) =>
+            echo.send('App.Models.User.1', ARRIVED_EVENT, {
+                item: item('a', { title, revision }),
+                counts: { unread: 1, unseen: 1, categories: [], latest: '2026-11-15T10:00:00Z', latestIds: ['a'], revision },
+            })
+
+        arrive('Exporting your files…', 2)
+        arrive('Your files are ready', 4)
+        // The broadcast of the first notification arrives again, such as after the connection came back.
+        arrive('Exporting your files…', 2)
+
+        expect(arrivals).toEqual(['a', 'a'])
+        expect(store.getSnapshot().items.map((notification) => notification.title)).toEqual(['Your files are ready'])
+        expect(store.getSnapshot().counts).toEqual({ unread: 1, unseen: 1 })
+    })
+
     it('requests a published announcement after a random delay, in the current context only, and adds it like a notification', async () => {
         vi.spyOn(Math, 'random').mockReturnValue(0.5)
         const { store, realtime, requests, arrivals } = setup((url) => {

@@ -326,6 +326,7 @@ class Digest
      *
      * A notification that collapsed lives on in the row that it collapsed into, which the inbox shows in its
      * place, so we will find that row through the notifications that collapsed into it, like `Inbox::findStored()`.
+     * A notification that replaced a row through its key lives on in that row the same way.
      *
      * @param  Collection<int, DigestItem>  $items
      * @return BaseCollection<string, InboxNotification>
@@ -339,7 +340,7 @@ class Digest
                 $query->whereKey($ids->all());
 
                 foreach ($ids as $id) {
-                    $query->orWhere(fn (Builder $query) => $query->whereNotNull('collapses_until')
+                    $query->orWhere(fn (Builder $query) => $query->whereNotNull('collapsed')
                         ->whereJsonContains('collapsed->ids', $id));
                 }
             })
@@ -440,8 +441,9 @@ class Digest
      * Determine if the held notification should still be sent to the notifiable model.
      *
      * A notification whose category the notifiable model turned off on the channel since is left out, and
-     * so is a notification that was retracted from the notification center with `Inbox::retract()`, and a
-     * notification that waits for a read with `unlessReadWithin()` once it has been read.
+     * so is a notification that was retracted from the notification center with `Inbox::retract()`, one that
+     * a later notification with its key replaced, and a notification that waits for a read with
+     * `unlessReadWithin()` once it has been read.
      *
      * @param  list<string>  $disabled  The categories that the notifiable model turned off on the item's channel.
      */
@@ -452,6 +454,12 @@ class Digest
         }
 
         if ($item->in_inbox && ! $stored instanceof InboxNotification) {
+            return false;
+        }
+
+        // The row of a notification that a later notification with its key replaced shows the later message, which
+        // may not be meant for this channel, so we will leave it out. The later notification holds its own mail.
+        if ($stored instanceof InboxNotification && $stored->supersedes($item->notification_id)) {
             return false;
         }
 
