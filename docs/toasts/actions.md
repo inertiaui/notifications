@@ -44,7 +44,7 @@ The `ToastAction` class has the following methods:
 | `altText($text)` | Tell screen reader users how to do the same without the toast, such as "Undo from the Trash page". A toast whose actions all have one closes after its duration. |
 | `result($text, $replace)` | Set what a notification shows in place of its actions once this action succeeds, such as "Approved". See [Action Results](/notification-center/reading-and-changing#action-results). |
 
-An action needs a URL or an event, so flashing a toast with an action that has neither throws a `LogicException`. The browser loads a URL only with GET, so an action that combines `external()` or `openUrlInNewTab()` with `post()`, `put()`, `patch()`, or `delete()` throws one too.
+An action needs a URL or an event, so flashing a toast with an action that has neither throws a `LogicException`. The browser loads a URL only with GET, so an action that combines `external` or `openUrlInNewTab` with `post`, `put`, `patch`, or `delete` throws one too.
 
 While the visit runs, the button shows a spinner and the toast stays open. The toast closes once the visit succeeds, and stays open after a failed visit so the user may try again.
 
@@ -72,7 +72,7 @@ Actions from the browser take the same options in their `visit` field, such as `
 
 ## Actions in the Browser
 
-An action from the browser may run an `onClick` callback. While a returned promise is pending, the button shows a spinner and the toast stays open. The request methods of Inertia's `useHttp()` return such a promise:
+An action from the browser may run an `onClick` callback. While a returned promise is pending, the button shows a spinner and the toast stays open. The request methods of Inertia's `useHttp` return such a promise:
 
 <DocsExample>
     <LiveToastActionDemo />

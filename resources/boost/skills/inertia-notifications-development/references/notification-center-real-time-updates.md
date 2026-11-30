@@ -2,7 +2,7 @@
 
 # Real-Time Updates
 
-By default, the counts update with every Inertia visit. To show a notification the moment it is sent, enable the `broadcast_notifications` option and pass Laravel Echo to `initNotifications()`. Without broadcasting, you may [poll the counts](#polling) instead.
+By default, the counts update with every Inertia visit. To show a notification the moment it is sent, enable the `broadcast_notifications` option and pass Laravel Echo to `initNotifications`. Without broadcasting, you may [poll the counts](#polling) instead.
 
 ## Broadcast Notifications
 
@@ -25,7 +25,7 @@ Every notification that the notification center stores then arrives in the user'
 
 A notification may still list Laravel's `broadcast` channel in its `via` method, with its own `toBroadcast` method, such as for an Echo listener of your own. The package leaves that broadcast alone.
 
-Finally, pass Echo to `initNotifications()`. You may pass the Echo instance or a function that returns it:
+Finally, pass Echo to `initNotifications`. You may pass the Echo instance or a function that returns it:
 
 ```js
 // Vue
@@ -54,7 +54,7 @@ A notification that arrives in real time shows in the following places:
 
 - The bell counts it.
 - The panel and the [`NotificationList`](notification-center-notifications-page.md) show it at the top, or behind a button while the user has [scrolled down the list](notification-center-component.md#new-notifications-while-scrolling).
-- A toast shows it when its message calls [`toast()`](notification-center-sending-notifications.md#showing-a-toast), or for the notifications of the `arrivalToasts` option, unless the panel is open.
+- A toast shows it when its message calls [`toast`](notification-center-sending-notifications.md#showing-a-toast), or for the notifications of the `arrivalToasts` option, unless the panel is open.
 
 Broadcasts sent while the WebSocket connection is down are lost, so the notification center requests the counts again once it reconnects.
 
@@ -151,12 +151,12 @@ Polling pauses while the tab is hidden, and only updates the counts. The panel l
 
 ## Options
 
-The `initNotifications()` function accepts the following real-time options under the `inbox` key:
+The `initNotifications` function accepts the following real-time options under the `inbox` key:
 
 | Option | Default | Description |
 | --- | --- | --- |
 | `echo` | none | Laravel Echo, or a function that returns it. Pass `null` to stop listening. |
-| `arrivalToasts` | `'requested'` | Which arrivals show a toast: those that call `toast()` (`'requested'`), every unread one (`'all'`), or `'none'`. |
+| `arrivalToasts` | `'requested'` | Which arrivals show a toast: those that call `toast` (`'requested'`), every unread one (`'all'`), or `'none'`. |
 | `poll` | `false` | Milliseconds between requests for the counts. |
 | `onArrival` | none | Runs for each notification that arrives in real time. See [Running Code on Arrival](#running-code-on-arrival). |
 

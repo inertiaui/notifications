@@ -124,7 +124,7 @@ See [Styling](/styling) to change the colors, spacing, and markup. In an applica
 
 ## Start Listening for Toasts
 
-Call `initNotifications()` in your frontend entry point, before `createInertiaApp()`. It listens for toasts in every Inertia response, so a toast flashed on a page without a Toaster still shows on the next page that has one:
+Call `initNotifications` in your frontend entry point, before `createInertiaApp`. It listens for toasts in every Inertia response, so a toast flashed on a page without a Toaster still shows on the next page that has one:
 
 ::: code-group
 
@@ -152,7 +152,7 @@ createInertiaApp({
 
 :::
 
-You may pass options to `initNotifications()`, such as durations, the limit, and error toasts, as [Configuring Toasts](/toasts/configuration) describes.
+You may pass options to `initNotifications`, such as durations, the limit, and error toasts, as [Configuring Toasts](/toasts/configuration) describes.
 
 ## Render the Toaster
 
@@ -186,7 +186,7 @@ export default function Layout({ children }) {
 
 :::
 
-In React, you may also render the `Toaster` next to the app in the `withApp` option of `createInertiaApp()`, where the Laravel React starter kit renders its sonner `Toaster`:
+In React, you may also render the `Toaster` next to the app in the `withApp` option of `createInertiaApp`, where the Laravel React starter kit renders its sonner `Toaster`:
 
 ```jsx
 createInertiaApp({
@@ -206,7 +206,7 @@ Your application is now ready to [flash toasts from Laravel](/toasts/flashing-fr
 
 ## Server-Side Rendering
 
-The components support [server-side rendering](https://inertiajs.com/docs/v3/advanced/server-side-rendering), such as the `build:ssr` script of the Laravel starter kits. Your SSR entry point needs no changes, since `initNotifications()` and `toast()` do nothing on the server.
+The components support [server-side rendering](https://inertiajs.com/docs/v3/advanced/server-side-rendering), such as the `build:ssr` script of the Laravel starter kits. Your SSR entry point needs no changes, since `initNotifications` and `toast` do nothing on the server.
 
 Each component renders the following on the server, and the rest waits for the browser:
 

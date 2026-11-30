@@ -70,7 +70,7 @@ The `digests` section of the configuration file has the following options:
 
 Digests hold the channels in the `digests.channels` option, as keys of the [preference channels](/preferences/setup#list-the-categories), such as `mail`. The notification center's own `inbox` channel stores the notification right away, and the notification's other channels send as usual.
 
-A notification that the user turned off, or that [`once()`](/notification-center/sending-notifications#sending-a-notification-once) or [`unlessReadWithin()`](/notification-center/sending-notifications#waiting-for-a-read) holds back, does not wait for a digest. The digest shows the notification's `toInbox` message, so a notification without a `toInbox` method sends right away, such as one that only Laravel's `database` channel stores.
+A notification that the user turned off, or that [`once`](/notification-center/sending-notifications#sending-a-notification-once) or [`unlessReadWithin`](/notification-center/sending-notifications#waiting-for-a-read) holds back, does not wait for a digest. The digest shows the notification's `toInbox` message, so a notification without a `toInbox` method sends right away, such as one that only Laravel's `database` channel stores.
 
 ## When Digests Are Sent
 
@@ -109,7 +109,7 @@ NotificationPreferences::resolveTimezoneUsing(fn (User $user): ?string => $user-
 
 The timezone of the browser applies while the callback returns `null`, and the application's timezone applies without either.
 
-Held notifications keep the digest time of the timezone they were held in, and the package does not notice a change of the timezone that your callback returns. Call the `reschedule` method of the `Digest` class once that timezone changes, such as in a model event, to move them to the digest time in the new timezone:
+Held notifications keep the digest time of the timezone they were held in, and the package does not notice a change of the timezone that your callback returns. Call the `Digest::reschedule` method once that timezone changes, such as in a model event, to move them to the digest time in the new timezone:
 
 ```php
 use App\Models\User;
@@ -127,10 +127,10 @@ User::updated(function (User $user) {
 The command checks each held notification again before it sends the digest, and leaves out the following notifications:
 
 - Notifications whose category the user turned off on the channel since they were held, also with the [channel switch](/preferences/categories#turning-off-a-channel).
-- Notifications that wait with [`unlessReadWithin()`](/notification-center/sending-notifications#waiting-for-a-read) for the channel, once the user has read them.
-- Notifications that the notification center stored, once they are gone from it, such as after [`Inbox::retract()`](/notification-center/reading-and-changing#updating-and-retracting-notifications) or after the user deleted them.
+- Notifications that wait with [`unlessReadWithin`](/notification-center/sending-notifications#waiting-for-a-read) for the channel, once the user has read them.
+- Notifications that the notification center stored, once they are gone from it, such as after [`Inbox::retract`](/notification-center/reading-and-changing#updating-and-retracting-notifications) or after the user deleted them.
 
-Other notifications stay in the digest even after the user reads them. A notification that you changed with `Inbox::update()` shows its new message, and notifications that [collapsed](/notification-center/sending-notifications#collapsing-notifications) into one show once, with the collapsed message. A user whose held notifications were all left out receives no digest.
+Other notifications stay in the digest even after the user reads them. A notification that you changed with `Inbox::update` shows its new message, and notifications that [collapsed](/notification-center/sending-notifications#collapsing-notifications) into one show once, with the collapsed message. A user whose held notifications were all left out receives no digest.
 
 ## The Digest Notification
 

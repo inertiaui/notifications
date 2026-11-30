@@ -78,7 +78,7 @@ Both events live in the `InertiaUI\Notifications\Events` namespace and have a `n
 
 ## JSON Endpoints
 
-`Route::inertiaNotifications()` registers the following routes, named `inertia-notifications.pause` and `inertia-notifications.resume`. They have the same prefix and middleware as the [notification center's routes](notification-center-custom-interfaces.md#json-endpoints), and both answer with a `404` response while the application does not offer pausing:
+`Route::inertiaNotifications` registers the following routes, named `inertia-notifications.pause` and `inertia-notifications.resume`. They have the same prefix and middleware as the [notification center's routes](notification-center-custom-interfaces.md#json-endpoints), and both answer with a `404` response while the application does not offer pausing:
 
 | Method | Path | Description |
 | --- | --- | --- |

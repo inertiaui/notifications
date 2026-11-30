@@ -10,7 +10,7 @@ import LiveInboxDemo from '../.vitepress/theme/components/LiveInboxDemo.vue'
 
 # Browser Alerts
 
-Browser alerts reach users who are in another tab or application. The tab title and the app icon show the number of unread notifications, and a desktop notification and a sound announce each notification that arrives in real time. Each alert is off until you turn it on with `initNotifications()`.
+Browser alerts reach users who are in another tab or application. The tab title and the app icon show the number of unread notifications, and a desktop notification and a sound announce each notification that arrives in real time. Each alert is off until you turn it on with `initNotifications`.
 
 ## Tab Title
 
@@ -48,7 +48,7 @@ setTranslations({
 
 ## App Badge
 
-You may show the number of unread notifications on the icon of your installed app, such as in the dock or on the taskbar, with the `appBadge` option:
+To show the number of unread notifications on the icon of your installed app, such as in the dock or on the taskbar, enable the `appBadge` option:
 
 ::: code-group
 
@@ -156,7 +156,7 @@ The [tab that alerts the user](#which-tab-alerts-the-user) plays the sound, also
 
 ## Options
 
-The `initNotifications()` function accepts the following options under the `inbox` key, next to the options of the [notification center](/notification-center/real-time-updates#options):
+The `initNotifications` function accepts the following options under the `inbox` key, next to the options of the [notification center](/notification-center/real-time-updates#options):
 
 | Option | Default | Description |
 | --- | --- | --- |

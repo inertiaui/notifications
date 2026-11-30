@@ -9,7 +9,7 @@ You may replace the markup of each notification, and of the other parts of the b
 
 ## Custom Item Markup
 
-You may replace the content of each notification with the `item` slot in Vue or the `renderItem` prop in React. In Vue, the slot receives the props of the built-in item, including the notification as `item` and the current time in milliseconds as `now`. In React, the render prop receives the notification, the current time, and those props. The current time updates every minute:
+The `item` slot in Vue and the `renderItem` prop in React replace the content of each notification. In Vue, the slot receives the props of the built-in item, including the notification as `item` and the current time in milliseconds as `now`. In React, the render prop receives the notification, the current time, and those props. The current time updates every minute:
 
 ::: code-group
 
@@ -41,7 +41,7 @@ Each notification item has the following fields:
 | `id`, `type` | The notification's ID and type. The type is the class name, unless the notification has an `inboxType` or `databaseType` method. |
 | `title`, `body`, `icon`, `image`, `url`, `actions`, `actor`, `category`, `group` | The fields of the `InboxMessage`. |
 | `toast` | The type of the [toast](/notification-center/sending-notifications#showing-a-toast) that the message asked for, or `null`. |
-| `data` | The extra data from `with()`. |
+| `data` | The extra data from `with`. |
 | `readAt`, `seenAt`, `archivedAt`, `snoozedUntil`, `createdAt` | ISO 8601 times. All but `createdAt` may be `null`. |
 | `result` | The [result](/notification-center/reading-and-changing#action-results) of an action that ran, such as "Approved", or `null`. |
 | `muted` | Whether the user muted the notification's [thread](/notification-center/component#muting-threads). |
@@ -116,11 +116,11 @@ The other parts of the bell and the panel have their own slots and render props,
 | --- | --- | --- | --- |
 | `trigger` | `renderTrigger` | The content of the bell button | `open`, `count`, and `counts` |
 | `badge` | `renderBadge` | The badge, while the count is above zero | `count`, and `text`, such as "99+" |
-| `header` | `renderHeader` | The title, **Mark all as read**, and the **More actions** menu | `titleId`, `title`, `filter`, `category`, `unread`, `markAllAsRead()`, `canArchiveAll`, which tells whether the built-in header shows **Archive all**, `archiveAll()`, `allowedActions`, `close()`, `canPause`, `pausedUntil`, `pauseOptions`, `pause(option)`, and `resume()` |
+| `header` | `renderHeader` | The title, **Mark all as read**, and the **More actions** menu | `titleId`, `title`, `filter`, `category`, `unread`, `markAllAsRead`, `canArchiveAll`, which tells whether the built-in header shows **Archive all**, `archiveAll`, `allowedActions`, `close`, `canPause`, `pausedUntil`, `pauseOptions`, `pause(option)`, and `resume` |
 | `tab` | `renderTab` | The content of each tab | `filter`, `label`, `selected`, and `count`, which is `null` except on the **Unread** tab |
 | `loading` | `renderLoading` | The spinner while the list loads and has no notifications to show yet | Nothing |
-| `error` | `renderError` | The message and button after loading fails | `more`, which is `true` for the next page, and `retry()` |
-| `footer` | `renderFooter` | The **View all notifications** link | `href` and `close()` |
+| `error` | `renderError` | The message and button after loading fails | `more`, which is `true` for the next page, and `retry` |
+| `footer` | `renderFooter` | The **View all notifications** link | `href` and `close` |
 
 The following header shows the unread count next to the title:
 
@@ -206,7 +206,7 @@ During a pause, the panel still shows its end below the header, with a **Resume*
 
 ## Custom List Markup
 
-The [`NotificationList`](/notification-center/notifications-page) has the same `item`, `empty`, `header`, and `tab` slots, and the same `renderItem`, `renderEmpty`, `renderHeader`, and `renderTab` props. Its `header` receives the props of the panel's header without `titleId`, `title`, and `close()`, as the page has its own heading:
+The [`NotificationList`](/notification-center/notifications-page) has the same `item`, `empty`, `header`, and `tab` slots, and the same `renderItem`, `renderEmpty`, `renderHeader`, and `renderTab` props. Its `header` receives the props of the panel's header without `titleId`, `title`, and `close`, as the page has its own heading:
 
 ::: code-group
 

@@ -61,7 +61,7 @@ Text without a translation is shown as written. To turn translation off, set `tr
 
 The `flash` method adds the toast to the `inertiaui.toasts` key of [Inertia's flash data](https://inertiajs.com/docs/v3/data-props/flash-data). Inertia does not save flash data in the browser history, and each flashed toast has a unique `uuid`. A flashed toast therefore shows only once.
 
-Laravel keeps flash data for one request, and Inertia keeps it through redirects, location responses, and the reload after you deploy new assets. A flashed toast therefore shows on the next page, unless another request that renders no page, such as a `fetch()` call, reaches your application first. Code that runs without a session, such as a queued job, has no next page, so the `flash` method does nothing there. To show the toasts that you flash during a `useHttp` request as soon as its response arrives, see [Toasts From JSON Endpoints](toasts-json-endpoints.md).
+Laravel keeps flash data for one request, and Inertia keeps it through redirects, location responses, and the reload after you deploy new assets. A flashed toast therefore shows on the next page, unless another request that renders no page, such as a `fetch` call, reaches your application first. Code that runs without a session, such as a queued job, has no next page, so the `flash` method does nothing there. To show the toasts that you flash during a `useHttp` request as soon as its response arrives, see [Toasts From JSON Endpoints](toasts-json-endpoints.md).
 
 To use another flash key, change `flash_key` in the `config/inertia-notifications.php` file, which the [install command](installation.md#run-the-install-command) publishes. You may also publish it yourself:
 
@@ -69,7 +69,7 @@ To use another flash key, change `flash_key` in the `config/inertia-notification
 php artisan vendor:publish --tag=inertia-notifications-config
 ```
 
-Then pass the same key to `initNotifications()` in your frontend entry point:
+Then pass the same key to `initNotifications` in your frontend entry point:
 
 ```js
 initNotifications({ flashKey: 'notifications' })
@@ -103,7 +103,7 @@ Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.'
 
 The package does not read this key. To show these toasts, replace the kit's sonner `Toaster` with the package's [Toaster](installation.md#render-the-toaster), then choose one of the two ways below. The [install command](installation.md#run-the-install-command) lists these steps once it finds a starter kit.
 
-The Vue starter kit renders sonner's `Toaster` in the `resources/js/layouts/app/AppSidebarLayout.vue` and `resources/js/layouts/app/AppHeaderLayout.vue` layouts. The React starter kit renders it in the `withApp` option of `createInertiaApp()`, in `resources/js/app.tsx`. Import the package's `Toaster` there instead of the kit's:
+The Vue starter kit renders sonner's `Toaster` in the `resources/js/layouts/app/AppSidebarLayout.vue` and `resources/js/layouts/app/AppHeaderLayout.vue` layouts. The React starter kit renders it in the `withApp` option of `createInertiaApp`, in `resources/js/app.tsx`. Import the package's `Toaster` there instead of the kit's:
 
 ```js
 // Vue
@@ -141,7 +141,7 @@ In the Vue starter kit, the listener in `resources/js/lib/flashToast.ts` already
 import { toast } from '@inertiaui/notifications-vue'
 ```
 
-In the React starter kit, the listener is the `resources/js/hooks/use-flash-toast.ts` hook, which sonner's component in `resources/js/components/ui/sonner.tsx` calls. Delete both files, and listen for Inertia's `flash` event in `resources/js/app.tsx` instead, next to `initNotifications()`:
+In the React starter kit, the listener is the `resources/js/hooks/use-flash-toast.ts` hook, which sonner's component in `resources/js/components/ui/sonner.tsx` calls. Delete both files, and listen for Inertia's `flash` event in `resources/js/app.tsx` instead, next to `initNotifications`:
 
 ```tsx
 import { router } from '@inertiajs/react'

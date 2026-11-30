@@ -2,7 +2,7 @@
 
 # Toast Options
 
-You may chain the following methods on a toast before you call `flash()`. In the browser, the [`toast` function](toasts-browser-toasts.md) takes them as options.
+You may chain the following methods on a toast before you call `flash`. In the browser, the [`toast` function](toasts-browser-toasts.md) takes them as options.
 
 ## Description
 
@@ -18,7 +18,7 @@ Toast::error('Payment failed')
 
 By default, a toast stays open for five to twelve seconds, depending on the length of its text, and a warning for at least eight. Errors, loading toasts, and toasts with [actions](toasts-actions.md) stay open until the user dismisses them or a newer toast replaces them. A toast whose actions each have an `altText` closes like one without actions.
 
-You may pass a duration in milliseconds to the `duration` method. To keep any toast open until the user dismisses it, call `persistent()`:
+You may pass a duration in milliseconds to the `duration` method. To keep any toast open until the user dismisses it, call `persistent`:
 
 ```php
 Toast::info('Backup complete')
@@ -102,7 +102,7 @@ Toast::info('Copied')
 
 ## Defaults for Every Toast
 
-You may set defaults for every toast by calling `Toast::configureUsing()` in a service provider. The callback runs for every toast created afterwards:
+To set defaults for every toast, call `Toast::configureUsing` in a service provider. The callback runs for every toast created afterwards:
 
 ```php
 use Illuminate\Support\ServiceProvider;
@@ -118,6 +118,6 @@ class AppServiceProvider extends ServiceProvider
 ```
 
 > [!WARNING] Laravel Octane
-> Octane keeps your application in memory between requests. A callback that you register while handling a request, such as in middleware or a controller, therefore stays for every later request, and each request adds another one. Call `Toast::configureUsing()` in a service provider only.
+> Octane keeps your application in memory between requests. A callback that you register while handling a request, such as in middleware or a controller, therefore stays for every later request, and each request adds another one. Call `Toast::configureUsing` in a service provider only.
 
 The constructors resolve the `Toast` class from the container, so you may also bind a subclass with your own methods.

@@ -5,7 +5,7 @@ description: Configure the durations, the limit, the queue, and the error toasts
 
 # Configuring Toasts
 
-You may configure toasts by passing options to `initNotifications()` in your frontend entry point:
+You may configure toasts by passing options to `initNotifications` in your frontend entry point:
 
 ```js
 initNotifications({

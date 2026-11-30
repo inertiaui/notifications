@@ -79,7 +79,7 @@ The result is saved once the action succeeds, including from the notification's 
 
 ### Completing Notifications on the Server
 
-You may also complete notifications from your own code, such as once another admin approved the expense. The `Inbox::complete` method takes a notification or its [`key()`](/notification-center/sending-notifications#replacing-a-notification) or [`once()`](/notification-center/sending-notifications#sending-a-notification-once) key:
+You may also complete notifications from your own code, such as once another admin approved the expense. The `Inbox::complete` method takes a notification or its [`key`](/notification-center/sending-notifications#replacing-a-notification) or [`once`](/notification-center/sending-notifications#sending-a-notification-once) key:
 
 ```php
 use InertiaUI\Notifications\Inbox;
@@ -104,7 +104,7 @@ With [changes in other sessions](/notification-center/real-time-updates#changes-
 
 ## Updating and Retracting Notifications
 
-You may change the message of a sent notification, such as once the build it announced has passed. The `Inbox::update` method takes a notification or its [`key()`](/notification-center/sending-notifications#replacing-a-notification) or [`once()`](/notification-center/sending-notifications#sending-a-notification-once) key, and the new message:
+You may change the message of a sent notification, such as once the build it announced has passed. The `Inbox::update` method takes a notification or its [`key`](/notification-center/sending-notifications#replacing-a-notification) or [`once`](/notification-center/sending-notifications#sending-a-notification-once) key, and the new message:
 
 ```php
 use InertiaUI\Notifications\Inbox;
@@ -116,7 +116,7 @@ Inbox::update("build-{$build->id}", InboxMessage::make('Build #:number passed', 
 );
 ```
 
-The new message replaces the title, body, icon, image, URL, actions, actor, toast type, and `with()` data. The notification keeps its read, seen, archived, and snoozed state, its place in the list, its category, its group key, and its context.
+The new message replaces the title, body, icon, image, URL, actions, actor, toast type, and `with` data. The notification keeps its read, seen, archived, and snoozed state, its place in the list, its category, its group key, and its context.
 
 Every user who received the notification gets the new message, or only the `notifiable` you pass. You may also pass a closure that builds the message for each notifiable:
 
@@ -142,7 +142,7 @@ With [changes in other sessions](/notification-center/real-time-updates#changes-
 
 ### Channels That Already Sent
 
-The notification center cannot take back what other channels already sent, such as an email or a desktop notification. A channel that waits for a read with [`unlessReadWithin()`](/notification-center/sending-notifications#waiting-for-a-read) skips a retracted notification. After an update, it still sends what the notification's own method builds, such as `toMail()`.
+The notification center cannot take back what other channels already sent, such as an email or a desktop notification. A channel that waits for a read with [`unlessReadWithin`](/notification-center/sending-notifications#waiting-for-a-read) skips a retracted notification. After an update, it still sends what the notification's own method builds, such as `toMail`.
 
 ## Importing Past Notifications
 

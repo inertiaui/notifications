@@ -45,6 +45,8 @@ $invoice = Invoice::find(1);
 $invoice->user->notify(new InvoicePaid($invoice));
 ```
 
+## Available Methods
+
 The `InboxMessage` class has the following methods:
 
 | Method | Description |
@@ -78,7 +80,7 @@ return InboxMessage::make('invoices.paid', ['number' => $this->invoice->number])
     ->action(ToastAction::make('invoices.receipt')->url(route('invoices.receipt', $this->invoice)));
 ```
 
-A user who switches to another language sees their notifications in that language too, and text without a translation shows as it is written. Toasts, emails, and broadcasts use the locale that Laravel sends the notification in, such as the user's `preferredLocale()`.
+A user who switches to another language sees their notifications in that language too, and text without a translation shows as it is written. Toasts, emails, and broadcasts use the locale that Laravel sends the notification in, such as the user's `preferredLocale`.
 
 ## Showing a Toast
 
@@ -107,6 +109,8 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 ```
 
 The notification center stores the notification right away. Ten minutes later, the `mail` channel sends only when the notification is still unread. Seeing or archiving the notification does not count as reading it. Any channel except `inbox` may wait, and so may the [push](notification-center-web-push.md#waiting-for-a-read) of the message.
+
+### Queueing the Notification
 
 The queue delays the waiting channels, so the notification must implement `ShouldQueue` and use the `InteractsWithInbox` trait:
 
@@ -187,6 +191,8 @@ The toast, the [throttle](notification-center-real-time-updates.md#throttling-a-
 
 A notification that a later one replaced no longer sends what still waits, since the notification center shows the later message in its place. That covers its channels that [wait for a read](#waiting-for-a-read), its mail held for a [digest](preferences-digests.md), and its delayed [push](notification-center-web-push.md). Its other channels send as usual.
 
+### Replacing a Notification Once
+
 A notification with a key may also call the `once` method, for code that may send it twice, such as a retried job or a webhook that arrives twice. The stored notification remembers every `once` key that replaced it, so a notification whose `once` key replaced it before doesn't replace it again, and none of its channels send:
 
 ```php
@@ -219,6 +225,8 @@ return InboxMessage::make(':name commented on pull request #:number', [
 ```
 
 For the next 60 minutes, a notification with the same group key updates the stored one instead of adding one. It takes the new message, moves to the top as unread, and keeps the newest actors, such as "Sophie and 3 others". After 60 minutes, the next notification starts a new one.
+
+### Naming Every Actor
 
 The title of the collapsed notification is the newest message's, so a title that names one actor reads as if only that actor commented. To name all of them, write `:actors` in the title instead:
 

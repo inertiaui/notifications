@@ -45,6 +45,6 @@ The trait has the following assertions. They cover the model's notifications in 
 | `assertArchived($notifiable, $callback)` | At least one notification matches, and each match is archived. Without a title or callback, every notification must be archived. |
 
 > [!WARNING] Notification fakes
-> The assertions read what the `inbox` channel stored, so they find nothing after `Notification::fake()`, which keeps every channel from running.
+> The assertions read what the `inbox` channel stored, so they find nothing after `Notification::fake`, which keeps every channel from running.
 
 The trait also has the assertions of [preferences](preferences-testing.md), [digests and notification hours](preferences-testing.md#digests-and-notification-hours), and [web push](notification-center-web-push.md#testing).

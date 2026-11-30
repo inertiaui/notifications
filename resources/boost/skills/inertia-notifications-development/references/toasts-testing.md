@@ -2,7 +2,7 @@
 
 # Testing Toasts
 
-To record the toasts that your code sends, call `Toast::fake()`. The fake still flashes the toasts, so assertions on the response keep working:
+To record the toasts that your code sends, call `Toast::fake`. The fake still flashes the toasts, so assertions on the response keep working:
 
 ```php
 use InertiaUI\Notifications\Toast;
@@ -19,7 +19,7 @@ it('confirms the invoice was sent', function () {
 });
 ```
 
-You may also call `Toast::assertNothingFlashed()`, which fails when any toast was sent.
+The `Toast::assertNothingFlashed` method fails when any toast was sent.
 
 You may also assert on the toasts that a response delivers, with or without the fake. These are the toasts flashed for the page a redirect leads to, the toasts in an Inertia page, and the toasts in the header of a [JSON response](toasts-json-endpoints.md). Toasts that a response leaves in the session for a later page do not count:
 

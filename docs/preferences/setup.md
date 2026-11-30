@@ -12,7 +12,7 @@ import LivePreferencesDemo from '../.vitepress/theme/components/LivePreferencesD
 
 Preferences let users choose which categories of notifications they receive on each channel, such as comments in the app but not by email. You list the categories and channels in the configuration, and the `NotificationPreferences` component shows a switch for each category and channel.
 
-Preferences build on the [notification center setup](/notification-center/setup), since the component needs its shared prop and the routes of `Route::inertiaNotifications()`.
+Preferences build on the [notification center setup](/notification-center/setup), since the component needs its shared prop and the routes of `Route::inertiaNotifications`.
 
 ## Run the Migration
 

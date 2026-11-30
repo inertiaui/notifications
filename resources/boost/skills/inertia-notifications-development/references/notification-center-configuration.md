@@ -15,7 +15,7 @@ The `inbox` section of the file has the following options:
 | `table` | `'inbox_notifications'` | The table of the notifications. |
 | `model` | `InboxNotification::class` | The model class. See [Notifications in PHP](notification-center-reading-and-changing.md). |
 | `shared_prop` | `'inertiauiInbox'` | The shared prop with the counts. Keep it a top-level key. See [The Shared Prop](#the-shared-prop). |
-| `per_page` | `20` | Notifications per page, in the panel and with `Inbox::page()` and `Inbox::scroll()`. |
+| `per_page` | `20` | Notifications per page, in the panel and with `Inbox::page` and `Inbox::scroll`. |
 | `prune_after_days` | `90` | The age in days at which [pruning](#pruning) deletes a notification. Set it to `null` to keep notifications for good. |
 | `broadcast_notifications` | `false` | Broadcast every stored notification to the user's open pages. Needs Laravel broadcasting and Echo. See [Broadcast Notifications](notification-center-real-time-updates.md#broadcast-notifications). |
 | `broadcast_changes` | `false` | Broadcast every change to the user's other sessions. Needs Laravel broadcasting and Echo. See [Changes in Other Sessions](notification-center-real-time-updates.md#changes-in-other-sessions). |
@@ -68,7 +68,7 @@ The browser uses the `latest`, `latestIds`, `user`, and `revision` keys to keep 
 
 Keep `shared_prop` a top-level key, such as `notificationCounts` instead of `app.notifications`. Inertia leaves nested shared props out of partial reloads, such as the pages that infinite scroll loads, so the counts would not refresh on those requests.
 
-To rename the prop, change `shared_prop` and pass the same name to `initNotifications()`:
+To rename the prop, change `shared_prop` and pass the same name to `initNotifications`:
 
 ```js
 initNotifications({ inbox: { prop: 'notificationCounts' } })
