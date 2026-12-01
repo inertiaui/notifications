@@ -55,7 +55,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 struct Credentials {
     #[validate(required, email)]
     email: String,
-    #[validate(required, min_length(8))]
+    #[validate(required, password(min = 8))]
     password: Password,
 }
 

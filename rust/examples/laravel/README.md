@@ -42,7 +42,7 @@ inertia-notifications = { path = "../notifications/rust" }
 inertia-notifications-laravel = { path = "../notifications/rust/examples/laravel" }
 ```
 
-Cargo resolves a single `laravel-rust` framework for the application and the companion crate. The companion supports the 0.1 series starting at 0.1.2. The core `inertia_notifications` library builds independently. Enable the companion’s `demo` feature to run the example binary.
+Cargo resolves a single `laravel-rust` framework for the application and the companion crate. The companion supports every 0.1 release, so it installs next to crates that pin `laravel-rust` to 0.1.0. The core `inertia_notifications` library builds independently. Enable the companion’s `demo` feature to run the example binary.
 
 1. Implement `Receives<Inbox>` for the authenticated user. Return `Some(InboxRoute::for_model(self))` for its inbox. Derive tenant context, audience memberships, locale and private channel from trusted application data.
 2. Add `Notifications::<User>::sqlite()` to the application’s providers to use its default SQLite connection. To supply a dedicated `SqlitePool` service use `Notifications::default()`. To supply a center with push credentials use `Notifications::new(center)`. Each form applies configuration from `config.section_mut::<CenterConfig>()` and installs the Laravel broadcaster.
