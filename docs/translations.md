@@ -7,7 +7,7 @@ description: Translate the built-in text of the Toaster, the notification center
 
 The Vue and React components ship with English text for their buttons, tabs, empty states, error toasts, and screen reader labels. You may override any or all of it with `setTranslations`.
 
-The text of your toasts and notifications comes from your Laravel application, which translates it with its own translator. See the translation of [toasts](/toasts/flashing-from-laravel#translation) and of [notifications](/notification-center/sending-notifications#translation).
+Toast titles and notification messages come from the backend. Laravel PHP uses its translator. In Laravel Rust, supply your catalog through the toast configuration and the recipient’s translator. See the translation of [toasts](/toasts/flashing-from-laravel#translation) and of [notifications](/notification-center/sending-notifications#translation).
 
 ## Setting Translations
 

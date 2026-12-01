@@ -147,11 +147,21 @@ To replace the loading toast in place, give it an `id` and flash the server's to
 router.post('/artboards/7/review', {}, toast.track({ id: 'review', loading: 'Requesting review…' }))
 ```
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 Toast::success('Review requested')
     ->id('review')
     ->flash();
 ```
+
+```rust [Laravel Rust]
+use inertia_notifications_laravel::Toast;
+
+Toast::success("Review requested").id("review").flash()?;
+```
+
+:::
 
 To keep visit options and callbacks of your own, pass them as the second argument:
 

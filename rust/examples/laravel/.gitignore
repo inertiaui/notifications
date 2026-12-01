@@ -1,0 +1,6 @@
+/target/
+/public/build/
+/storage/
+/notifications-demo.sqlite*
+/database/*.sqlite*
+/.env

@@ -5,16 +5,36 @@ description: Show notifications on your users' devices while your application is
 
 # Web Push
 
-Web push shows a notification on your users' devices while every tab of your application is closed, including on their phones. You may push a notification by calling the `push` method on its `toInbox` message, and the `inbox` channel sends the push once it stores the notification. Users turn push on per device in the [notification preferences](/preferences/component#push-notifications-on-this-device). The package encrypts and signs each push itself, so it needs no extra Composer or npm packages.
+Send a notification to a user’s phone or desktop, even after they close your application. Mark an inbox message for push delivery and let users choose which devices receive it in their [notification preferences](/preferences/component#push-notifications-on-this-device). The server encrypts the message for each subscribed device and signs the request to its push service.
 
-Web push differs from the [desktop notifications](/notification-center/browser-alerts#desktop-notifications) of the browser alerts, which only show while a tab of your application is open. An open tab still shows its desktop notification on a device with push turned on, so the device may show both. They share a tag, so browsers that replace a notification with one of the same tag show only one.
+An open tab can also show [desktop notifications](/notification-center/browser-alerts#desktop-notifications). The browser alert and the push share a tag so browsers that support replacement show a single notification.
 
 ## Quick Start
 
-1. Publish the configuration with `php artisan vendor:publish --tag=inertia-notifications-config`, unless you already did, and enable push in its `push` section:
+1. Generate a VAPID key pair to identify your application to browser push services. Supply a contact address on a domain you own.
 
-    ```php
+    ::: code-group
+
+    ```shell [Laravel PHP]
+    php artisan inertia-notifications:vapid --subject=mailto:you@your-app.com
+    ```
+
+    ```shell [Laravel Rust]
+    cargo run --manifest-path rust/Cargo.toml --bin inertia-notifications-push -- \
+      vapid mailto:you@your-app.com
+    ```
+
+    :::
+
+    Artisan writes the credentials to `.env` and prompts for the contact address if needed. The Cargo command prints the environment assignments to store with your application secrets. Run it from the notifications monorepo or invoke the built `inertia-notifications-push` executable.
+
+2. Enable push and configure the URL users should open from a notification.
+
+    ::: code-group
+
+    ```php [Laravel PHP]
     // config/inertia-notifications.php
+    // Publish it with php artisan vendor:publish --tag=inertia-notifications-config if needed.
 
     return [
         'push' => [
@@ -24,26 +44,49 @@ Web push differs from the [desktop notifications](/notification-center/browser-a
     ];
     ```
 
-2. Generate the VAPID keys, which identify your application to the push services of the browsers. The command writes them to your `.env` file, with the address where the push services may reach you:
+    ```rust [Laravel Rust]
+    use inertia_notifications::{NotificationCenter, push::PushConfig};
+    use inertia_notifications_laravel::Notifications;
+    use std::env;
 
-    ```shell
-    php artisan inertia-notifications:vapid
+    let push = PushConfig::new(
+        &env::var("VAPID_PUBLIC_KEY")?, &env::var("VAPID_PRIVATE_KEY")?,
+        &env::var("VAPID_SUBJECT")?,
+    )?;
+    // Load a stable, secret 32-byte device-cookie signing key from application configuration.
+    // Use the same SQLite pool that stores the inbox.
+    let mut center = NotificationCenter::new(pool).with_push(push, &device_cookie_key)?;
+    center.config.origin = env::var("APP_URL")?.parse()?;
+    let provider = Notifications::<User>::new(center);
     ```
 
-    You may pass the address with the `--subject` option, such as `--subject=mailto:you@your-app.com`. Without it, the command uses the `VAPID_SUBJECT` that your configuration already has, or asks for the address.
+    :::
 
-3. Publish and run the migration of the devices:
+3. Create the device tables. Run the package migrations or register the service provider that creates them during boot.
 
-    ```shell
+    ::: code-group
+
+    ```shell [Laravel PHP]
     php artisan vendor:publish --tag=inertia-notifications-migrations
     php artisan migrate
     ```
 
-    Notifiable models with UUID or ULID keys need a change to the `push_subscriptions` migration before you run it, as the [notification center setup](/notification-center/setup#run-the-migration) describes.
+    ```rust [Laravel Rust]
+    // Register the prepared provider on the application builder.
+    .with_providers(move |providers| {
+        providers.add(provider);
+    })
+    ```
 
-4. Call the `push` method on the `toInbox` message of the notifications that should reach your users' devices, and send them through the `inbox` channel. The push shows the message:
+    :::
 
-    ```php
+    For UUID and ULID recipients, choose the matching column type in the PHP migration. The Rust provider stores recipient IDs as strings. See [Run the Migration](/notification-center/setup#run-the-migration).
+
+4. Mark the inbox message for push delivery. Send `InvoicePaid` through the [inbox notification channel](/notification-center/sending-notifications).
+
+    ::: code-group
+
+    ```php [Laravel PHP]
     use App\Models\Invoice;
     use Illuminate\Notifications\Notification;
     use InertiaUI\Notifications\InboxMessage;
@@ -67,21 +110,78 @@ Web push differs from the [desktop notifications](/notification-center/browser-a
     }
     ```
 
-5. Check the setup. The command prints a line for each part, with the fix of each problem:
+    ```rust [Laravel Rust]
+    use inertia_notifications_laravel::{Inbox, InboxDelivery, InboxMessage};
 
-    ```shell
+    struct InvoicePaid {
+        invoice_id: i64,
+        number: String,
+    }
+
+    #[laravel::notification]
+    impl InvoicePaid {
+        #[via(Inbox)]
+        fn inbox(&self, _: &User) -> InboxDelivery {
+            InboxDelivery::new(
+                "InvoicePaid",
+                InboxMessage::new(format!("Invoice {} paid", self.number))
+                    .url(format!("/invoices/{}", self.invoice_id))
+                    .category("billing")
+                    .push(),
+            )
+        }
+    }
+    ```
+
+    :::
+
+5. Check the credentials and device storage before subscribing a browser.
+
+    ::: code-group
+
+    ```shell [Laravel PHP]
     php artisan inertia-notifications:check-push
     ```
 
+    ```shell [Laravel Rust]
+    # Export DATABASE_URL, APP_URL and the three VAPID_* values for the command.
+    cargo run --manifest-path rust/Cargo.toml --bin inertia-notifications-push -- check-push
+    ```
+
+    :::
+
 6. Sign in to your application, open the notification preferences, and turn on push for your device, as described in [Turning Push On](#turning-push-on).
 
-7. Send a test push to every device of the user with the key `1`. The command shows how each push service answered, and links to [Troubleshooting](#troubleshooting) when a push fails:
+7. Send a test push to every subscribed device of user `1`. Inspect the result for each device and see [Troubleshooting](#troubleshooting) if the push service refuses a request.
 
-    ```shell
+    ::: code-group
+
+    ```shell [Laravel PHP]
     php artisan inertia-notifications:test-push 1
     ```
 
-The package sends each push with a queued job, so run a queue worker, such as with `php artisan queue:work`, unless your queue connection is `sync`.
+    ```shell [Laravel Rust]
+    # Use the recipient’s model morph name. The default for User is user.
+    cargo run --manifest-path rust/Cargo.toml --bin inertia-notifications-push -- test-push user 1
+    ```
+
+    :::
+
+8. Run the push worker with the same database, VAPID credentials, and allowed hosts as the web application.
+
+    ::: code-group
+
+    ```shell [Laravel PHP]
+    # Run a worker for the queue connection configured for push.
+    php artisan queue:work
+    ```
+
+    ```shell [Laravel Rust]
+    # Schedule this command regularly. Each run processes up to 100 due jobs.
+    cargo run --manifest-path rust/Cargo.toml --bin inertia-notifications-push -- drain 100
+    ```
+
+    :::
 
 ## Turning Push On
 
@@ -101,7 +201,12 @@ Each page checks the device once the user allowed notifications, so push keeps w
 
 Turning push off removes the subscription from the server first, then from the browser, so a request that fails leaves the device on, with a **Try again** button.
 
-Below the control, the component lists the user's [other devices](/preferences/component#other-devices) with push, so the user may stop the pushes of a phone or laptop they no longer have. In PHP, the `pushDevices` relation of the `HasInbox` trait returns the user's devices, and the `Push::removeDevice` method removes one, given the user and the key of the device.
+Users can remove a lost phone or laptop from the list of [other devices](/preferences/component#other-devices). To manage the same subscriptions on the server, use the device ID within the signed-in recipient’s account.
+
+| Operation | Laravel PHP | Laravel Rust |
+| --- | --- | --- |
+| List devices | `$user->pushDevices` | `push.devices(&recipient.owner(), current_hash).await?` |
+| Remove a device | `Push::removeDevice($user, $deviceId)` | `push.remove_device(&recipient.owner(), device_id).await?` |
 
 ### Opening a Push
 
@@ -109,11 +214,46 @@ Clicking a push focuses an open tab of your application and visits the notificat
 
 ### Shared Computers
 
-The package removes the device of the current browser once its user signs out, and once another user signs in on that browser, using Laravel's `Logout` and `Login` events. The next person on a shared computer never gets the pushes of the previous user.
+Forget the previous account’s subscription when a user logs out or another user signs in on the same browser. Laravel PHP handles this through its login and logout events. In Laravel Rust, extract `PushDevice` in the handlers that change the session, then return the normal redirect or response through `after_login` or `after_logout`. A failed sign-in leaves the device with its current account.
+
+::: code-group
+
+```php [Laravel PHP]
+use Illuminate\Support\Facades\Auth;
+
+// The package's Login listener checks the current browser's subscription.
+Auth::login($user);
+
+// In the logout action, the Logout listener forgets that subscription.
+Auth::logout();
+```
+
+```rust [Laravel Rust]
+use inertia_notifications_laravel::PushDevice;
+use laravel::auth::Auth;
+use laravel::http::{Redirect, Response};
+use laravel::validation::Valid;
+
+async fn login(
+    auth: Auth<User>,
+    device: PushDevice,
+    Valid(form): Valid<Credentials>,
+) -> laravel::Result<Response> {
+    let user = auth.attempt(&form.email, &form.password).await?;
+    device.after_login(&user, Redirect::to("/")).await
+}
+
+async fn logout(auth: Auth<User>, device: PushDevice) -> laravel::Result<Response> {
+    auth.logout().await?;
+    device.after_logout(Redirect::to("/login")).await
+}
+```
+
+:::
 
 ## How It Works
 
-Once a user turns push on for a device, the browser registers the package's service worker, subscribes to its push service with your VAPID public key, and posts the subscription to the package's routes. The package stores it in the `push_subscriptions` table, and a cookie remembers which subscription belongs to this browser.
+Once a user turns push on for a device, the browser registers the package's service worker, subscribes to its push service with your VAPID public key, and posts the subscription to the package's routes. The server associates the subscription with the signed-in recipient. A device cookie identifies the current browser on later requests.
 
 The `inbox` channel then stores the notification in the notification center and, since its message calls `push`, dispatches a job that sends the push to every device of the user. A user without devices still gets the stored notification, and no job. The package encrypts each push for its device, so the push service cannot read it, and signs it with your VAPID private key.
 
@@ -125,13 +265,15 @@ The package removes a device once its push service says that it no longer exists
 
 ## Sending Pushes
 
-The `inbox` channel pushes each notification whose `toInbox` message calls `push` to every device of the user. You may also make the push wait for a read, and the package drops the push in a few cases.
+Call `push` on the inbox message to notify each subscribed device. You can delay the push to give the recipient time to read the notification in the application.
 
 ### What a Push Shows
 
-A push shows the title and body of the notification's `toInbox` message, translated in the notification's locale. Its icon is the avatar of the message's actor when that is an absolute URL, or else the [`icon` option](#configuration). The package shortens a long body first, and then the title, so the push fits in the 4 KB that every push service accepts:
+A push shows the title and body of the inbox message. Set the recipient’s locale and translations when sending localized content. Its icon is the avatar of the message's actor when that is an absolute URL, or else the [`icon` option](#configuration). The package shortens a long body first, and then the title, so the push fits in the 4 KB that every push service accepts:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // In the toInbox() method of an InvoicePaid notification
 return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->number])
     ->body('Paid by card.')
@@ -141,25 +283,55 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
     ->push();
 ```
 
+```rust [Laravel Rust]
+use inertia_notifications::{InboxMessage, inbox::Actor};
+
+let message = InboxMessage::new("Invoice :number paid")
+    .title_param("number", invoice.number.clone())
+    .body("Paid by card.")
+    .url(format!("/invoices/{}", invoice.id))
+    .actor(Actor {
+        key: Some(invoice.customer.id.to_string()),
+        name: Some(invoice.customer.name.clone()),
+        avatar: Some(invoice.customer.avatar_url.clone()),
+    })
+    .category("billing")
+    .push();
+center.notify(&recipient, "InvoicePaid", &message).await?;
+```
+
+:::
+
 Each push has the tag of its notification. A notification that [collapses](/notification-center/sending-notifications#collapsing-notifications) into an earlier one has the same tag, so the device replaces the push it showed before. An open page closes the push of a notification that it already showed as a toast. Safari may show a push without running the service worker, so it may keep such a push until the user reads the notification.
 
 The push uses the [Declarative Web Push](https://webkit.org/blog/16535/meet-declarative-web-push/) format, which Safari shows without the service worker on iOS and iPadOS 18.4 and later. Other browsers hand it to the service worker, which shows the same notification.
 
 ### Waiting for a Read
 
-You may push a notification only to users who have not read it within a few minutes, such as in an open tab of your application. Pass `push` to the [`unlessReadWithin` method](/notification-center/sending-notifications#waiting-for-a-read) of the message, next to any channels that wait as well:
+You may push a notification only to users who have not read it within a few minutes, such as in an open tab of your application. Include `push` in the channels that [wait for a read](/notification-center/sending-notifications#waiting-for-a-read).
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // In the toInbox() method of an InvoicePaid notification
 return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->number])
     ->push()
     ->unlessReadWithin(minutes: 10, channels: ['push']);
 ```
 
-The package stores the notification right away, and the job that sends the push waits ten minutes. The job drops the push once the user read, archived, or deleted the notification in the meantime. Only the job waits, not a channel of the notification, so the notification needs neither `ShouldQueue` nor the `InteractsWithInbox` trait for its push to wait.
+```rust [Laravel Rust]
+let message = InboxMessage::new(format!("Invoice {} paid", invoice.number))
+    .push()
+    .unless_read_within(10, vec!["push".into()])?;
+center.notify(&recipient, "InvoicePaid", &message).await?;
+```
+
+:::
+
+The package stores the notification right away, and the job that sends the push waits ten minutes. The job drops the push once the user read, archived, or deleted the notification in the meantime. The inbox item is available throughout the waiting period. A PHP notification can use this delay independently of `ShouldQueue` or the `InteractsWithInbox` trait.
 
 > [!WARNING] The sync connection
-> The `sync` queue connection ignores delays, so it sends a waiting push right away. Set the [`connection` option](#configuration) to a queue that a worker runs.
+> The PHP `sync` queue connection ignores delays, so it sends a waiting push right away. Set the [`connection` option](#configuration) to a queue that a worker runs.
 
 ### Notification Hours, Pausing, and Throttling
 
@@ -183,17 +355,28 @@ Web push needs a browser that supports it, a site on HTTPS or `localhost`, and t
 
 ### Local Development
 
-Browsers only offer push on HTTPS sites and on `localhost`. A site served by `php artisan serve` on `http://localhost:8000` works. A site on another local domain, such as `http://acme.test`, needs HTTPS, such as with `herd secure` or `valet secure`. The `APP_URL` of your `.env` file should be the same URL, since every push links to it.
+Browsers offer push on HTTPS sites and on loopback origins such as `http://localhost:8000`. A site on another local domain, such as `http://acme.test`, needs HTTPS, such as with `herd secure` or `valet secure`. The `APP_URL` of your `.env` file should be the same URL, since every push links to it.
 
 Your machine sends each push to the push service of the device, so it needs to reach the internet. Apple refuses pushes whose subject is on `localhost` or `example.com`, so use an address on a domain you own, also locally.
 
 ### Rotating the Keys
 
-Push services refuse the pushes of new VAPID keys to the devices that subscribed with the previous keys. You may replace the keys with the `--force` option:
+To rotate the VAPID credentials, generate a fresh pair and install it in every process that sends pushes.
 
-```shell
+::: code-group
+
+```shell [Laravel PHP]
 php artisan inertia-notifications:vapid --force
 ```
+
+```shell [Laravel Rust]
+cargo run --manifest-path rust/Cargo.toml --bin inertia-notifications-push -- \
+  vapid mailto:you@your-app.com
+```
+
+:::
+
+Reload the application and worker with the same credentials. Artisan replaces the existing entries when you pass `--force`. The standalone executable prints the assignments for your secret configuration.
 
 The package skips the devices of the previous keys. Each of them gets pushes again once its user opens your application on it, as the page then subscribes the device with the new keys. The `check-push` command counts the devices that still wait for this.
 
@@ -201,26 +384,25 @@ Use the same keys in every environment that sends to the same devices, such as e
 
 ## Configuration
 
-The `push` section of the configuration file has the following options:
+Configure the public identity, delivery lifetime, host allowlist, and fallback icon when you enable push.
 
-| Option | Default | Description |
+| Setting | Laravel PHP | Laravel Rust |
 | --- | --- | --- |
-| `enabled` | `false` | Send pushes, share the push setup with every page, and add a **Push** channel to the preferences. |
-| `public_key` | `env('VAPID_PUBLIC_KEY')` | The VAPID public key, which browsers subscribe with. |
-| `private_key` | `env('VAPID_PRIVATE_KEY')` | The VAPID private key, which signs each push. |
-| `subject` | `env('VAPID_SUBJECT')` | The `mailto:` address or `https://` URL where push services may reach you. |
-| `table` | `'push_subscriptions'` | The table of the devices. Set it before you run the migration. |
-| `ttl` | `86400` | The seconds that a push service keeps a push for a device that is offline. |
-| `hosts` | See below | The push services that the package sends to. A `*.` matches any subdomain. |
-| `icon` | `null` | The absolute URL of the icon of a push whose actor has no avatar. |
-| `connection` | `null` | The queue connection of the job that sends the pushes, or `null` for your default connection. |
-| `queue` | `null` | The queue of that job, or `null` for the connection's default queue. |
+| Enable delivery | Set `push.enabled` to `true`. | Pass `PushConfig` and the device-cookie secret to `center.with_push(...)`. |
+| VAPID identity | Set `public_key`, `private_key`, and `subject` in the `push` config. The defaults read `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. | `PushConfig::new(public_key, private_key, subject)` validates the pair and subject. The CLI reads the same three environment variables. |
+| Time to live | `push.ttl` defaults to 86,400 seconds. | `PushConfig.ttl` has the same one-day default. Set `PUSH_TTL` for the CLI. |
+| Push services | `push.hosts` lists the allowed services. | `PushConfig.hosts` lists the allowed services. Set `PUSH_HOSTS` to a comma-separated list for the CLI. |
+| Fallback icon | `push.icon` accepts an absolute URL. | Set `PushConfig.icon` and the CLI’s `PUSH_ICON` to an absolute URL. |
+| Subscription storage | `push.table` defaults to `push_subscriptions`. Choose the name before migrating. | The provider creates `inertiaui_push_devices` in the center’s SQLite database. |
+| Worker | `push.connection` and `push.queue` default to the application’s queue connection and queue. | Schedule `inertia-notifications-push drain` against the same SQLite database. |
 
 The `hosts` option lists the push services of Chrome, Firefox, Safari, and Edge: `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, and `*.notify.windows.com`.
 
 While push is enabled and no channel of the [preferences](/preferences/categories) covers `push`, the package adds a `push` channel labeled **Push**. You may list your own channel instead, such as to change its label:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // config/inertia-notifications.php
 
 return [
@@ -234,16 +416,30 @@ return [
 ];
 ```
 
+```rust [Laravel Rust]
+use inertia_notifications::preferences::Channel;
+
+// Configure the center before registering its provider.
+center.config.preferences.channels.insert(
+    "push".into(),
+    Channel::new("On your devices", &["push"]),
+);
+```
+
+:::
+
 A category that lists its own `channels` without that channel has no **Push** switch, and its pushes always send, like those of any channel that a category does not offer.
 
 > [!WARNING] Missing keys
-> While push is enabled, every Inertia page of a signed-in user fails until the VAPID keys and the subject are valid, like a missing `APP_KEY` does. The error tells you how to fix them.
+> Configure both keys and a contact address before enabling push. Invalid credentials stop the PHP shared prop from loading on signed-in pages and cause `PushConfig::new` to return an error in Rust.
 
 ## Testing
 
-You may fake the pushes with the `fakePush` method of the `InteractsWithNotificationCenter` trait, which records each push instead of sending it. The `createPushSubscription` method stores a device of a user:
+Give the recipient a test device, trigger a notification, and assert that the device received it. A fake or injected transport lets the test run locally.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use App\Models\Invoice;
 
 it('pushes the paid invoice to the customer', function () {
@@ -261,33 +457,78 @@ it('pushes the paid invoice to the customer', function () {
 });
 ```
 
-A callback receives the `notification` of the push, with keys such as `title`, `body`, `navigate`, `tag`, and `icon`, and the ID of the device's subscription under `subscription`. The trait has the following assertions:
+```rust [Laravel Rust]
+use inertia_notifications::{InboxMessage, Recipient, push::*};
+use std::sync::Arc;
 
-| Assertion | Passes when |
+struct AcceptPush;
+impl PushTransport for AcceptPush {
+    fn post(&self, request: PushRequest) -> PushFuture<'_> {
+        Box::pin(async move {
+            assert_eq!(request.endpoint.host_str(), Some("fcm.googleapis.com"));
+            assert!(!request.body.is_empty());
+            Ok(PushResponse { status: 201, reason: None })
+        })
+    }
+}
+
+// Inject a transport into a migrated center’s test database.
+let (public, private) = Vapid::generate_keys()?;
+let config = PushConfig::new(&public, &private, "mailto:push@acme.test")?;
+let push = PushService::with_transport(center.inbox.pool.clone(), config, Arc::new(AcceptPush));
+push.migrate().await?;
+center.push = Some(push.clone());
+center.config.preferences.push_enabled = true;
+
+let recipient = Recipient::new("user", 1);
+// Public browser key material from the RFC 8291 example.
+let subscription = serde_json::from_value(serde_json::json!({
+    "endpoint": "https://fcm.googleapis.com/test",
+    "keys": {
+        "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+        "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+    }
+}))?;
+push.subscribe(&recipient.owner(), None, subscription, None).await?;
+let message = InboxMessage::new("Invoice INV-7 paid").push();
+let item = center.notify(&recipient, "InvoicePaid", &message).await?.unwrap();
+assert_eq!(item["title"], "Invoice INV-7 paid");
+let results = push.deliver_due(&center.inbox, 1).await?;
+assert_eq!(results.len(), 1);
+assert!(results[0].delivered());
+```
+
+:::
+
+Use `PushTransport` to inspect the encrypted request, the returned inbox item to assert on the title and body, and `deliver_due` to check whether the device accepted it. Delayed jobs become eligible for delivery at their scheduled time.
+
+In PHP, `InteractsWithNotificationCenter::fakePush()` supplies test VAPID credentials when needed. Its recorder exposes the plaintext notification, the subscription ID and the whole payload through `recordedPushes()`.
+
+| PHP assertion | Passes when |
 | --- | --- |
-| `assertPushed($notifiable, $callback)` | A matching push reached a device of the model. |
-| `assertNotPushed($notifiable, $callback)` | No matching push reached a device of the model. |
+| `assertPushed($notifiable, $callback)` | A matching push reached one of the model’s devices. The callback receives fields such as `title`, `body`, `navigate`, `tag`, `icon`, and `subscription`. |
+| `assertNotPushed($notifiable, $callback)` | No matching push reached any of the model’s devices. |
 | `assertNothingPushed()` | No push reached any device. |
 
-The `fakePush` method returns the fake. Its `recordedPushes` method returns each push with its subscription and its whole payload, such as to check the `data` of the notification.
-
-A queued job sends the pushes, so the fake runs the job on the `sync` connection, whatever the `connection` option names. The fake also sends a push that [waits for a read](#waiting-for-a-read) right away, since the `sync` connection ignores delays. Under `Queue::fake`, the job stays in the fake queue, so no push reaches a device. The fake sets VAPID keys and a subject for the test when your configuration has none.
+The PHP fake runs jobs on the `sync` connection, which sends delayed pushes immediately. With `Queue::fake()`, the job stays in the fake queue until your test runs it.
 
 ## Troubleshooting
 
+Start with the configuration check and a test push to one recipient, as shown in [Quick Start](#quick-start). Check which devices accepted the request and compare any refusal with the symptoms below.
+
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Every page fails with "Web push needs VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY". | Push is enabled without keys. | Run `php artisan inertia-notifications:vapid`, and `php artisan config:cache` when your configuration is cached. |
-| Every page fails with "VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not one pair". | The keys come from two pairs, such as from two environments. | Copy both keys from the same pair, or [rotate the keys](#rotating-the-keys). |
-| Every page fails with "The VAPID keys are invalid", such as with "The private key must be a valid scalar of the P-256 curve". | A key is not a valid P-256 key, such as one that was cut short or changed when it was copied. | Copy both keys again from the same pair, or [rotate the keys](#rotating-the-keys). |
-| The preferences show no **Push** column. | Push is not enabled, or the cached configuration predates it. | Set `enabled` to `true`, and run `php artisan config:cache` when your configuration is cached. |
+| Push setup reports missing VAPID keys. | Push is enabled before supplying its credentials. | Generate the keys in [Quick Start](#quick-start), configure the application and worker, and reload both. Refresh Laravel PHP’s config cache if used. |
+| VAPID key validation reports a mismatched pair. | The keys come from two pairs, such as from two environments. | Copy both keys from the same pair, or [rotate the keys](#rotating-the-keys). |
+| The public key or private scalar is invalid. | A key is not a valid P-256 key, such as one that was cut short or changed when it was copied. | Copy both keys again from the same pair, or [rotate the keys](#rotating-the-keys). |
+| The preferences show no **Push** column. | Push is not enabled, or the cached configuration predates it. | Enable push in the application’s [configuration](#configuration) and reload it. |
 | The preferences say that push needs a secure connection. | The page is not on HTTPS or `localhost`. | Serve the site over HTTPS, as described in [Local Development](#local-development). |
 | An iPhone says that push only works from the Home Screen. | Safari on iOS only offers push to sites on the Home Screen. | Add a web app manifest, add the site to the Home Screen, and open it from there. |
 | Turning push on fails in Brave. | Brave turns off Google's push service. | Turn on "Use Google services for push messaging" in Brave's privacy settings. |
 | Turning push on answers with "The push service [...] is not in the [inertia-notifications.push.hosts] config". | The browser uses a push service that the `hosts` option does not list. | Add its host to the `hosts` option. |
 | `test-push` shows a 403 from `web.push.apple.com`, such as `BadJwtToken`. | Apple refuses the subject. | Set `VAPID_SUBJECT` to an address or URL on a domain you own, not `localhost` or `example.com`. |
 | `test-push` shows a 401 or 403 from `fcm.googleapis.com`. | The device subscribed with other keys, such as those of another environment. | Use the same keys everywhere, and open your application on the device again. |
-| `test-push` shows another 400, 401, or 403. | The push service refuses the VAPID token. | Run `php artisan inertia-notifications:check-push` to check the keys and the subject. |
+| `test-push` shows another 400, 401, or 403. | The push service refuses the VAPID token. | Run the [configuration check](#quick-start) to check the keys and the subject. |
 | `test-push` shows a 404 or 410. | The user blocked notifications or cleared the site data. | Nothing. The package removed the device, and the user may turn push on again. |
 | `test-push` shows a 413. | The push is larger than the push service accepts. | Use a shorter `icon` option and `APP_URL`, since the package only shortens the title and body of a push. |
 | `test-push` shows a 429. | The push service limits how many pushes it accepts from your server. | Try again later. |
@@ -296,7 +537,7 @@ A queued job sends the pushes, so the fake runs the job on the `sync` connection
 | `test-push` shows "Not sent: The push service [...] is not in the [inertia-notifications.push.hosts] config." | The device subscribed before its push service left the `hosts` option. | Add the host to the `hosts` option again, or let the user turn push on in a browser whose push service the option lists. |
 | `test-push` shows "Not sent" with a connection error, such as `Could not resolve host`. | Your server could not reach the push service. | Allow your server to make outgoing HTTPS requests to the push services of the [`hosts` option](#configuration). |
 | Push services accept the test push, but nothing shows. | The operating system silences the browser, such as with Focus or Do Not Disturb. | Allow notifications for the browser in the system settings. |
-| Pushes arrive late, or only after a deploy. | No queue worker runs the jobs. | Run `php artisan queue:work`, or set the `connection` option to a queue that a worker runs. |
-| No notification is pushed. | The `toInbox` message does not call `push`, or the notification is not sent through the `inbox` channel. | Call `push` on the message, and return `inbox` from the `via` method. |
+| Pushes arrive late, or only after a deploy. | No queue worker runs the jobs. | Start the configured Laravel queue worker or schedule the Rust push runner against the same database as the application. |
+| No notification is pushed. | The message did not request push or did not reach the inbox. | Send the message through the inbox and call `push` on it. |
 | A notification arrives without a push. | It arrived outside the notification hours, during a pause, over its throttle, or after the user read it. | Nothing. See [Notification Hours, Pausing, and Throttling](#notification-hours-pausing-and-throttling). |
 | A category is never pushed to a user. | The user turned the notification center off for the category, or for every category. | Nothing. A push [needs the notification center](#how-it-works). |

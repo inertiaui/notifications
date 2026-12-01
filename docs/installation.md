@@ -1,41 +1,67 @@
 ---
 title: Installation
-description: Install Inertia Notifications with Composer, add the Vue or React package from the vendor directory or npm, configure Tailwind CSS v4, and render the Toaster.
+description: Install the Laravel PHP package or Laravel Rust provider, then configure the shared Vue or React package, Tailwind CSS and the Toaster.
 ---
 
 # Installation
 
-## Install the Composer Package
+## Install the Backend {#install-the-composer-package}
 
-Install Inertia Notifications with Composer:
+Install Inertia Notifications with your application's package manager. The Cargo paths assume your app and `notifications` are sibling directories.
 
-```bash
+::: code-group
+
+```bash [Laravel PHP]
 composer require inertiaui/notifications
 ```
 
-## Run the Install Command
+```toml [Laravel Rust]
+[dependencies]
+inertia-notifications = { path = "../notifications/rust" }
+inertia-notifications-laravel = { path = "../notifications/rust/examples/laravel" }
+```
 
-Next, run the `inertia-notifications:install` command:
+:::
 
-```bash
+Inertia Notifications for Laravel Rust uses the published `laravel-rust` crate. Keep the framework dependency supplied by the [official application starter](https://github.com/laravel/rust). Only the two notifications crates use local paths.
+
+## Configure the Backend {#run-the-install-command}
+
+The PHP installer publishes configuration and migrations. On a Laravel Rust app using SQLite, the provider uses the application's existing database connection. Register it and wrap the app's Inertia middleware in the web group.
+
+::: code-group
+
+```bash [Laravel PHP]
 php artisan inertia-notifications:install
 ```
 
-The command publishes the configuration file and the migrations, skipping files you already published. It then lists the frontend steps below and the steps that set up the [notification center](/notification-center/setup). In an application built on a Laravel starter kit, it also lists the steps that move the kit's toasts to the package, as described in [Starter Kit Toasts](/toasts/flashing-from-laravel#starter-kit-toasts).
+```rust [Laravel Rust]
+use inertia_notifications_laravel::{self as notifications, Notifications};
+use laravel::{Application, model::Users};
 
-### Laravel Boost
-
-The package includes guidelines and a skill for [Laravel Boost](https://github.com/laravel/boost). Boost installs them only for the packages listed under `packages` in your `boost.json` file. The install command offers to add the package to this list, then runs `boost:update`.
-
-Boost itself asks about new packages only while it runs interactively, so the `boost:update` script that the Laravel starter kits run after `composer require` does not add the package. You may also add it to `boost.json` yourself:
-
-```json
-{
-    "packages": ["inertiaui/notifications"]
-}
+Application::configure()
+    .with_auth(|auth, _| {
+        auth.session::<Users<User>>();
+    })
+    .with_providers(|providers| {
+        providers.add(Notifications::<User>::sqlite());
+    })
+    .with_middleware(|middleware, _| {
+        middleware.web(|web| {
+            web.append(notifications::middleware::<User>(HandleInertiaRequests));
+        });
+    })
 ```
 
-Then update the Boost guidelines and skills:
+:::
+
+The PHP command skips files you already published and prints the frontend setup steps. For a PHP starter kit, it also explains how to [move existing toasts](/toasts/flashing-from-laravel#starter-kit-toasts).
+
+Use your existing session guard when your application already has one. The example uses Laravel’s Eloquent `Users<User>` provider. Implement `Receives<Inbox>` as shown in [notification center setup](/notification-center/setup). The notifications middleware wraps `HandleInertiaRequests` once to share the inbox count and deliver toasts. If your application uses PostgreSQL, as the Laravel Rust starter does by default, register a separate `SqlitePool` for notifications with `Notifications::<User>::default()`, or pass a prepared center to `Notifications::<User>::new(center)`.
+
+### Laravel Boost (Laravel PHP)
+
+Laravel Boost discovers guidelines and skills from the packages in `boost.json`. The interactive installer offers to add `inertiaui/notifications` and update Boost. For a non-interactive installation, add `"inertiaui/notifications"` to the `packages` array in `boost.json` and run the update command.
 
 ```bash
 php artisan boost:update
@@ -43,7 +69,27 @@ php artisan boost:update
 
 ## Install the Frontend Package
 
-Next, install the Vue or React package from your application's `vendor` directory:
+Vue and React use the same packages with Laravel PHP and Laravel Rust.
+
+### Installing From npm
+
+Install the client for your frontend framework. Match its version to the backend release or local checkout.
+
+::: code-group
+
+```bash [Vue]
+npm install @inertiaui/notifications-vue
+```
+
+```bash [React]
+npm install @inertiaui/notifications-react
+```
+
+:::
+
+### Installing From a Local Package
+
+The Composer distribution includes both clients under `vendor/inertiaui/notifications`. In a local monorepo checkout, use the path to its `vue` or `react` directory in the same commands.
 
 ::: code-group
 
@@ -68,22 +114,6 @@ pnpm add file:vendor/inertiaui/notifications/react
 > [!INFO] pnpm users
 > The package depends on `@inertiaui/vanilla` and `tailwind-merge`. pnpm installs the dependencies of a local directory only with the `file:` protocol, so use `pnpm add file:` instead of a plain `pnpm install`. The install command prints the pnpm command once it finds a `pnpm-lock.yaml` file.
 
-### Installing From npm
-
-You may also install the frontend package from npm. Use the same version as the Composer package:
-
-::: code-group
-
-```bash [Vue]
-npm install @inertiaui/notifications-vue
-```
-
-```bash [React]
-npm install @inertiaui/notifications-react
-```
-
-:::
-
 ## Tailwind CSS
 
 Import the package's theme after Tailwind in your `resources/css/app.css` file, then add the package's source files to Tailwind's sources. The components need the theme for their colors and the stack layout of the toasts:
@@ -94,28 +124,28 @@ Import the package's theme after Tailwind in your `resources/css/app.css` file, 
 @import 'tailwindcss';
 @import '@inertiaui/notifications-vue/theme.css';
 
-@source '../../vendor/inertiaui/notifications/vue/src/**/*.{ts,vue}';
+@source '../../node_modules/@inertiaui/notifications-vue/dist';
 ```
 
 ```css [React]
 @import 'tailwindcss';
 @import '@inertiaui/notifications-react/theme.css';
 
-@source '../../vendor/inertiaui/notifications/react/src/**/*.{ts,tsx}';
+@source '../../node_modules/@inertiaui/notifications-react/dist';
 ```
 
 :::
 
-To use the frontend package from npm, point the `@source` at its `dist` directory instead:
+With a local package, keep the imports and point `@source` at the copy you installed. For a Composer installation:
 
 ::: code-group
 
 ```css [Vue]
-@source '../../node_modules/@inertiaui/notifications-vue/dist';
+@source '../../vendor/inertiaui/notifications/vue/src/**/*.{ts,vue}';
 ```
 
 ```css [React]
-@source '../../node_modules/@inertiaui/notifications-react/dist';
+@source '../../vendor/inertiaui/notifications/react/src/**/*.{ts,tsx}';
 ```
 
 :::

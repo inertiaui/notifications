@@ -1,6 +1,6 @@
 # Inertia Notifications
 
-Toasts, a notification center, and notification preferences for Laravel + Inertia.js, with Vue and React components.
+Flash toasts, deliver inbox notifications, and manage notification preferences from Laravel PHP or Laravel Rust. Both use the same Vue and React components.
 
 Inertia Notifications is part of [Inertia UI](https://inertiaui.com), a suite of packages designed for Laravel, Inertia.js, and Tailwind CSS.
 
@@ -18,9 +18,9 @@ Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed re
 
 ## Contributing
 
-The repository is a monorepo with the PHP package in `src/`, shared framework-agnostic TypeScript in `js/`, two JS libraries in `vue/` (`@inertiaui/notifications-vue`) and `react/` (`@inertiaui/notifications-react`), VitePress documentation in `docs/`, and a Laravel demo app in `demo-app/` that consumes the packages through a Composer path repository and pnpm workspaces.
+The monorepo contains the Laravel PHP backend in `src/`, [Inertia Notifications for Laravel Rust](rust/README.md) in `rust/`, and the shared TypeScript client in `js/`. The Vue and React components live in `vue/` and `react/`. The [documentation](docs/introduction.md) covers both backends, their [requirements](docs/requirements.md), and the [differences in storage and delivery](docs/backend-differences.md).
 
-Supported versions: PHP 8.3+, Laravel 12 or 13, Inertia.js 3.11+ with Inertia Laravel 3.8+, Vue 3.5+, React 19, Tailwind CSS 4.3+.
+The PHP demo lives in `demo-app/`. For the Rust demo, including setup and test commands, see the [Laravel Rust example](rust/examples/laravel/README.md).
 
 The built `vue/dist` and `react/dist` folders are committed: the frontend packages ship inside the Composer package, so consumers install them from `vendor/inertiaui/notifications/{vue,react}` without building the source. Rebuild them with `pnpm build` and commit them with the source changes. CI fails when they are out of date. The same packages are also published to npm.
 
@@ -30,7 +30,7 @@ Run `./release.sh 1.2.3` from an up-to-date `main`. The script checks CI, bumps 
 
 The Boost skill in `resources/boost` repeats each page of the docs for AI agents, as one reference file per page. The reference files and their list in `SKILL.md` are generated: run `pnpm docs:guide` after changing a page, and commit the result with the docs. CI fails when they are out of date.
 
-### Setup
+### Laravel PHP Demo Setup
 
 ```bash
 composer install
@@ -67,7 +67,7 @@ From `demo-app/`, run `APP_STACK=vue php artisan serve --port=8100` or `APP_STAC
 
 ### Quality Checks
 
-From the repository root:
+For the Rust backend, see the [core checks](rust/README.md) and [Laravel integration tests](rust/examples/laravel/README.md). Run the PHP, frontend and documentation checks from the repository root:
 
 ```bash
 composer metadata:check   # composer validate --strict
