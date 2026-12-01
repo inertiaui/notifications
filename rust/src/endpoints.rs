@@ -249,8 +249,7 @@ async fn index(
 }
 
 async fn counts(State(center): State<NotificationCenter>, user: Recipient) -> ApiResult {
-    let scope = center.scope(&user).await?;
-    Ok(Json(json!({"counts":center.inbox.summary(&scope).await?})))
+    Ok(Json(json!({"counts":center.counts_for(&user).await?})))
 }
 
 async fn show(

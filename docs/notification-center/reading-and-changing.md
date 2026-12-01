@@ -21,10 +21,9 @@ $counts->unseen; // 1
 ```
 
 ```rust [Laravel Rust]
-let scope = center.scope(&recipient).await?;
-let counts = center.inbox.summary(&scope).await?;
-let unread = counts["unread"].as_u64().unwrap_or_default();
-let unseen = counts["unseen"].as_u64().unwrap_or_default();
+let counts = center.counts_for(&recipient).await?;
+let unread = counts.unread;
+let unseen = counts.unseen;
 ```
 
 :::

@@ -115,10 +115,6 @@ async fn serialized_inbox_delivery_retries_reuse_the_prepared_id() -> laravel::R
     .await?;
 
     let center = app.resolve::<NotificationCenter>().await;
-    let summary = center
-        .inbox
-        .summary(&InboxScope::new(route.0.owner()))
-        .await?;
-    assert_eq!(summary["unread"], 2);
+    assert_eq!(center.counts_for(&route.0).await?.unread, 2);
     Ok(())
 }

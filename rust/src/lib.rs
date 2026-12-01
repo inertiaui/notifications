@@ -13,4 +13,4 @@ pub mod toast;
 
 pub use center::*;
 pub use endpoints::{router, router_at};
-pub use inbox::InboxMessage;
+pub use inbox::{InboxCounts, InboxMessage};

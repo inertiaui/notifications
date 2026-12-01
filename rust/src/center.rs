@@ -11,7 +11,7 @@ use url::Url;
 
 use crate::{
     digest::DigestQueue,
-    inbox::InboxScope,
+    inbox::{InboxCounts, InboxScope},
     preferences::{PreferenceConfig, PreferenceError, PreferenceStore, StoredPreferences},
     push::{PushConfig, PushError, PushService},
     store::InboxStore,
@@ -301,6 +301,12 @@ impl NotificationCenter {
     pub async fn scope(&self, recipient: &Recipient) -> Result<InboxScope, CenterError> {
         let prefs = self.preferences.get(&recipient.owner()).await?;
         Ok(self.scope_with(recipient, &prefs))
+    }
+
+    /// Read inbox counts for this recipient's context, audiences, and preferences.
+    pub async fn counts_for(&self, recipient: &Recipient) -> Result<InboxCounts, CenterError> {
+        let scope = self.scope(recipient).await?;
+        Ok(self.inbox.counts(&scope).await?)
     }
 
     /// The string passed here is the signed device cookie's value, as received from the browser.

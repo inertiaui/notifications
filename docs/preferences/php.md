@@ -34,11 +34,10 @@ let billing_email = current.allows("billing", "mail");
 let product_email = current.allows("product", "mail");
 let email_enabled = current.channel_enabled("mail");
 
-let saved = prefs.update(PreferenceUpdate {
-    preferences: [("billing".into(), [("mail".into(), false)].into())].into(),
-    channels: [("mail".into(), false)].into(),
-    ..Default::default()
-}).await?;
+let changes = PreferenceUpdate::default()
+    .category_channel("billing", "mail", false)
+    .global_channel("mail", false);
+let saved = prefs.update(changes).await?;
 let listing = saved.listing();
 ```
 

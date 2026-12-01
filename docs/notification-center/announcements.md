@@ -311,9 +311,7 @@ $announcement->markAsRead();
 use inertia_notifications::inbox::Mutation;
 
 let scope = center.scope(&recipient).await?;
-if center.inbox.find(&scope, &announcement_id).await?.is_some() {
-    center.inbox.mutate(&scope, &announcement_id, Mutation::Read).await?;
-}
+center.inbox.mutate(&scope, &announcement_id, Mutation::Read).await?;
 ```
 
 :::

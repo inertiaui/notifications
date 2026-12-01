@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use inertia_notifications::{
-    Throttle,
+    NotificationCenter, Recipient, Throttle,
     announcement::Announcement,
     inbox::{Actor, DeliveryFlags, InboxMessage, InboxScope, ListOptions, Mutation},
     store::InboxStore,
@@ -101,16 +101,19 @@ async fn inbox_retries_collapse_and_replacements_preserve_delivery_identity() {
 #[tokio::test]
 async fn inbox_scope_pagination_translation_counts_and_filters() {
     let inbox = store().await;
-    let mut scope = InboxScope::new("one");
-    scope.context = Some("acme".into());
-    scope.audiences.push("staff".into());
-    scope.translate = Arc::new(|key| {
+    let center = NotificationCenter::new(inbox.pool.clone());
+    center.preferences.migrate().await.unwrap();
+    let mut recipient = Recipient::new("user", 1);
+    recipient.context = Some("acme".into());
+    recipient.audiences.push("staff".into());
+    recipient.translate = Arc::new(|key| {
         if key == "welcome" {
             "Hi :name".into()
         } else {
             key.into()
         }
     });
+    let mut scope = center.scope(&recipient).await.unwrap();
     let mut personal = InboxMessage::new("welcome")
         .title_param("name", "Tina")
         .category("social");
@@ -120,28 +123,32 @@ async fn inbox_scope_pagination_translation_counts_and_filters() {
         ("b", personal.clone().context("acme")),
         ("c", personal.clone().context("other")),
     ] {
-        inbox.import("one", id, "msg", &m, 50, None).await.unwrap();
+        inbox
+            .import(&scope.owner, id, "msg", &m, 50, None)
+            .await
+            .unwrap();
     }
     let staff = Announcement::new(InboxMessage::new("notice").category("news").context("acme"))
         .audience("staff")
         .publish(&inbox)
         .await
         .unwrap();
-    Announcement::new(InboxMessage::new("secret"))
+    let restricted = Announcement::new(InboxMessage::new("secret"))
         .audience("owners")
         .publish(&inbox)
         .await
         .unwrap();
-    Announcement::new(InboxMessage::new("expired"))
+    let expired = Announcement::new(InboxMessage::new("expired"))
         .expires_at(1)
         .publish(&inbox)
         .await
         .unwrap();
-    let counts = inbox.summary(&scope).await.unwrap();
-    assert_eq!(counts["unread"], 3);
-    assert_eq!(counts["unseen"], 1); // Imports are already seen.
-    assert_eq!(counts["categories"], json!({"social":2,"news":1}));
-    assert_eq!(counts["latestIds"], json!([staff]));
+    let counts = center.counts_for(&recipient).await.unwrap();
+    assert_eq!(counts.unread, 3);
+    assert_eq!(counts.unseen, 1); // Imports are already seen.
+    assert_eq!(counts.categories["social"], 2);
+    assert_eq!(counts.categories["news"], 1);
+    assert_eq!(counts.latest_ids, [staff.as_str()]);
     let mut opts = ListOptions {
         per_page: 1,
         ..Default::default()
@@ -196,6 +203,28 @@ async fn inbox_scope_pagination_translation_counts_and_filters() {
             .unwrap()
             .is_none()
     );
+    for id in [&expired, &restricted] {
+        assert!(
+            inbox
+                .mutate(&scope, id, Mutation::Read)
+                .await
+                .unwrap()
+                .is_none()
+        );
+    }
+    let change = inbox
+        .mutate(&scope, &staff, Mutation::Read)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(change["readAt"].is_string());
+    let another_member = InboxScope {
+        owner: "two".into(),
+        ..scope.clone()
+    };
+    let other_item = inbox.find(&another_member, &staff).await.unwrap().unwrap();
+    assert!(other_item["readAt"].is_null());
+    assert_eq!(inbox.counts(&scope).await.unwrap().unread, 2);
     scope.disabled_categories.push("news".into());
     assert!(inbox.find(&scope, &staff).await.unwrap().is_none());
 }

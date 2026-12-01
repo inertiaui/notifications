@@ -68,7 +68,7 @@ async fn the_customer_receives_an_unread_invoice() -> Result<(), Box<dyn std::er
     assert_eq!(item["title"], "Invoice INV-7 paid");
     assert_eq!(item["category"], "billing");
     assert!(item["readAt"].is_null());
-    assert_eq!(center.inbox.summary(&scope).await?["unread"], 1);
+    assert_eq!(center.inbox.counts(&scope).await?.unread, 1);
     Ok(())
 }
 ```

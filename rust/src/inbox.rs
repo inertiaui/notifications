@@ -1,11 +1,29 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use indexmap::IndexMap;
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 pub type Replacements = Map<String, Value>;
+
+/// Counts and latest activity visible in a recipient's inbox.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InboxCounts {
+    pub unread: u64,
+    pub unseen: u64,
+    /// Unread notifications per category. Categories with no unread items are omitted.
+    pub categories: IndexMap<String, u64>,
+    /// Creation time of the newest visible item.
+    pub latest: Option<Timestamp>,
+    /// All visible item IDs tied at `latest`.
+    pub latest_ids: Vec<String>,
+    pub revision: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub context: Option<String>,
+}
 
 /// The application resolves the owner, context and audience memberships from its authenticated request.
 #[derive(Clone)]

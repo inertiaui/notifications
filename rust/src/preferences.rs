@@ -326,6 +326,26 @@ pub struct PreferenceUpdate {
 }
 
 impl PreferenceUpdate {
+    /// Set a channel switch for one category using its configured preference channel key.
+    pub fn category_channel(
+        mut self,
+        category: impl Into<String>,
+        channel: impl Into<String>,
+        enabled: bool,
+    ) -> Self {
+        self.preferences
+            .entry(category.into())
+            .or_default()
+            .insert(channel.into(), enabled);
+        self
+    }
+
+    /// Set a channel switch across all categories.
+    pub fn global_channel(mut self, channel: impl Into<String>, enabled: bool) -> Self {
+        self.channels.insert(channel.into(), enabled);
+        self
+    }
+
     pub fn has_choices(&self) -> bool {
         !self.preferences.is_empty()
             || !self.channels.is_empty()

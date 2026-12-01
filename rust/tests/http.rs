@@ -159,6 +159,7 @@ async fn php_inbox_fixture_round_trips_through_the_rust_router() {
         }
         assert_eq!(page["counts"]["categories"], json!({"billing":1}));
         assert_eq!(page["counts"]["latestIds"], json!([id]));
+        assert!(page["counts"].get("context").is_none());
     }
     let path = format!("/{id}/read");
     let r = request(&app, "POST", Some(&other), &path, None, &[]).await;
@@ -445,13 +446,26 @@ async fn team_routes_use_the_authorized_context_and_push_clicks_use_a_stable_pat
     assert_eq!(share["url"], "/teams/a/inbox");
     for (team, unread) in [("a", 1), ("b", 0)] {
         user.context = Some(format!("team-{team}"));
+        let counts = center.counts_for(&user).await.unwrap();
+        assert_eq!((counts.unread, counts.unseen), (unread, unread));
+        assert_eq!(counts.context, user.context);
         let req = Request::builder()
             .uri(format!("/teams/{team}/inbox/counts"))
             .extension(user.clone())
             .body(Body::empty())
             .unwrap();
         let response = data(app.clone().oneshot(req).await.unwrap(), StatusCode::OK).await;
-        assert_eq!(response["counts"]["unread"], unread);
+        let wire = &response["counts"];
+        assert!(wire["revision"].is_i64());
+        assert_eq!(
+            wire,
+            &json!({
+                "unread": counts.unread, "unseen": counts.unseen, "categories": counts.categories,
+                "latest": counts.latest.map(|time| time.to_string()),
+                "latestIds": counts.latest_ids, "context": counts.context,
+                "revision": wire["revision"],
+            })
+        );
     }
     let click = request(&app, "GET", Some(&user), &format!("/{id}/open"), None, &[]).await;
     assert_eq!(click.status(), StatusCode::FOUND);

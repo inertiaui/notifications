@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 use sqlx::{QueryBuilder, Row, Sqlite, SqliteConnection, SqlitePool, sqlite::SqliteRow};
 
 use crate::inbox::{
-    DeliveryFlags, History, InboxMessage, InboxPage, InboxScope, Item, ItemState, ListOptions,
-    Mutation, RecordOutcome, StoredDelivery, invalid, iso, revision,
+    DeliveryFlags, History, InboxCounts, InboxMessage, InboxPage, InboxScope, Item, ItemState,
+    ListOptions, Mutation, RecordOutcome, StoredDelivery, invalid, iso, revision,
 };
 
 /// A personal row as it was committed (or immediately before a retraction).
@@ -245,44 +245,52 @@ impl InboxStore {
     }
 
     pub async fn summary(&self, scope: &InboxScope) -> Result<Value, sqlx::Error> {
-        let mut conn = self.pool.acquire().await?;
-        Self::summary_at(&mut conn, scope, now(), revision()).await
+        Ok(json!(self.counts(scope).await?))
     }
 
-    async fn summary_at(
+    /// Read counts using an already resolved inbox scope.
+    pub async fn counts(&self, scope: &InboxScope) -> Result<InboxCounts, sqlx::Error> {
+        let mut conn = self.pool.acquire().await?;
+        Self::counts_at(&mut conn, scope, now(), revision()).await
+    }
+
+    async fn counts_at(
         conn: &mut SqliteConnection,
         scope: &InboxScope,
         at: i64,
         rev: i64,
-    ) -> Result<Value, sqlx::Error> {
+    ) -> Result<InboxCounts, sqlx::Error> {
         let mut q = visible(scope, at, false, Projection::State)?;
         q.push("SELECT category, SUM(read IS NULL) unread,SUM(seen IS NULL) unseen,NULL AS id,NULL AS created FROM visible WHERE ");
         active(&mut q, at);
         q.push(" GROUP BY category UNION ALL SELECT NULL,0,0,id,created FROM visible WHERE created=(SELECT MAX(created) FROM visible) ORDER BY id");
         let rows = q.build().fetch_all(conn).await?;
-        let (mut unread, mut unseen, mut categories, mut ids, mut latest) =
-            (0i64, 0i64, serde_json::Map::new(), Vec::new(), None);
+        let mut counts = InboxCounts {
+            context: scope.context.clone(),
+            revision: rev,
+            ..Default::default()
+        };
+        let mut latest = None;
         for row in rows {
             if let Some(id) = row.try_get::<Option<String>, _>("id")? {
-                ids.push(id);
+                counts.latest_ids.push(id);
                 latest = row.try_get::<Option<i64>, _>("created")?;
             } else {
-                let count: i64 = row.try_get("unread")?;
-                unread += count;
-                unseen += row.try_get::<i64, _>("unseen")?;
+                let count: u64 = row.try_get("unread")?;
+                counts.unread += count;
+                counts.unseen += row.try_get::<u64, _>("unseen")?;
                 if count > 0
                     && let Some(category) = row.try_get::<Option<String>, _>("category")?
                 {
-                    categories.insert(category, json!(count));
+                    counts.categories.insert(category, count);
                 }
             }
         }
-        let mut summary = json!({"unread":unread,"unseen":unseen,"categories":categories,
-            "latest":latest.map(iso).transpose()?,"latestIds":ids,"revision":rev});
-        if let Some(context) = &scope.context {
-            summary["context"] = json!(context);
-        }
-        Ok(summary)
+        counts.latest = latest
+            .map(Timestamp::from_second)
+            .transpose()
+            .map_err(|e| invalid(e.to_string()))?;
+        Ok(counts)
     }
 
     pub async fn page(
@@ -309,7 +317,7 @@ impl InboxStore {
             .and_then(|bytes| serde_json::from_slice(&bytes).ok());
         let mut tx = self.pool.begin().await?;
         let (at, rev) = (now(), revision());
-        let counts = Self::summary_at(&mut tx, scope, at, rev).await?;
+        let counts = Self::counts_at(&mut tx, scope, at, rev).await?;
         let mut q = visible(scope, at, false, Projection::Item)?;
         q.push("SELECT * FROM visible WHERE ");
         match options.filter.as_str() {
@@ -389,7 +397,7 @@ impl InboxStore {
             previous_cursor,
             next_cursor,
             current_cursor: cursor.and(options.cursor.clone()),
-            counts,
+            counts: json!(counts),
         })
     }
 

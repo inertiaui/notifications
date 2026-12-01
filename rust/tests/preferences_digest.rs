@@ -430,17 +430,23 @@ async fn validation_and_post_commit_events_describe_only_changed_choices() {
     let record = events.clone();
     let store = store.with_events(move |e| record.lock().unwrap().push(e));
     let now = time("2026-11-17T13:00:00Z");
-    let patch = update(
-        json!({"preferences":{"comments":{"mail":true,"inbox":false},"security":{"inbox":false}},"channels":{"mail":false}}),
-    );
+    let patch = PreferenceUpdate::default()
+        .category_channel("comments", "mail", false)
+        .category_channel("comments", "inbox", false)
+        .category_channel("security", "inbox", false)
+        .global_channel("mail", false);
     for _ in 0..2 {
         store
             .update("user", &cfg, patch.clone(), now)
             .await
             .unwrap();
     }
-    let invalid = update(json!({"channels":{"mail":true},"notificationHours":{"days":{"bad":[]}}}));
+    let saved = store.get("user").await.unwrap().listing(&cfg);
+    let invalid = update(json!({"notificationHours":{"days":{"bad":[]}}}))
+        .category_channel("comments", "inbox", true)
+        .global_channel("mail", true);
     assert!(store.update("user", &cfg, invalid, now).await.is_err());
+    assert_eq!(store.get("user").await.unwrap().listing(&cfg), saved);
     let events = events.lock().unwrap();
     assert_eq!(events.len(), 1);
     let PreferenceEvent::Changed {
@@ -453,8 +459,9 @@ async fn validation_and_post_commit_events_describe_only_changed_choices() {
     };
     assert_eq!(
         categories["comments"],
-        BTreeMap::from([("inbox".into(), false)])
+        BTreeMap::from([("inbox".into(), false), ("mail".into(), false)])
     );
+    assert!(!categories.contains_key("security"));
     assert_eq!(channels, &BTreeMap::from([("mail".into(), false)]));
 }
 

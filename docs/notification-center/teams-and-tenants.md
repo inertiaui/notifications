@@ -68,8 +68,7 @@ Inbox::countsInContext($user, $user->currentTeam)->unread; // 3
 ```rust [Laravel Rust]
 let mut scope = center.scope(&recipient).await?;
 scope.context = Some(format!("team:{}", team.id));
-let counts = center.inbox.summary(&scope).await?;
-let unread = counts["unread"].as_u64().unwrap_or_default();
+let unread = center.inbox.counts(&scope).await?.unread;
 ```
 
 :::
