@@ -2,7 +2,9 @@
 
 # Flashing Toasts From Laravel
 
-To flash a toast, create it with one of the `Toast` constructors and call its `flash` method. The toast appears after the next Inertia response, which is usually the page that a redirect leads to:
+Call `flash` when a request completes an action the user should know about. After a successful profile save, for example, the confirmation appears on the page the redirect opens.
+
+**Laravel PHP**
 
 ```php
 use InertiaUI\Notifications\Toast;
@@ -12,7 +14,21 @@ Toast::success('Profile saved')->flash();
 return back();
 ```
 
-The `Toast` class has a constructor for each type:
+**Laravel Rust**
+
+```rust
+use inertia_notifications_laravel::Toast;
+use laravel::http::Redirect;
+
+async fn save_profile() -> laravel::Result<Redirect> {
+    Toast::success("Profile saved").flash()?;
+    Ok(Redirect::back())
+}
+```
+
+Choose the constructor for the type of feedback you want to show.
+
+**Laravel PHP**
 
 ```php
 Toast::make('Export queued');           // default
@@ -23,6 +39,17 @@ Toast::error('Payment failed');
 Toast::loading('Importing contacts…');  // shows a spinner and stays open
 ```
 
+**Laravel Rust**
+
+```rust
+Toast::new("Export queued");
+Toast::info("New version available");
+Toast::success("Profile saved");
+Toast::warning("Storage almost full");
+Toast::error("Payment failed");
+Toast::loading("Importing contacts…");
+```
+
 To add types of your own, such as `deployment`, see [Custom Types](toasts-custom-toasts.md#custom-types).
 
 You may flash more than one toast in a request. They appear in the order you flashed them.
@@ -31,7 +58,9 @@ To add a description, a duration, an image, and other options to a toast, see [T
 
 ## Redirects and Inertia Responses
 
-You may also pass a toast to a redirect or an Inertia response, which flashes it:
+Flash the message before returning an Inertia page or a redirect. In PHP you can also attach it to the response directly.
+
+**Laravel PHP**
 
 ```php
 return back()->toast(Toast::success('Profile saved'));
@@ -43,11 +72,35 @@ return redirect()
 return Inertia::render('Dashboard')->toast(Toast::info('Welcome back'));
 ```
 
-A title in place of a `Toast` flashes a default toast. You may pass its type as the second argument, such as `->toast('Invoice deleted', 'success')`.
+**Laravel Rust**
+
+```rust
+use inertia_notifications_laravel::Toast;
+use laravel::{http::Redirect, inertia};
+
+async fn save() -> laravel::Result<Redirect> {
+    Toast::success("Profile saved").flash()?;
+    Ok(Redirect::back())
+}
+
+async fn destroy() -> laravel::Result<Redirect> {
+    Toast::new("Invoice deleted").flash()?;
+    Ok(Redirect::to("/invoices"))
+}
+
+async fn dashboard() -> laravel::Result<inertia::Page> {
+    Toast::info("Welcome back").flash()?;
+    Ok(inertia::render("Dashboard", inertia::Props::new()))
+}
+```
+
+The PHP response helper also accepts a title and an optional type, such as `->toast('Invoice deleted', 'success')`.
 
 ## Translation
 
-Titles, descriptions, and the labels, alternative texts, and results of actions go through Laravel's translator. You may pass replacements as the second argument, or as the third argument of `Toast::make`:
+Use translation keys and replacements in titles, descriptions, and the labels, alternative text, and results of actions.
+
+**Laravel PHP**
 
 ```php
 Toast::success('invoices.sent', ['number' => $invoice->number])
@@ -55,7 +108,17 @@ Toast::success('invoices.sent', ['number' => $invoice->number])
     ->flash();
 ```
 
-Text without a translation is shown as written. To turn translation off, set `translate` to `false` in `config/inertia-notifications.php`.
+**Laravel Rust**
+
+```rust
+use inertia_notifications_laravel::{Toast, translated};
+
+Toast::success(translated("invoices.sent", [("number", invoice.number.as_str())]))
+    .description(translated("invoices.sent_to", [("email", invoice.email.as_str())]))
+    .flash()?;
+```
+
+PHP uses Laravel’s translator. Set `translate` to `false` in `config/inertia-notifications.php` to use literal text. Rust interpolates replacements into the key by default. Set `ToastConfig::translator` in your application configuration to use a catalog. Its callback takes the key and replacements and returns the translated text. For a locale selected per request, install a `ToastConfig` request extension before the toast middleware.
 
 ## How Flashing Works
 
@@ -63,10 +126,23 @@ The `flash` method adds the toast to the `inertiaui.toasts` key of [Inertia's fl
 
 Laravel keeps flash data for one request, and Inertia keeps it through redirects, location responses, and the reload after you deploy new assets. A flashed toast therefore shows on the next page, unless another request that renders no page, such as a `fetch` call, reaches your application first. Code that runs without a session, such as a queued job, has no next page, so the `flash` method does nothing there. To show the toasts that you flash during a `useHttp` request as soon as its response arrives, see [Toasts From JSON Endpoints](toasts-json-endpoints.md).
 
-To use another flash key, change `flash_key` in the `config/inertia-notifications.php` file, which the [install command](installation.md#run-the-install-command) publishes. You may also publish it yourself:
+To use a different key, configure it on the server and in the frontend.
+
+**Laravel PHP**
 
 ```bash
 php artisan vendor:publish --tag=inertia-notifications-config
+# In config/inertia-notifications.php, set flash_key to notifications.
+```
+
+**Laravel Rust**
+
+```rust
+use inertia_notifications_laravel::ToastConfig;
+
+let builder = builder.with_config(|config, _| {
+    config.set(ToastConfig::default().flash_key("notifications"));
+});
 ```
 
 Then pass the same key to `initNotifications` in your frontend entry point:
@@ -95,13 +171,24 @@ With a custom `flash_key`, pass the key as the type argument, such as `InertiaUI
 
 ## Starter Kit Toasts
 
-Laravel's React and Vue starter kits flash their toasts under Inertia's `toast` flash key, and show them with sonner:
+If your starter kit uses Sonner, its listener may already read a `toast` object from Inertia flash data. Laravel’s PHP React and Vue starter kits use this shape.
+
+**Laravel PHP**
 
 ```php
 Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 ```
 
-The package does not read this key. To show these toasts, replace the kit's sonner `Toaster` with the package's [Toaster](installation.md#render-the-toaster), then choose one of the two ways below. The [install command](installation.md#run-the-install-command) lists these steps once it finds a starter kit.
+**Laravel Rust**
+
+```rust
+laravel::inertia::flash(
+    "toast",
+    serde_json::json!({"type": "success", "message": "Profile updated."}),
+)?;
+```
+
+To show these toasts, replace Sonner’s `Toaster` with the package’s [Toaster](installation.md#render-the-toaster). Then either flash from your handlers or keep the existing `toast` key and forward it in your frontend listener. The PHP [install command](installation.md#run-the-install-command) lists the steps when it detects a supported starter kit.
 
 The Vue starter kit renders sonner's `Toaster` in the `resources/js/layouts/app/AppSidebarLayout.vue` and `resources/js/layouts/app/AppHeaderLayout.vue` layouts. The React starter kit renders it in the `withApp` option of `createInertiaApp`, in `resources/js/app.tsx`. Import the package's `Toaster` there instead of the kit's:
 
@@ -117,7 +204,9 @@ import { Toaster } from '@inertiaui/notifications-react'
 
 ### Moving to the Toast Class
 
-You may replace each call with the `Toast` constructor of its type. Toast titles go through Laravel's translator, so you may drop the `__` calls and pass their replacements as the second argument:
+Use the constructor for the message type and pass translation keys and replacements to the toast. It will go through the same flash handling as other server toasts.
+
+**Laravel PHP**
 
 ```php
 use InertiaUI\Notifications\Toast;
@@ -125,6 +214,16 @@ use InertiaUI\Notifications\Toast;
 Toast::success('Profile updated.')->flash();
 
 Toast::success('You left the team ":name"', ['name' => $team->name])->flash();
+```
+
+**Laravel Rust**
+
+```rust
+use inertia_notifications_laravel::{Toast, translated};
+
+Toast::success("Profile updated.").flash()?;
+let text = translated("You left the team \":name\"", [("name", team.name.as_str())]);
+Toast::success(text).flash()?;
 ```
 
 The starter kits with teams flash more toasts, in their team, invitation, and member controllers. Once moved, these toasts work like every other flashed toast. They may show from the response header of a [JSON endpoint](toasts-json-endpoints.md), and the [testing helpers](toasts-testing.md) see them.

@@ -1,8 +1,10 @@
 <!-- Generated from docs/notification-center/reading-and-changing.md with `pnpm docs:guide`. Edit the docs instead. -->
 
-# Notifications in PHP
+# Reading and Changing Notifications
 
-The `HasInbox` trait adds an `inbox` relation, ordered newest first, and an `inboxCounts` method:
+Read a recipient’s inbox summary to get its unread and unseen counts. Both include visible announcements and exclude archived and snoozed items. In Laravel Rust, pass a user that implements `Receives<Inbox>`. Its route supplies the active context and audiences.
+
+**Laravel PHP**
 
 ```php
 $user = User::find(1);
@@ -15,17 +17,31 @@ $counts->unread; // 3
 $counts->unseen; // 1
 ```
 
-The `InboxNotification` model offers the following query scopes:
+**Laravel Rust**
 
-| Scope | Notifications |
-| --- | --- |
-| `active()` | Not archived and not snoozed |
-| `unread()`, `read()` | Not read, read |
-| `unseen()` | Not seen in the panel |
-| `snoozed()` | Snoozed until a time that has not come yet, and not archived |
-| `archived()` | Archived |
+```rust
+use inertia_notifications_laravel::Inbox;
 
-It also offers the following methods:
+let counts = Inbox::counts(&user).await?;
+let unread = counts.unread;
+let unseen = counts.unseen;
+```
+
+If you already have a Rust `NotificationCenter` and a `Recipient`, use `center.counts_for(&recipient).await?` for the same counts.
+
+Filter the notifications according to the state you want to inspect. PHP exposes model query scopes. In Rust, pass the built-in filter name in `ListOptions` or inspect the timestamps of a returned item.
+
+| State | Laravel PHP | Laravel Rust |
+| --- | --- | --- |
+| Active | `active()` | `"all"` filter |
+| Unread or read | `unread()`, `read()` | `"unread"` for active unread items, `readAt` for an individual item |
+| Unseen | `unseen()` | Inspect `seenAt` |
+| Snoozed until a future time | `snoozed()` | `"snoozed"` filter |
+| Archived | `archived()` | `"archived"` filter |
+
+Mark an item as read, snooze it until a given time, or save the result of an action. Scope the operation to the recipient whose state you intend to change.
+
+**Laravel PHP**
 
 ```php
 use InertiaUI\Notifications\Models\InboxNotification;
@@ -45,7 +61,25 @@ $notification->revertResult();
 $notification->isCompleted();
 ```
 
-These methods only change the row. To also update the user's open pages, such as after the user opened the notification's link from an email, you may call the `Inbox::markAsRead` method instead. With [changes in other sessions](notification-center-real-time-updates.md#changes-in-other-sessions) turned on, open panels show the notification as read right away:
+**Laravel Rust**
+
+```rust
+use inertia_notifications::inbox::Mutation;
+
+let scope = center.scope(&recipient).await?;
+center.inbox.mutate(&scope, &id, Mutation::Read).await?;
+center.inbox.mutate(&scope, &id, Mutation::Archive).await?;
+let tomorrow = jiff::Timestamp::now().as_second() + 86_400;
+center.inbox.mutate(&scope, &id, Mutation::Snooze(tomorrow)).await?;
+
+let owner = recipient.owner();
+center.inbox.set_result(&owner, &id, Some(("Approved", &Default::default()))).await?;
+center.inbox.set_result(&owner, &id, None).await?;
+```
+
+For links opened from an email or a push, mark the notification as read and update the recipient’s open panels. Enable [changes in other sessions](notification-center-real-time-updates.md#changes-in-other-sessions) to broadcast the change.
+
+**Laravel PHP**
 
 ```php
 use InertiaUI\Notifications\Inbox;
@@ -53,11 +87,21 @@ use InertiaUI\Notifications\Inbox;
 Inbox::markAsRead($notification);
 ```
 
-You may use your own model by extending `InertiaUI\Notifications\Models\InboxNotification` and setting the `inbox.model` [configuration option](notification-center-configuration.md).
+**Laravel Rust**
+
+```rust
+center.mark_as_read(&recipient, &id).await?;
+```
+
+Marking an already-read notification leaves the read time intact. The Rust method returns `true` when it marks a visible personal notification as read. Its ID can also be opened through the authenticated [push link](notification-center-web-push.md#how-it-works).
+
+To customize the Eloquent model in a PHP application, extend `InertiaUI\Notifications\Models\InboxNotification` and set the `inbox.model` [configuration option](notification-center-configuration.md).
 
 ## Action Results
 
 A notification may show the result of an action once it ran, such as **Approved** in place of the **Approve** and **Decline** buttons. You may set it with the `result` method of the action:
+
+**Laravel PHP**
 
 ```php
 // In the toInbox() method of an ExpenseSubmitted notification
@@ -72,11 +116,26 @@ return InboxMessage::make('Expense #:number needs your approval', ['number' => $
     );
 ```
 
+**Laravel Rust**
+
+```rust
+use inertia_notifications::{InboxMessage, toast::ToastAction};
+
+let message = InboxMessage::new("Expense #:number needs your approval")
+    .title_param("number", expense.number.clone())
+    .try_action(ToastAction::new("Approve").post(format!("/expenses/{id}/approve"))
+        .result("Approved"))?
+    .try_action(ToastAction::new("Decline").post(format!("/expenses/{id}/decline"))
+        .result("Declined"))?;
+```
+
 The result is saved once the action succeeds, including from the notification's [toast](notification-center-sending-notifications.md#showing-a-toast). A failed action keeps its buttons. The result is translated with its replacements, like the title. An action that redirects back keeps the page's state and scroll position, as described in [Preserving State and Scroll](toasts-actions.md#preserving-state-and-scroll).
 
 ### Completing Notifications on the Server
 
-You may also complete notifications from your own code, such as once another admin approved the expense. The `Inbox::complete` method takes a notification or its [`key`](notification-center-sending-notifications.md#replacing-a-notification) or [`once`](notification-center-sending-notifications.md#sending-a-notification-once) key:
+If another administrator approves the expense, update the stored result for every recipient of its [key](notification-center-sending-notifications.md#replacing-a-notification) or [once key](notification-center-sending-notifications.md#sending-a-notification-once). You can also limit the change to one recipient.
+
+**Laravel PHP**
 
 ```php
 use InertiaUI\Notifications\Inbox;
@@ -91,17 +150,40 @@ Inbox::complete("expense-{$expense->id}", 'Approved', notifiable: $expense->subm
 Inbox::complete($expense->submitter->inbox()->first(), 'Approved');
 ```
 
-The `Inbox::revertResult` method takes a notification or its key, and optionally a `notifiable`, and brings the actions back:
+**Laravel Rust**
+
+```rust
+use inertia_notifications::store::KeyChange;
+
+let key = format!("expense-{}", expense.id);
+let replacements = [("name".into(), serde_json::json!(admin.name))].into_iter().collect();
+center.change_by_key(None, &key, KeyChange::Result(Some(("Approved by :name", &replacements)))).await?;
+
+// Limit a change to the submitter's recipient.
+center.change_by_key(Some(&submitter), &key, KeyChange::Result(Some(("Approved", &Default::default())))).await?;
+```
+
+Clear the result to bring the action buttons back. The same recipient scope applies.
+
+**Laravel PHP**
 
 ```php
 Inbox::revertResult("expense-{$expense->id}");
+```
+
+**Laravel Rust**
+
+```rust
+center.change_by_key(None, &key, KeyChange::Result(None)).await?;
 ```
 
 With [changes in other sessions](notification-center-real-time-updates.md#changes-in-other-sessions) turned on, open panels show both changes right away.
 
 ## Updating and Retracting Notifications
 
-You may change the message of a sent notification, such as once the build it announced has passed. The `Inbox::update` method takes a notification or its [`key`](notification-center-sending-notifications.md#replacing-a-notification) or [`once`](notification-center-sending-notifications.md#sending-a-notification-once) key, and the new message:
+Update a sent notification when the underlying event changes, such as when a running build finishes. Identify it by its stable key and supply the new message.
+
+**Laravel PHP**
 
 ```php
 use InertiaUI\Notifications\Inbox;
@@ -113,9 +195,25 @@ Inbox::update("build-{$build->id}", InboxMessage::make('Build #:number passed', 
 );
 ```
 
+**Laravel Rust**
+
+```rust
+use inertia_notifications::{InboxMessage, store::KeyChange};
+
+let key = format!("build-{}", build.id);
+let message = InboxMessage::new("Build #:number passed")
+    .title_param("number", build.number.clone())
+    .body("Deployed to production in :seconds seconds.")
+    .body_param("seconds", build.duration)
+    .url(format!("/builds/{}", build.id));
+center.change_by_key(None, &key, KeyChange::Update(&message)).await?;
+```
+
 The new message replaces the title, body, icon, image, URL, actions, actor, toast type, and `with` data. The notification keeps its read, seen, archived, and snoozed state, its place in the list, its category, its group key, and its context.
 
-Every user who received the notification gets the new message, or only the `notifiable` you pass. You may also pass a closure that builds the message for each notifiable:
+A key can identify a copy for each recipient. To personalize an update, build the message from that recipient’s data. If a Rust application customizes broadcast channels or translations, `change_by_key_with` can resolve each recipient before broadcasting a change to several users.
+
+**Laravel PHP**
 
 ```php
 Inbox::update("build-{$build->id}", fn (User $user) => InboxMessage::make('Your build #:number passed', [
@@ -123,7 +221,18 @@ Inbox::update("build-{$build->id}", fn (User $user) => InboxMessage::make('Your 
 ]));
 ```
 
-To remove a notification for good, pass the notification or its key to the `Inbox::retract` method, and optionally a `notifiable`:
+**Laravel Rust**
+
+```rust
+// Supply the recipients from your application when content varies by user.
+for (recipient, message) in personalized_messages {
+    center.change_by_key(Some(&recipient), &key, KeyChange::Update(&message)).await?;
+}
+```
+
+Retract the notification from every inbox that received its key, or target a particular recipient.
+
+**Laravel PHP**
 
 ```php
 // Every user who received the notification with the key...
@@ -133,17 +242,27 @@ Inbox::retract("build-{$build->id}");
 Inbox::retract("build-{$build->id}", $build->author);
 ```
 
+**Laravel Rust**
+
+```rust
+center.change_by_key(None, &key, KeyChange::Retract).await?;
+// Or retract the author's copy only.
+center.change_by_key(Some(&author), &key, KeyChange::Retract).await?;
+```
+
 Retracting deletes the notification, whatever the [`actions` option](notification-center-component.md#choosing-the-actions) says.
 
 With [changes in other sessions](notification-center-real-time-updates.md#changes-in-other-sessions) turned on, open panels, [notification pages](notification-center-notifications-page.md), and toasts update right away. Otherwise, a page shows them the next time it loads the list.
 
 ### Channels That Already Sent
 
-The notification center cannot take back what other channels already sent, such as an email or a desktop notification. A channel that waits for a read with [`unlessReadWithin`](notification-center-sending-notifications.md#waiting-for-a-read) skips a retracted notification. After an update, it still sends what the notification's own method builds, such as `toMail`.
+An email or desktop alert already delivered keeps its original content. A channel [waiting for a read](notification-center-sending-notifications.md#waiting-for-a-read) skips a retracted notification. For an edited notification, the channel’s own mail or alert builder determines what is sent.
 
 ## Importing Past Notifications
 
-You may give users the notifications they received before your application had the notification center, such as those of Laravel's `database` channel. The `Inbox::import` method takes the notifiable model, the notification's UUID, its type, and its message, along with the time the notification was sent and, optionally, the time it was read:
+To import past notifications, supply the original recipient, UUID, type, message and sent time. Include a read time for items the recipient already opened.
+
+**Laravel PHP**
 
 ```php
 use InertiaUI\Notifications\Inbox;
@@ -167,9 +286,23 @@ foreach ($user->notifications()->oldest()->cursor() as $notification) {
 }
 ```
 
+**Laravel Rust**
+
+```rust
+for row in historical_notifications {
+    let mut message = InboxMessage::new(row.title);
+    message.body = row.body;
+    message.url = row.url;
+    center.inbox.import(
+        &recipient.owner(), &row.id, &row.kind, &message,
+        row.created_at.as_second(), row.read_at.map(|t: jiff::Timestamp| t.as_second()),
+    ).await?;
+}
+```
+
 The package stores each notification as it happened. It shows no toast, broadcasts no arrival, and sends no push, and the [throttle](notification-center-real-time-updates.md#throttling-a-category), the [notification hours](preferences-notification-hours.md), and [collapsing](notification-center-sending-notifications.md#collapsing-notifications) leave it alone. The notification counts as seen at the time it was sent, so the bell does not count the imported notifications as new. Those without a read time still count as unread.
 
 Importing a notification again returns the stored one unchanged, so you may run an import more than once without undoing what users did since, such as reading a notification. A message with a [`once` key](notification-center-sending-notifications.md#sending-a-notification-once) that the user already has is not imported, and a message for a team keeps its [context](notification-center-teams-and-tenants.md).
 
 > [!WARNING] Pruning
-> The `model:prune` command deletes the notifications older than the [`prune_after_days` option](notification-center-configuration.md#pruning), 90 days by default, including imported ones. Raise the option, or set it to `null`, to keep older notifications.
+> [Retention](notification-center-configuration.md#pruning) applies to imported notifications using their original sent time. Choose a cutoff that retains the history you intend to display.

@@ -28,25 +28,26 @@ Use inertiaui/notifications to show toasts in Laravel + Inertia.js applications.
 
 ### Getting Started
 
-- [Introduction](references/introduction.md): Inertia Notifications is a free and open source package for toasts, a notification center, and notification preferences in Laravel + Inertia.js apps, with Vue and React components.
-- [Requirements](references/requirements.md): Inertia Notifications requires PHP 8.3+, Laravel 12 or 13, Inertia Laravel 3.8+, Inertia.js 3.11+, Vue 3.5+ or React 19, and Tailwind CSS 4.3+.
-- [Installation](references/installation.md): Install Inertia Notifications with Composer, add the Vue or React package from the vendor directory or npm, configure Tailwind CSS v4, and render the Toaster.
+- [Introduction](references/introduction.md): Use Inertia Notifications from Laravel PHP or Laravel Rust to send toasts and inbox notifications to the same Vue and React components.
+- [Requirements](references/requirements.md): Check the backend requirements for Laravel PHP or Laravel Rust and the shared Vue, React and Tailwind CSS versions.
+- [Installation](references/installation.md): Install the Laravel PHP package or Laravel Rust provider, then configure the shared Vue or React package, Tailwind CSS and the Toaster.
+- [Backend Differences](references/backend-differences.md): Compare storage, delivery, background work and test support in Laravel PHP and Laravel Rust.
 
 ### Toasts
 
-- [Flashing From Laravel](references/toasts-flashing-from-laravel.md): Flash toasts from Laravel with the Toast class, pass them to redirects and Inertia responses, and translate them. Learn how flashing works, type the flash data, and move the toasts of the Laravel starter kits to the package.
-- [Toast Options](references/toasts-options.md): Give a toast a description, a duration, an ID that replaces an open toast, a progress bar, an image, data, an icon, and a position, and set defaults for every toast in a service provider.
+- [Flashing From Laravel](references/toasts-flashing-from-laravel.md): Flash and translate toasts for redirects and Inertia pages. Learn how flashing works, type the flash data, and move the toasts of the Laravel starter kits to the package.
+- [Toast Options](references/toasts-options.md): Give a toast a description, a duration, an ID that replaces an open toast, a progress bar, an image, data, an icon, and a position, and set defaults for subsequent toasts.
 - [Actions](references/toasts-actions.md): Add buttons to toasts that visit a URL with Inertia, send a POST, PUT, PATCH, or DELETE request, dispatch a browser event, or run a callback in Vue or React.
 - [Browser Toasts](references/toasts-browser-toasts.md): Show toasts from Vue or React without a server request. Update and dismiss them, track promises and Inertia visits, and react to the reason a toast closed.
 - [JSON Endpoints](references/toasts-json-endpoints.md): Show the toasts of a useHttp or fetch request, which returns JSON instead of an Inertia page, through the X-InertiaUI-Toasts response header.
 - [Configuration](references/toasts-configuration.md): Configure the durations, the limit, the queue, and the error toasts of every toast with initNotifications().
 - [The Toaster](references/toasts-toaster.md): The props of the Toaster component, how toasts stack, named Toasters, toasts above modal dialogs, and the keyboard and screen reader support of the built-in Toaster.
 - [Custom Toasts](references/toasts-custom-toasts.md): Add toast types of your own, render the toasts of a type with your own Vue or React component, and render every toast yourself with useToasts().
-- [Testing](references/toasts-testing.md): Record the toasts that your code flashes with Toast::fake() and assert on them in Pest or PHPUnit tests.
+- [Testing](references/toasts-testing.md): Verify the toasts a request flashes and inspect what reaches a page, redirect, or JSON response.
 
 ### Notification Center
 
-- [Setup](references/notification-center-setup.md): Store Laravel notifications in an inbox and show them in a bell with a panel. Run the migration, add the HasInbox trait, register the routes, and render the bell.
+- [Setup](references/notification-center-setup.md): Store Laravel notifications in an inbox and show them in a bell with a panel. Set up storage, identify the recipient, share the inbox and register routes in Laravel PHP or Laravel Rust.
 - [Sending Notifications](references/notification-center-sending-notifications.md): Send Laravel notifications to the notification center with the inbox channel and an InboxMessage. Translate them, show a toast, wait for a read before sending other channels, send a notification once, and collapse the notifications about one thing.
 - [Announcements](references/notification-center-announcements.md): Publish one message to every user in an audience, including users who sign up later, with an optional expiry and a read state per user.
 - [Real-Time Updates](references/notification-center-real-time-updates.md): Show notifications the moment they are sent with Laravel broadcasting and Echo. Run code on arrival, throttle a category, share changes with other sessions, or poll the counts.
@@ -57,21 +58,21 @@ Use inertiaui/notifications to show toasts in Laravel + Inertia.js applications.
 - [Web Push](references/notification-center-web-push.md): Show notifications on your users' devices while your application is closed, with web push in Chrome, Edge, Firefox, and Safari, without extra packages.
 - [Teams and Tenants](references/notification-center-teams-and-tenants.md): Show only the notifications of the current team or tenant, including the teams of the Laravel starter kits, and listen on prefixed broadcast channels.
 - [Custom Interfaces](references/notification-center-custom-interfaces.md): Build your own bell, panel, or buttons with the useNotifications() composable in Vue and hook in React, or call the JSON endpoints of the notification center yourself.
-- [PHP API](references/notification-center-reading-and-changing.md): Read, count, and change a user's notifications in PHP with the HasInbox trait. Keep the results of actions, update or retract sent notifications, and import past ones.
-- [Configuration](references/notification-center-configuration.md): The inbox options of the configuration file, the shared prop with the counts of the notification center, and pruning old notifications.
-- [Testing](references/notification-center-testing.md): Assert on stored inbox notifications with the InteractsWithNotificationCenter trait in Pest or PHPUnit tests.
+- [Backend API](references/notification-center-reading-and-changing.md): Read, count, and change a user’s stored notifications. Keep the results of actions, update or retract sent notifications, and import past ones.
+- [Configuration](references/notification-center-configuration.md): Configure inbox actions, filters, broadcasts, shared counts and retention for your notification center.
+- [Testing](references/notification-center-testing.md): Assert on stored inbox notifications, including their translated titles, categories and read state.
 
 ### Preferences
 
 - [Setup](references/preferences-setup.md): Let users choose which categories of notifications they receive on each channel. Run the migration, list the categories and channels in the configuration, and render the NotificationPreferences component.
 - [Categories and Channels](references/preferences-categories.md): Make categories opt-in, group them under headings, let users turn off a channel for every category, and see which notifications Laravel sends or skips.
-- [Digests](references/preferences-digests.md): Let users receive a category of notifications in an hourly, daily, or weekly digest instead of one email at a time, in their own timezone. Schedule the command and change the digest mail.
+- [Digests](references/preferences-digests.md): Offer hourly, daily and weekly notification digests in each recipient’s timezone, schedule delivery, and customize digest email.
 - [Notification Hours](references/preferences-notification-hours.md): Let users choose the hours of each day when emails, toasts, and alerts reach them, while the notification center still shows each notification right away.
 - [Pausing Notifications](references/preferences-pausing.md): Let users pause their notifications until a time they choose, such as for an hour or until tomorrow, while the notification center still shows each notification right away.
 - [Component](references/preferences-component.md): Save each preference right away with the NotificationPreferences component, add classes to its parts, replace its markup with slots or render props, and change its labels.
 - [Custom Forms](references/preferences-custom-forms.md): Build your own preferences form with the usePreferences() composable in Vue and hook in React, including digest frequencies, notification hours, and push notifications with usePush(), or call the JSON endpoints yourself.
-- [PHP API](references/preferences-php.md): Read and save the preferences, digest frequencies, notification hours, and pause of a user in PHP, and listen for the events that the package dispatches when they change.
-- [Testing](references/preferences-testing.md): Assert the preferences, digests, notification hours, and pause of a user with the InteractsWithNotificationCenter trait in Pest or PHPUnit tests.
+- [Backend API](references/preferences-php.md): Read and save the preferences, digest frequencies, notification hours, and pause of a user in Laravel PHP or Rust, and handle preference changes after commit.
+- [Testing](references/preferences-testing.md): Test preferences, digest delivery, notification hours, and pauses using PHP assertions or the Rust store and a test transport.
 
 ### Advanced
 

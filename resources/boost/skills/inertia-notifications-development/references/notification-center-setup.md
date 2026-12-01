@@ -2,7 +2,7 @@
 
 # Notification Center Setup
 
-The notification center stores Laravel notifications in their own table and shows them in two places:
+The notification center gives each recipient a durable inbox, available in two places.
 
 - The `NotificationCenter` component shows a bell that opens a panel with the list.
 - The `NotificationList` component shows every notification on a [page of its own](notification-center-notifications-page.md).
@@ -13,21 +13,34 @@ Before you continue, complete the [installation](installation.md) steps.
 
 ## Run the Migration
 
-Publish the migration and run it:
+Prepare storage for the inbox and the application’s user model. PHP publishes package migrations that run with the rest of the app’s migrations. Rust’s provider creates or verifies its SQLite tables at boot. Run the app’s migrations for tables such as `users`.
+
+**Laravel PHP**
 
 ```bash
 php artisan vendor:publish --tag=inertia-notifications-migrations
 php artisan migrate
 ```
 
-The tag publishes every migration of the package. The notification center uses the `inbox_notifications` table, the `inbox_mutes` table of [muted threads](notification-center-component.md#muting-threads), and the two tables of [announcements](notification-center-announcements.md), which the panel lists with the notifications.
+**Laravel Rust**
+
+```bash
+# From your Laravel Rust application:
+cargo run -- migrate
+```
+
+The PHP tag publishes the complete package schema, including tables for personal notifications, [muted threads](notification-center-component.md#muting-threads) and [announcements](notification-center-announcements.md). The Rust store keeps personal notifications and announcements in `iun_items` and each reader’s state in `iun_state`.
 
 > [!WARNING] UUID and ULID keys
-> Notifiable models with UUID or ULID keys need a change to the published migrations before you run them. In each migration, change `morphs('notifiable', ...)` to `uuidMorphs('notifiable', ...)` or `ulidMorphs('notifiable', ...)`, and keep the name of the index. These columns are in the `inbox_notifications`, `inbox_mutes`, `inbox_announcement_states`, `notification_preferences`, `notification_digest_items`, and `push_subscriptions` tables.
+> In PHP, notifiable models with UUID or ULID keys need a change to the published migrations before you run them. In each migration, change `morphs('notifiable', ...)` to `uuidMorphs('notifiable', ...)` or `ulidMorphs('notifiable', ...)`, and keep the name of the index. These columns are in the `inbox_notifications`, `inbox_mutes`, `inbox_announcement_states`, `notification_preferences`, `notification_digest_items`, and `push_subscriptions` tables. The Rust store uses string recipient IDs for all key types.
 
-## Add the Trait
+<a id="add-the-trait"></a>
 
-Add the `HasInbox` trait to the notifiable model, next to Laravel's `Notifiable` trait:
+## Identify the Recipient
+
+Identify the recipient on the model used by the session guard. PHP uses `HasInbox` alongside Laravel’s `Notifiable` trait. In Rust, implement `Receives<Inbox>` using the model’s morph type and authenticated ID. Keep this identity stable across requests and queued deliveries.
+
+**Laravel PHP**
 
 ```php
 use Illuminate\Notifications\Notifiable;
@@ -39,21 +52,58 @@ class User extends Authenticatable
 }
 ```
 
+**Laravel Rust**
+
+```rust
+use inertia_notifications_laravel::{Inbox, InboxRoute};
+use laravel::notification::Receives;
+
+impl Receives<Inbox> for User {
+    fn route(&self) -> Option<InboxRoute> {
+        Some(InboxRoute::for_model(self))
+    }
+}
+```
+
 ## Register the Routes
 
-The panel reads and changes notifications through JSON endpoints. You should register their routes in your application's `routes/web.php` file:
+The panel reads and changes the signed-in user's inbox through [JSON endpoints](notification-center-custom-interfaces.md#json-endpoints). PHP registers them in `routes/web.php`. Rust registers them when you add the [provider](installation.md#run-the-install-command). Its web routes use the session guard. The service worker script for [Web Push](notification-center-web-push.md) has a public route.
+
+**Laravel PHP**
 
 ```php
 Route::inertiaNotifications();
 ```
 
-By default, the routes use the `_inertia-notifications` prefix and the `auth` middleware. You may pass a different prefix and middleware as arguments:
+**Laravel Rust**
+
+```rust
+// On the application builder, as in Installation:
+.with_providers(|providers| {
+    providers.add(Notifications::<User>::sqlite());
+})
+```
+
+The default prefix is `/_inertia-notifications`. To change it, pass the path to the PHP route macro or set the Rust provider's `CenterConfig` section. The PHP macro also accepts middleware names. In Rust, enforce additional policies such as verified email in your application's web middleware.
+
+**Laravel PHP**
 
 ```php
 Route::inertiaNotifications('account/notifications', ['auth', 'verified']);
 ```
 
-Each endpoint only reads and changes the notifications of the signed-in user. The [JSON Endpoints](notification-center-custom-interfaces.md#json-endpoints) section lists every route.
+**Laravel Rust**
+
+```rust
+.with_config(|config, _| {
+    config.section_mut::<inertia_notifications::CenterConfig>().prefix =
+        "/account/notifications".into();
+})
+```
+
+## Share the Inbox With Inertia
+
+The bell reads its counts and API URL from the `inertiauiInbox` shared prop, including on partial reloads. Guests receive a null value. The PHP provider and the Rust `notifications::middleware` installed during [setup](installation.md#run-the-install-command) supply this prop automatically. To use your own prop name, see [shared prop configuration](notification-center-configuration.md#the-shared-prop).
 
 ## Render the Notification Center
 
@@ -93,4 +143,4 @@ export default function Layout({ children }) {
 }
 ```
 
-The `href` prop adds a link to [a page with every notification](notification-center-notifications-page.md) at the bottom of the panel. You may leave it out when your application has no such page. To link the [digest mail](preferences-digests.md#linking-to-your-pages) to the same page, set the `inbox_url` option of the `digests` configuration.
+The `href` prop adds a link to [a page with every notification](notification-center-notifications-page.md) at the bottom of the panel. You may leave it out when your application has no such page. To link the [digest mail](preferences-digests.md#linking-to-your-pages) to the same page, set `digests.inbox_url` in PHP or `DigestMailOptions::inbox_url` in the Rust digest worker.
