@@ -24,13 +24,15 @@ use serde_json::Value;
 use sqlx::SqlitePool;
 use tower::ServiceExt;
 
+mod laravel_announcement;
 mod laravel_page;
 mod laravel_push;
 mod laravel_toast;
-pub use inertia_notifications::InboxMessage;
 pub use inertia_notifications::toast::{
     ToastAction, ToastConfig, ToastFake, ToastPosition, ToastType, translated,
 };
+pub use inertia_notifications::{InboxCounts, InboxMessage};
+pub use laravel_announcement::Announcement;
 pub use laravel_page::{InboxPage, scroll};
 pub use laravel_push::PushDevice;
 pub use laravel_toast::Toast;
@@ -109,6 +111,15 @@ impl InboxDelivery {
 
 #[derive(Clone, Copy)]
 pub struct Inbox;
+
+impl Inbox {
+    /// Count items visible through the user's inbox route. A user without a route receives a 403.
+    pub async fn counts(user: &impl Receives<Inbox>) -> laravel::Result<InboxCounts> {
+        let route = user.route().ok_or_else(|| laravel::abort(403))?;
+        let center = laravel::resolve::<NotificationCenter>().await?;
+        Ok(center.counts_for(&route.0).await?)
+    }
+}
 
 type RequestInbox = Pin<Box<dyn Future<Output = laravel::Result<axum::http::Extensions>> + Send>>;
 tokio::task_local! {

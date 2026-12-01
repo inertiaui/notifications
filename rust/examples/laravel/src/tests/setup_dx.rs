@@ -2,9 +2,86 @@ use super::*;
 use inertia_notifications::SHARED_PROP;
 use inertia_notifications::inbox::InboxScope;
 use inertia_notifications::store::InboxStore;
+use inertia_notifications_laravel::{Announcement, ToastAction};
 use laravel::http::Request;
 use laravel::inertia::Props;
 use laravel::notification::Channel;
+
+struct Viewer(Option<InboxRoute>);
+
+impl Receives<Inbox> for Viewer {
+    fn route(&self) -> Option<InboxRoute> {
+        self.0.clone()
+    }
+}
+
+#[tokio::test]
+async fn publish_and_count_announcements_in_the_current_app() -> laravel::Result<()> {
+    assert!(
+        Announcement::new("Invalid")
+            .try_action(ToastAction::new("Missing URL"))
+            .is_err()
+    );
+    let announcement = Announcement::new("Maintenance")
+        .body("On Sunday")
+        .try_action(ToastAction::new("Status").url("/status"))?
+        .audience("staff")
+        .context("team:1");
+    let invalid = Announcement::new("Invalid").try_action(
+        ToastAction::new("Approve")
+            .post("/approve")
+            .result("Approved"),
+    )?;
+    let route = InboxRoute(Recipient::new("user", 3)).context("team:1");
+    let staff = Viewer(Some(route.clone().audience("staff")));
+    let app = configure(Notifications::sqlite())
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_env("DATABASE_URL", "sqlite::memory:")
+        .with_env("DB_MAX_CONNECTIONS", "1")
+        .with_config(|config, _| {
+            config.section_mut::<CenterConfig>().broadcast_announcements = true;
+        })
+        .create();
+
+    app.scope(async || -> laravel::Result<()> {
+        let broadcasts = laravel::broadcast::fake();
+        assert!(invalid.publish().await.is_err());
+        assert_eq!(Inbox::counts(&staff).await?.unread, 0);
+        assert!(
+            broadcasts
+                .broadcast_named("inertiaui.announcement.published")
+                .is_empty()
+        );
+
+        let id = announcement.publish().await?;
+        let counts = Inbox::counts(&staff).await?;
+        assert_eq!((counts.unread, counts.unseen), (1, 1));
+        assert_eq!(counts.latest_ids, [id.as_str()]);
+        assert_eq!(Inbox::counts(&Viewer(Some(route.clone()))).await?.unread, 0);
+        let other_team = Viewer(Some(route.clone().audience("staff").context("team:2")));
+        assert_eq!(Inbox::counts(&other_team).await?.unread, 0);
+        assert_eq!(
+            Inbox::counts(&Viewer(None)).await.unwrap_err().status(),
+            StatusCode::FORBIDDEN
+        );
+
+        let events = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            loop {
+                let events = broadcasts.broadcast_named("inertiaui.announcement.published");
+                if !events.is_empty() {
+                    break events;
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await?;
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].channels, ["private-inertiaui.announcements"]);
+        assert_eq!(events[0].payload, json!({"id": id, "context": "team:1"}));
+        Ok(())
+    })
+    .await
+}
 
 #[tokio::test]
 async fn default_provider_writes_to_the_registered_notification_pool() -> laravel::Result<()> {

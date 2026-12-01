@@ -4,7 +4,7 @@ Flash toasts, deliver inbox notifications, and manage notification preferences f
 
 Inertia Notifications is part of [Inertia UI](https://inertiaui.com), a suite of packages designed for Laravel, Inertia.js, and Tailwind CSS.
 
-You may find the documentation at [https://inertiaui.com/inertia-notifications/docs](https://inertiaui.com/inertia-notifications/docs).
+Start by [flashing a toast](docs/toasts/flashing-from-laravel.md), [sending an inbox notification](docs/notification-center/sending-notifications.md), or [publishing an announcement](docs/notification-center/announcements.md). The guides also show how to [read a user’s inbox counts](docs/notification-center/reading-and-changing.md) and [update their preferences](docs/preferences/php.md). [Full documentation](https://inertiaui.com/inertia-notifications/docs)
 
 ## Sponsor Us
 

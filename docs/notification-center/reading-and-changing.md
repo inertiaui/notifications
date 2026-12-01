@@ -5,7 +5,7 @@ description: Read, count, and change a user’s stored notifications. Keep the r
 
 # Reading and Changing Notifications
 
-Read a recipient’s inbox summary to get its unread and unseen counts. Both include visible announcements and exclude archived and snoozed items. To work with individual rows, use the PHP model’s `inbox` relation or a scoped Rust `InboxStore` query.
+Read a recipient’s inbox summary to get its unread and unseen counts. Both include visible announcements and exclude archived and snoozed items. In Laravel Rust, pass a user that implements `Receives<Inbox>`. Its route supplies the active context and audiences.
 
 ::: code-group
 
@@ -21,12 +21,16 @@ $counts->unseen; // 1
 ```
 
 ```rust [Laravel Rust]
-let counts = center.counts_for(&recipient).await?;
+use inertia_notifications_laravel::Inbox;
+
+let counts = Inbox::counts(&user).await?;
 let unread = counts.unread;
 let unseen = counts.unseen;
 ```
 
 :::
+
+If you already have a Rust `NotificationCenter` and a `Recipient`, use `center.counts_for(&recipient).await?` for the same counts.
 
 Filter the notifications according to the state you want to inspect. PHP exposes model query scopes. In Rust, pass the built-in filter name in `ListOptions` or inspect the timestamps of a returned item.
 

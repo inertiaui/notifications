@@ -5,7 +5,7 @@ description: Read and save the preferences, digest frequencies, notification hou
 
 # Backend Preferences API
 
-Read a recipient’s choices before sending a notification or update those choices from your application. In Laravel PHP, pass the user model to `NotificationPreferences`. In Laravel Rust, get a handle for the user with `center.preferences_for(&recipient)`.
+Read a recipient’s choices before sending a notification or update those choices from your application. In Laravel PHP, pass the user model to `NotificationPreferences`. In Laravel Rust, resolve the notification center or accept it in a handler as `Inject<NotificationCenter>`. Its `preferences_for` handle can read and update the same recipient’s settings.
 
 ::: code-group
 
@@ -26,8 +26,9 @@ NotificationPreferences::for($user); // the preferences as the component reads t
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications::preferences::PreferenceUpdate;
+use inertia_notifications::{NotificationCenter, preferences::PreferenceUpdate};
 
+let center = laravel::resolve::<NotificationCenter>().await?;
 let prefs = center.preferences_for(&recipient);
 let current = prefs.get().await?;
 let billing_email = current.allows("billing", "mail");

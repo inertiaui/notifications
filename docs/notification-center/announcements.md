@@ -20,15 +20,15 @@ Announcement::make('Scheduled maintenance on Sunday')
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications::{announcement::Announcement, InboxMessage};
-use inertia_notifications::toast::ToastAction;
+use inertia_notifications_laravel::{Announcement, ToastAction};
+use laravel::time::Timestamp;
 
-let message = InboxMessage::new("Scheduled maintenance on Sunday")
+let end: Timestamp = "2027-01-11T00:00:00Z".parse()?;
+let id = Announcement::new("Scheduled maintenance on Sunday")
     .body("The app is read-only from 02:00 to 03:00 UTC.")
-    .try_action(ToastAction::new("Status page").url("/status"))?;
-let end = "2027-01-11T00:00:00Z".parse::<jiff::Timestamp>()?;
-let announcement = Announcement::new(message).expires_at(end.as_second());
-let id = center.publish_announcement(&announcement).await?;
+    .try_action(ToastAction::new("Status page").url("/status"))?
+    .expires_at(end)
+    .publish().await?;
 ```
 
 :::
@@ -49,10 +49,12 @@ Announcement::make('announcements.maintenance', ['day' => 'Sunday'])
 ```
 
 ```rust [Laravel Rust]
+use inertia_notifications_laravel::{Announcement, InboxMessage, ToastAction};
+
 let message = InboxMessage::new("announcements.maintenance")
     .title_param("day", "Sunday")
     .try_action(ToastAction::new("announcements.status").url("/status"))?;
-center.publish_announcement(&Announcement::new(message)).await?;
+Announcement::from(message).publish().await?;
 ```
 
 :::
@@ -103,9 +105,11 @@ Announcement::make('Pro plans now include 10 seats')
 ```
 
 ```rust [Laravel Rust]
-let announcement = Announcement::new(InboxMessage::new("Pro plans now include 10 seats"))
-    .audience("paid-plans");
-center.publish_announcement(&announcement).await?;
+use inertia_notifications_laravel::Announcement;
+
+Announcement::new("Pro plans now include 10 seats")
+    .audience("paid-plans")
+    .publish().await?;
 ```
 
 :::
@@ -148,9 +152,11 @@ Announcement::make('Your trial includes every feature')
 ```
 
 ```rust [Laravel Rust]
-let announcement = Announcement::new(InboxMessage::new("Your trial includes every feature"))
-    .audience("trial");
-center.publish_announcement(&announcement).await?;
+use inertia_notifications_laravel::Announcement;
+
+Announcement::new("Your trial includes every feature")
+    .audience("trial")
+    .publish().await?;
 ```
 
 :::
@@ -244,9 +250,11 @@ Announcement::make('Your team now has a shared inbox')
 ```
 
 ```rust [Laravel Rust]
-let message = InboxMessage::new("Your team now has a shared inbox")
-    .context(format!("team:{}", team.id));
-center.publish_announcement(&Announcement::new(message)).await?;
+use inertia_notifications_laravel::Announcement;
+
+Announcement::new("Your team now has a shared inbox")
+    .context(format!("team:{}", team.id))
+    .publish().await?;
 ```
 
 :::
