@@ -63,6 +63,31 @@ install_php_dependencies() {
     fi
 }
 
+install_rust() {
+    # The crates in rust/ and Laravel Rust need Rust 1.99 or newer.
+    if [[ ! -x "$HOME/.cargo/bin/rustup" ]]; then
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
+            sh -s -- -y --no-modify-path --profile minimal --default-toolchain stable --component rustfmt,clippy
+    fi
+    # Agent shells don't read ~/.cargo/env, so we link the rustup proxies into ~/.local/bin, which is on their PATH.
+    mkdir -p "$HOME/.local/bin"
+    ln -sf "$HOME"/.cargo/bin/* "$HOME/.local/bin/"
+    export PATH="$HOME/.cargo/bin:$PATH"
+    # On ARM CPUs, GNU ld needs half an hour and gigabytes of memory to link the example's test binaries.
+    if ! command -v mold >/dev/null; then
+        sudo apt-get update -qq
+        sudo --preserve-env=DEBIAN_FRONTEND apt-get install -y -qq --no-install-recommends mold
+    fi
+    grep -qs 'fuse-ld=mold' "$HOME/.cargo/config.toml" || cat >>"$HOME/.cargo/config.toml" <<'TOML'
+
+[target.aarch64-unknown-linux-gnu]
+rustflags = ["-C", "link-arg=-fuse-ld=mold"]
+TOML
+    rustc --version
+    cargo fetch --locked --manifest-path rust/Cargo.toml
+    cargo fetch --locked --manifest-path rust/examples/laravel/Cargo.toml
+}
+
 prepare_demo_environment() {
     [[ -f demo-app/.env ]] || cp demo-app/.env.example demo-app/.env
     grep -Eq '^APP_KEY=.+' demo-app/.env || php demo-app/artisan key:generate --no-interaction --quiet
@@ -83,6 +108,7 @@ step 'PHP 8.4 and Composer' install_php
 step 'JavaScript dependencies' install_node_tools
 step 'PHP package dependencies' install_php_dependencies .
 step 'Demo PHP dependencies' install_php_dependencies demo-app
+step 'Rust toolchain and crates' install_rust
 step 'Demo environment' prepare_demo_environment
 step 'Frontend library builds' pnpm run build
 step 'Demo assets (Vue and React)' pnpm run build:demo

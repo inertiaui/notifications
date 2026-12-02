@@ -12,3 +12,19 @@ updates:
           github-actions:
               patterns:
                   - '*'
+
+    # The core crate and the Laravel example are separate Cargo workspaces with their own lock files.
+    - package-ecosystem: 'cargo'
+      directories:
+          - '/rust'
+          - '/rust/examples/laravel'
+      schedule:
+          interval: 'weekly'
+      cooldown:
+          default-days: 5
+      labels:
+          - 'dependencies'
+      groups:
+          cargo:
+              patterns:
+                  - '*'
