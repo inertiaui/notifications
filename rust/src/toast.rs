@@ -31,6 +31,7 @@ pub type Replacements = Map<String, Value>;
 
 /// An invalid toast, toast action or inbox item. As a response, it becomes a 500 with the message.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum ToastError {
     /// A type name that is neither built in nor lowercase letters, digits and dashes starting
     /// with a letter.

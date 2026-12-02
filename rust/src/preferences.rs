@@ -21,6 +21,7 @@ pub(crate) const DAYS: [&str; 7] = [
 
 /// An error from validating, reading or saving preferences and held digest items.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum PreferenceError {
     /// A setting or update failed validation.
     #[error("{field}: {message}")]

@@ -235,6 +235,7 @@ pub struct Broadcast {
 
 /// An error from the notification center.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum CenterError {
     /// A database query failed.
     #[error(transparent)]

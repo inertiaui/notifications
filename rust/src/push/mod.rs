@@ -23,6 +23,7 @@ pub const WORKER_SCRIPT: &str = include_str!("../../../resources/push/worker.js"
 
 /// An error from Web Push setup, subscriptions or delivery.
 #[derive(Debug, Error)]
+#[non_exhaustive]
 pub enum PushError {
     /// The input is invalid: the field, such as `keys.p256dh`, and the message.
     #[error("{0}: {1}")]
