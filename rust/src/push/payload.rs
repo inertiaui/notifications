@@ -7,18 +7,29 @@ use super::{MAX_PAYLOAD_BYTES, PushError, crypto::encode};
 /// The saved payload of a push. Its tag stays stable across collapses and replacements.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PushPayload {
+    /// The notification's ID, which the service worker receives as `data.id`.
     pub id: String,
+    /// The title the push shows.
     pub title: String,
+    /// The text below the title, or `None` for a push with only a title.
     pub body: Option<String>,
+    /// The absolute URL that a click on the push opens.
     pub navigate: String,
+    /// The tag that replaces an earlier push with the same tag. Defaults to `inertiaui-inbox-{id}`.
     pub tag: String,
+    /// The absolute URL of the image the push shows.
     pub icon: Option<String>,
+    /// The language of the title and body, as a BCP 47 tag such as `en-US`.
     pub lang: Option<String>,
+    /// The time of the notification, in milliseconds since the Unix epoch.
     pub timestamp: Option<i64>,
+    /// The opaque key of the notification's context, sent as `data.context`, or `None`
+    /// for a notification without one.
     pub context: Option<String>,
 }
 
 impl PushPayload {
+    /// Create a payload with the default tag and without a body, icon, language, time or context.
     pub fn new(
         id: impl Into<String>,
         title: impl Into<String>,
@@ -59,6 +70,9 @@ impl PushPayload {
         json!({"web_push":8030,"notification":notification,"mutable":true})
     }
 
+    /// Encode the Declarative Web Push JSON, shortening the body and then the title to fit in
+    /// [`MAX_PAYLOAD_BYTES`]. Returns [`PushError::PayloadTooLarge`] when it does not fit
+    /// without a title.
     pub fn to_json(&self) -> Result<String, PushError> {
         let mut title = self.title.clone();
         let mut body = self.body.clone();

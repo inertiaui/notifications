@@ -22,6 +22,16 @@ pub struct InboxPage<U> {
     user: PhantomData<fn() -> U>,
 }
 
+impl<U> std::fmt::Debug for InboxPage<U> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InboxPage")
+            .field("center", &self.center)
+            .field("recipient", &self.recipient)
+            .field("options", &self.options)
+            .finish_non_exhaustive()
+    }
+}
+
 #[laravel::query]
 struct InboxQuery {
     filter: Option<String>,
@@ -54,11 +64,13 @@ impl<U: Authenticatable + Receives<Inbox>, S: Send + Sync> FromRequestParts<S> f
 
 impl<U> InboxPage<U> {
     /// Override the configured page size for this route (1 to 100 notifications).
+    #[must_use]
     pub fn per_page(mut self, count: u32) -> Self {
         self.options.per_page = count;
         self
     }
 
+    /// Return the `filter`, `category` and `notifications` props, so the route can add its own.
     pub fn props(self) -> Props {
         let Self {
             center,

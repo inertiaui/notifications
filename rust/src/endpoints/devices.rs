@@ -50,6 +50,8 @@ impl NotificationCenter {
         Ok(forget.then(|| set_cookie(self, None)))
     }
 
+    /// Read the push device cookie from the request's `Cookie` headers. The value is not
+    /// verified; pass it to `shared_prop` or `device_hash`, which check its signature.
     pub fn device_cookie(headers: &HeaderMap) -> Option<&str> {
         cookie(headers)
     }

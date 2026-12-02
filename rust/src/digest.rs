@@ -18,39 +18,63 @@ use crate::preferences::{
 };
 use crate::store::InboxStore;
 
+/// A notification to hold for a digest on one delivery channel.
 #[derive(Clone, Debug)]
 pub struct DigestMessage {
+    /// The stable delivery ID. Routing the same ID again on a channel stores nothing new.
     pub id: String,
+    /// The notification type, such as `CommentPosted`.
     pub kind: String,
+    /// The message content, used when the inbox has no entry for the notification.
     pub data: Value,
+    /// Whether to leave the item out once the recipient has read its inbox entry.
     pub unless_read: bool,
+    /// Whether the notification went to the inbox. The item is left out once its inbox entry is
+    /// deleted or retracted.
     pub in_inbox: bool,
 }
 
+/// What an external channel should do with a notification.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DeliveryDecision {
+    /// Send the notification on the channel now.
     Send,
+    /// Skip the channel for this notification.
     Disabled,
+    /// The digest queue holds the notification for later delivery.
     Held,
 }
 
+/// A held notification in a digest batch.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DigestItem {
+    /// The delivery ID. Use it as an idempotency key with an external provider.
     pub id: String,
+    /// The notification type, such as `CommentPosted`. Serialized as `type`.
     #[serde(rename = "type")]
     pub kind: String,
+    /// The preference category key.
     pub category: String,
+    /// The delivery channel that the item waited for, such as `mail`.
     pub channel: String,
+    /// The message content: the latest inbox content when the inbox has the notification,
+    /// otherwise the content that was held.
     pub data: Value,
+    /// The history of the inbox entry when it collapsed several notifications or replaced one by
+    /// key, such as its `ids` and `actors`.
     pub collapsed: Option<Value>,
+    /// When the notification was held.
     pub created_at: Timestamp,
 }
 
 /// The recipient's due items on one delivery channel, in delivery order.
 #[derive(Clone, Debug)]
 pub struct DigestBatch {
+    /// The recipient's owner key, as returned by `Recipient::owner()`.
     pub owner: String,
+    /// The delivery channel, such as `mail`. Dispatch the batch to the transport for this channel.
     pub channel: String,
+    /// The items to send, oldest first.
     pub items: Vec<DigestItem>,
 }
 
@@ -80,16 +104,27 @@ impl DigestBatch {
 }
 
 /// Addresses and branding for the default multipart digest email.
+#[derive(Debug)]
 pub struct DigestMailOptions<'a> {
+    /// The application name in the footer.
     pub app_name: &'a str,
+    /// The base URL for relative links. Links that do not resolve to an `http` or `https` URL
+    /// with a host are left out.
     pub origin: &'a url::Url,
+    /// The inbox page, absolute or relative to `origin`. `None` leaves out the link.
     pub inbox_url: Option<&'a str>,
+    /// The preferences page, absolute or relative to `origin`. `None` leaves out the link.
     pub preferences_url: Option<&'a str>,
 }
 
+/// A rendered digest email.
+#[derive(Debug)]
 pub struct DigestMail {
+    /// The subject, such as "You have 5 new notifications".
     pub subject: String,
+    /// The plain text body.
     pub text: String,
+    /// The HTML body, with notification content escaped.
     pub html: String,
 }
 
@@ -156,6 +191,8 @@ impl DigestItem {
 }
 
 impl DigestBatch {
+    /// Render the default digest email, with times in the recipient's timezone and text translated
+    /// through `scope`. `now` decides whether an item shows its time, weekday or date.
     pub fn mail(
         &self,
         cfg: &PreferenceConfig,
@@ -275,8 +312,10 @@ impl DigestBatch {
     }
 }
 
+/// The outcome of one `send_due` run.
 #[derive(Default, Debug)]
 pub struct DigestReport {
+    /// The number of recipients with at least one batch sent.
     pub recipients_sent: usize,
     /// Failed deliveries, with owner, channel and sender error. These groups remain queued.
     pub failures: Vec<(String, String, String)>,
@@ -294,6 +333,9 @@ pub(crate) async fn migrate(pool: &SqlitePool) -> Result<(), sqlx::Error> {
     Ok(())
 }
 
+/// Return the next digest time for `frequency` from `at`, in the recipient's timezone. Instant
+/// returns `at`, hourly the start of the next hour, and daily and weekly the next `digest_time`
+/// (on `digest_weekday` for weekly).
 pub fn next_digest(
     cfg: &PreferenceConfig,
     stored: &StoredPreferences,
@@ -359,7 +401,8 @@ pub(crate) async fn reschedule(
     Ok(())
 }
 
-#[derive(Clone)]
+/// The queue of deliveries held for digests, notification hours and pauses.
+#[derive(Clone, Debug)]
 pub struct DigestQueue {
     pool: SqlitePool,
     lease_millis: u32,
@@ -372,6 +415,7 @@ enum BatchDelivery {
 }
 
 impl DigestQueue {
+    /// Create a queue in the pool's database. [`PreferenceStore::migrate`] creates its table.
     pub fn new(pool: SqlitePool) -> Self {
         Self {
             pool,

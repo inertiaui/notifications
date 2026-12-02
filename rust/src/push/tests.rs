@@ -261,3 +261,41 @@ async fn queue_replays_retain_receipts_until_item_deletion_and_drop_stale_delive
     assert!(push.deliver_due(&inbox, 4).await.unwrap().is_empty());
     assert_eq!(recorder.0.lock().unwrap().len(), 1);
 }
+
+#[test]
+fn debug_output_redacts_the_private_key_endpoints_and_tokens() {
+    let (public, private) = Vapid::generate_keys().unwrap();
+    let config = PushConfig::new(&public, &private, "mailto:push@acme.test").unwrap();
+    let endpoint = Url::parse("https://fcm.googleapis.com/fcm/send/device-token").unwrap();
+    let authorization = config
+        .vapid
+        .authorization(&endpoint, 4_102_444_800)
+        .unwrap();
+    let request = PushRequest {
+        endpoint,
+        body: vec![0; 3],
+        authorization: authorization.clone(),
+        ttl: 60,
+        topic: "invoices".into(),
+    };
+    let subscription = subscribe("fcm/send/device-token");
+
+    let outputs = [
+        format!("{config:?}"),
+        format!("{request:?}"),
+        format!("{subscription:?}"),
+    ];
+    for output in &outputs {
+        assert!(output.contains("[redacted]"), "{output}");
+        for secret in [
+            &private,
+            "device-token",
+            &authorization,
+            "BTBZMqHH6r4Tts7J_aSIgg",
+        ] {
+            assert!(!output.contains(secret), "{output}");
+        }
+    }
+    assert!(outputs[0].contains(&public), "{}", outputs[0]);
+    assert!(outputs[1].contains("3 bytes"), "{}", outputs[1]);
+}

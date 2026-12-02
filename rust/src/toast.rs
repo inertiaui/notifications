@@ -18,27 +18,40 @@ use serde::{Serialize, Serializer, ser::Error as _};
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
+/// The default Inertia flash key that carries toasts. It matches the frontend's `flashKey` default.
 pub const DEFAULT_FLASH_KEY: &str = "inertiaui";
 /// The session key used by `inertia::session::key::FLASH`.
 pub const SESSION_FLASH_KEY: &str = "inertia.flash_data";
+/// The header that carries toasts as a JSON array on responses. Inertia's HTTP client also
+/// sends it on requests to say that it reads toasts from responses.
 pub const TOASTS_HEADER: &str = "x-inertiaui-toasts";
 
+/// Values for the `:name` placeholders of a translation key, keyed by placeholder name.
 pub type Replacements = Map<String, Value>;
 
+/// An invalid toast, toast action or inbox item. As a response, it becomes a 500 with the message.
 #[derive(Debug, thiserror::Error)]
 pub enum ToastError {
+    /// A type name that is neither built in nor lowercase letters, digits and dashes starting
+    /// with a letter.
     #[error(
         "[{0}] is not a valid toast type. Use lowercase letters, digits, and dashes, with a letter first."
     )]
     InvalidType(String),
+    /// A position name that matches no [`ToastPosition`].
     #[error("[{0}] is not a valid toast position.")]
     InvalidPosition(String),
+    /// An action with neither a URL nor an event. Holds the action's label key.
     #[error("The toast action [{0}] needs a URL or an event.")]
     MissingTarget(String),
+    /// An external or new-tab action that uses a method other than GET. Holds the action's label
+    /// key.
     #[error("The toast action [{0}] may load an external URL or open a new tab only with GET.")]
     RequiresGet(String),
+    /// A progress value that is NaN or infinite.
     #[error("Toast progress must be finite.")]
     InvalidProgress,
+    /// A stored inbox item whose `toast`, `title` or `id` field is not a string.
     #[error("The localized inbox item needs a string field [{0}].")]
     InvalidInboxField(&'static str),
 }
@@ -53,19 +66,31 @@ impl IntoResponse for ToastError {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CustomToastType(String);
 
+/// A built-in toast type or a custom one. Serializes as its name, such as `success`.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub enum ToastType {
+    /// The type used when none is given, such as by [`Toast::new`].
     #[default]
     Default,
+    /// Confirms a completed action, such as a saved profile.
     Success,
+    /// Neutral information, such as a new version being available.
     Info,
+    /// A warning. By default, it stays open for at least eight seconds.
     Warning,
+    /// A failure. By default, it stays open until the user dismisses it or a newer toast
+    /// replaces it.
     Error,
+    /// Work in progress. It shows a spinner and stays open until the user dismisses it or a newer
+    /// toast replaces it.
     Loading,
+    /// A custom type, such as `deployment`. It looks, lasts and queues like `default` unless the
+    /// Toaster gives it an icon, label or component.
     Custom(CustomToastType),
 }
 
 impl ToastType {
+    /// Return the name the frontend receives, such as `success` or a custom type's name.
     pub fn as_str(&self) -> &str {
         match self {
             Self::Default => "default",
@@ -108,14 +133,22 @@ impl Serialize for ToastType {
     }
 }
 
+/// Where a toast shows on the screen, overriding the Toaster's position. Serializes in kebab case,
+/// such as `top-left`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ToastPosition {
+    /// The top-left corner (`top-left`).
     TopLeft,
+    /// Centered at the top (`top-center`).
     TopCenter,
+    /// The top-right corner (`top-right`).
     TopRight,
+    /// The bottom-left corner (`bottom-left`).
     BottomLeft,
+    /// Centered at the bottom (`bottom-center`).
     BottomCenter,
+    /// The bottom-right corner (`bottom-right`), the Toaster's default.
     BottomRight,
 }
 
@@ -139,11 +172,14 @@ impl FromStr for ToastPosition {
 /// all builders. The application translator receives both fields at delivery.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ToastText {
+    /// The literal text or translation key, which may contain `:name` placeholders.
     pub key: String,
+    /// Values for the key's placeholders. Empty for plain strings.
     pub replacements: Replacements,
 }
 
 impl ToastText {
+    /// Create a text from a key and the values for its placeholders.
     pub fn new(key: impl Into<String>, replacements: Replacements) -> Self {
         Self {
             key: key.into(),
@@ -223,10 +259,22 @@ fn literal(key: &str, replacements: &Replacements) -> String {
 /// use different defaults, translation catalogs and recorders.
 #[derive(Clone)]
 pub struct ToastConfig {
+    /// The Inertia flash key that carries toasts. Defaults to [`DEFAULT_FLASH_KEY`]. The frontend's
+    /// `flashKey` must match.
     pub flash_key: String,
     translator: Arc<Translator>,
     defaults: Vec<Arc<Configure>>,
     recorder: Option<ToastFake>,
+}
+
+impl fmt::Debug for ToastConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ToastConfig")
+            .field("flash_key", &self.flash_key)
+            .field("defaults", &self.defaults.len())
+            .field("recorder", &self.recorder.is_some())
+            .finish_non_exhaustive()
+    }
 }
 
 impl Default for ToastConfig {
@@ -241,11 +289,16 @@ impl Default for ToastConfig {
 }
 
 impl ToastConfig {
+    /// Set the Inertia flash key that carries toasts. Pass the same `flashKey` to the frontend.
+    #[must_use]
     pub fn flash_key(mut self, key: impl Into<String>) -> Self {
         self.flash_key = key.into();
         self
     }
 
+    /// Translate texts with a callback that takes the key and its replacements and returns the
+    /// text. By default, the replacements are interpolated into the key.
+    #[must_use]
     pub fn translator(
         mut self,
         translate: impl Fn(&str, &Replacements) -> String + Send + Sync + 'static,
@@ -254,10 +307,15 @@ impl ToastConfig {
         self
     }
 
+    /// Send every key as it is, without replacing its placeholders.
+    #[must_use]
     pub fn without_translation(self) -> Self {
         self.translator(|key, _| key.to_owned())
     }
 
+    /// Register a callback that configures every toast made with [`ToastConfig::make`].
+    /// Callbacks run in the order they were registered.
+    #[must_use]
     pub fn configure_using(
         mut self,
         configure: impl Fn(Toast) -> Toast + Send + Sync + 'static,
@@ -266,6 +324,8 @@ impl ToastConfig {
         self
     }
 
+    /// Record a snapshot of every toast delivered with this configuration in `fake`.
+    #[must_use]
     pub fn record_with(mut self, fake: ToastFake) -> Self {
         self.recorder = Some(fake);
         self
@@ -300,6 +360,7 @@ impl ToastConfig {
 pub struct ToastFake(Arc<Mutex<Vec<Value>>>);
 
 impl ToastFake {
+    /// Return the recorded toasts as the frontend receives them, in delivery order.
     pub fn flashed(&self) -> Vec<Value> {
         self.0
             .lock()
@@ -307,6 +368,7 @@ impl ToastFake {
             .clone()
     }
 
+    /// Assert that a delivered toast has this title, compared after translation.
     pub fn assert_flashed(&self, title: &str) {
         let sent = self.flashed();
         assert!(
@@ -315,6 +377,7 @@ impl ToastFake {
         );
     }
 
+    /// Assert that no delivered toast has this title, compared after translation.
     pub fn assert_not_flashed(&self, title: &str) {
         let sent = self.flashed();
         assert!(
@@ -323,6 +386,7 @@ impl ToastFake {
         );
     }
 
+    /// Assert that no toast was delivered.
     pub fn assert_nothing_flashed(&self) {
         assert_eq!(
             self.flashed(),
@@ -336,8 +400,13 @@ impl ToastFake {
 /// [`ToastError`] during serialization or delivery.
 #[derive(Clone, Debug)]
 pub struct ToastAction {
+    /// The text of the button.
     pub label: ToastText,
+    /// Tells screen reader users how to do the same without the toast, such as "Undo from the
+    /// Trash page". `None` unless set with [`ToastAction::alt_text()`].
     pub alt_text: Option<ToastText>,
+    /// What a notification shows in place of its actions once this action succeeds, such as
+    /// "Approved". `None` unless set with [`ToastAction::result()`].
     pub result: Option<ToastText>,
     href: Option<String>,
     method: &'static str,
@@ -351,6 +420,7 @@ pub struct ToastAction {
 }
 
 impl ToastAction {
+    /// Create an action with this label. Give it a URL or an event before delivery.
     pub fn new(label: impl Into<ToastText>) -> Self {
         Self {
             label: label.into(),
@@ -375,55 +445,88 @@ impl ToastAction {
         self
     }
 
+    /// Visit the URL with Inertia using GET, or load it in the browser after `external(true)`.
+    /// This clears any data set earlier.
+    #[must_use]
     pub fn url(self, href: impl Into<String>) -> Self {
         self.visit_with("get", href)
     }
+    /// Visit the URL with a POST request. This clears any data set earlier, so call
+    /// [`ToastAction::data()`] afterwards.
+    #[must_use]
     pub fn post(self, href: impl Into<String>) -> Self {
         self.visit_with("post", href)
     }
+    /// Visit the URL with a PUT request. This clears any data set earlier, so call
+    /// [`ToastAction::data()`] afterwards.
+    #[must_use]
     pub fn put(self, href: impl Into<String>) -> Self {
         self.visit_with("put", href)
     }
+    /// Visit the URL with a PATCH request. This clears any data set earlier, so call
+    /// [`ToastAction::data()`] afterwards.
+    #[must_use]
     pub fn patch(self, href: impl Into<String>) -> Self {
         self.visit_with("patch", href)
     }
+    /// Visit the URL with a DELETE request. This clears any data set earlier, so call
+    /// [`ToastAction::data()`] afterwards.
+    #[must_use]
     pub fn delete(self, href: impl Into<String>) -> Self {
         self.visit_with("delete", href)
     }
 
+    /// Set the data sent with the visit, replacing earlier data.
+    #[must_use]
     pub fn data(mut self, data: Map<String, Value>) -> Self {
         self.data = data;
         self
     }
+    /// Load the URL in the browser instead of visiting it with Inertia, such as for a download or
+    /// another site. Requires GET.
+    #[must_use]
     pub fn external(mut self, external: bool) -> Self {
         self.external = external;
         self
     }
+    /// Open the URL in a new tab. Requires GET.
+    #[must_use]
     pub fn open_url_in_new_tab(mut self, new_tab: bool) -> Self {
         self.new_tab = new_tab;
         self
     }
+    /// Keep the toast open after the action ran.
+    #[must_use]
     pub fn keep_open(mut self, keep_open: bool) -> Self {
         self.keep_open = keep_open;
         self
     }
 
+    /// Dispatch a `CustomEvent` with this name on `window`, with the payload as its `detail`.
+    /// A `null` payload is left out.
+    #[must_use]
     pub fn event(mut self, name: impl Into<String>, payload: impl Into<Value>) -> Self {
         self.event = Some(name.into());
         self.payload = payload.into();
         self
     }
 
+    /// Set whether the Inertia visit preserves the scroll position, overriding its default.
+    #[must_use]
     pub fn preserve_scroll(mut self, preserve: bool) -> Self {
         self.visit.insert("preserveScroll".into(), preserve.into());
         self
     }
 
+    /// Set whether the Inertia visit preserves the page component's state, overriding its default.
+    #[must_use]
     pub fn preserve_state(mut self, preserve: bool) -> Self {
         self.visit.insert("preserveState".into(), preserve.into());
         self
     }
 
+    /// Reload only these props after the visit.
+    #[must_use]
     pub fn only(mut self, props: impl IntoIterator<Item = impl Into<String>>) -> Self {
         self.visit.insert(
             "only".into(),
@@ -432,10 +535,16 @@ impl ToastAction {
         self
     }
 
+    /// Set the alternative text for screen reader users. A toast whose actions all have one
+    /// closes after its duration.
+    #[must_use]
     pub fn alt_text(mut self, text: impl Into<ToastText>) -> Self {
         self.alt_text = Some(text.into());
         self
     }
+    /// Set what a notification shows in place of its actions once this action succeeds. A toast
+    /// that does not show a notification ignores it.
+    #[must_use]
     pub fn result(mut self, text: impl Into<ToastText>) -> Self {
         self.result = Some(text.into());
         self
@@ -527,17 +636,25 @@ impl<L: Into<ToastText>, U: Into<String>> From<(L, U)> for ToastAction {
 /// frontend replace a visible toast with a later one.
 #[derive(Clone, Debug)]
 pub struct Toast {
+    /// A random v4 UUID, so the frontend shows each flashed toast once.
     pub uuid: Uuid,
+    /// The toast type, sent as `type`.
     pub kind: ToastType,
+    /// The title, translated at delivery.
     pub title: ToastText,
+    /// The text below the title. `None` shows only the title.
     pub description: Option<ToastText>,
+    /// The action buttons, in the order they show.
     pub actions: Vec<ToastAction>,
+    /// How much of the work is done, from 0 to 1. `None` shows no progress bar.
     pub progress: Option<f64>,
     options: Map<String, Value>,
     data: Map<String, Value>,
 }
 
 impl Toast {
+    /// Create a toast of the given type. This skips the configured defaults; use
+    /// [`ToastConfig::make`] to apply them.
     pub fn make(title: impl Into<ToastText>, kind: ToastType) -> Self {
         Self {
             uuid: Uuid::new_v4(),
@@ -551,40 +668,55 @@ impl Toast {
         }
     }
 
+    /// Create a toast of the default type, without the configured defaults.
     pub fn new(title: impl Into<ToastText>) -> Self {
         Self::make(title, ToastType::Default)
     }
+    /// Create a success toast, without the configured defaults.
     pub fn success(title: impl Into<ToastText>) -> Self {
         Self::make(title, ToastType::Success)
     }
+    /// Create an info toast, without the configured defaults.
     pub fn info(title: impl Into<ToastText>) -> Self {
         Self::make(title, ToastType::Info)
     }
+    /// Create a warning toast, without the configured defaults.
     pub fn warning(title: impl Into<ToastText>) -> Self {
         Self::make(title, ToastType::Warning)
     }
+    /// Create an error toast, without the configured defaults.
     pub fn error(title: impl Into<ToastText>) -> Self {
         Self::make(title, ToastType::Error)
     }
+    /// Create a loading toast, without the configured defaults. It shows a spinner and stays open
+    /// until the user dismisses it or a newer toast replaces it.
     pub fn loading(title: impl Into<ToastText>) -> Self {
         Self::make(title, ToastType::Loading)
     }
 
+    /// Change the type, such as to a custom type parsed from its name.
+    #[must_use]
     pub fn kind(mut self, kind: ToastType) -> Self {
         self.kind = kind;
         self
     }
 
+    /// Set the text below the title.
+    #[must_use]
     pub fn description(mut self, description: impl Into<ToastText>) -> Self {
         self.description = Some(description.into());
         self
     }
 
+    /// Add an action button. A `(label, url)` tuple adds a button that visits the URL with Inertia.
+    #[must_use]
     pub fn action(mut self, action: impl Into<ToastAction>) -> Self {
         self.actions.push(action.into());
         self
     }
 
+    /// Replace the actions, including any added by the configured defaults.
+    #[must_use]
     pub fn actions(mut self, actions: impl IntoIterator<Item = ToastAction>) -> Self {
         self.actions = actions.into_iter().collect();
         self
@@ -601,59 +733,93 @@ impl Toast {
     }
 
     /// Remove an ID inherited from the configured defaults.
+    #[must_use]
     pub fn clear_id(self) -> Self {
         self.clear_option("id")
     }
 
     /// Use the icon for the toast type again, including after `without_icon()`.
+    #[must_use]
     pub fn default_icon(self) -> Self {
         self.clear_option("icon")
     }
 
+    /// Remove the image, such as one inherited from the configured defaults.
+    #[must_use]
     pub fn clear_image(self) -> Self {
         self.clear_option("image")
     }
+    /// Show the toast in the Toaster without a name again.
+    #[must_use]
     pub fn clear_toaster(self) -> Self {
         self.clear_option("toaster")
     }
 
+    /// Set an ID, so the toast replaces the open toast with the same ID instead of adding another.
+    #[must_use]
     pub fn id(self, id: impl Into<String>) -> Self {
         self.option("id", Value::String(id.into()))
     }
+    /// Close the toast after this many milliseconds. This replaces `persistent()`.
+    #[must_use]
     pub fn duration(self, milliseconds: i64) -> Self {
         self.option("duration", milliseconds.into())
     }
+    /// Keep the toast open until the user dismisses it. This replaces `duration()`.
+    #[must_use]
     pub fn persistent(self) -> Self {
         self.option("duration", Value::Null)
     }
+    /// Set the icon by name, from the Toaster's `icons` prop or an icon resolver.
+    #[must_use]
     pub fn icon(self, name: impl Into<String>) -> Self {
         self.option("icon", Value::String(name.into()))
     }
+    /// Show no icon. Use `default_icon()` to restore the type's icon.
+    #[must_use]
     pub fn without_icon(self) -> Self {
         self.option("icon", false.into())
     }
+    /// Show the image at this URL in place of the icon, such as an avatar. The frontend only shows
+    /// relative, `http` and `https` URLs.
+    #[must_use]
     pub fn image(self, url: impl Into<String>) -> Self {
         self.option("image", Value::String(url.into()))
     }
+    /// Set whether the user may dismiss the toast. `false` removes the dismiss button, Escape and
+    /// swiping.
+    #[must_use]
     pub fn dismissible(self, dismissible: bool) -> Self {
         self.option("dismissible", dismissible.into())
     }
+    /// Set the position on the screen, overriding the Toaster's position.
+    #[must_use]
     pub fn position(self, position: ToastPosition) -> Self {
         self.option("position", json!(position))
     }
+    /// Show the toast in the Toaster with this name.
+    #[must_use]
     pub fn toaster(self, name: impl Into<String>) -> Self {
         self.option("toaster", Value::String(name.into()))
     }
+    /// Show a progress bar from 0 to 1, or remove it with `None`. A value that is not finite
+    /// fails at delivery with [`ToastError::InvalidProgress`].
+    #[must_use]
     pub fn progress(mut self, progress: impl Into<Option<f64>>) -> Self {
         self.progress = progress.into();
         self
     }
 
+    /// Add data for the component that renders the toast's type, sent as `data`. Fields with the
+    /// same name replace earlier ones.
+    #[must_use]
     pub fn with_data(mut self, data: impl IntoIterator<Item = (String, Value)>) -> Self {
         self.data.extend(data);
         self
     }
 
+    /// Return the JSON the frontend receives, with texts translated by `config`. This does not
+    /// apply `config`'s defaults or recorder. Fails on an invalid action or progress.
     pub fn to_value(&self, config: &ToastConfig) -> Result<Value, ToastError> {
         self.wire(|text| config.translate(text))
     }
@@ -684,6 +850,8 @@ impl Toast {
         Ok(toast)
     }
 
+    /// Flash the toast for the next page, after the toasts flashed earlier. Without a session,
+    /// this does nothing. Fails on an invalid action or progress.
     pub fn flash(&self, flashed: &FlashedToasts) -> Result<(), ToastError> {
         flashed.push(self)
     }
@@ -725,11 +893,15 @@ pub trait ToastResponseExt: IntoResponse + Sized {
 impl<T: IntoResponse> ToastResponseExt for T {}
 
 /// Read or append the raw JSON array consumed by `toast.fromHeaders` and Inertia's HTTP client.
+#[derive(Debug)]
 pub struct ToastHeader;
 
 impl ToastHeader {
+    /// The name of the header that carries the toasts, [`TOASTS_HEADER`].
     pub const NAME: &'static str = TOASTS_HEADER;
 
+    /// Return the toasts in the header. A missing or malformed header gives an empty list, and
+    /// entries that are not objects or arrays are skipped.
     pub fn get(headers: &HeaderMap) -> Vec<Value> {
         let value = headers
             .get(TOASTS_HEADER)
@@ -737,6 +909,8 @@ impl ToastHeader {
         filter(value.as_ref())
     }
 
+    /// Append toasts after the valid ones in the header, with the default [`ToastConfig`].
+    /// On an invalid toast, return the error and leave the header unchanged.
     pub fn add(
         headers: &mut HeaderMap,
         toasts: impl IntoIterator<Item = impl Into<Toast>>,
@@ -744,6 +918,8 @@ impl ToastHeader {
         Self::add_with(headers, toasts, &ToastConfig::default())
     }
 
+    /// Append toasts after the valid ones in the header, translated and recorded with `config`.
+    /// On an invalid toast, return the error and leave the header unchanged.
     pub fn add_with(
         headers: &mut HeaderMap,
         toasts: impl IntoIterator<Item = impl Into<Toast>>,
@@ -799,13 +975,13 @@ fn filter(value: Option<&Value>) -> Vec<Value> {
 
 /// Toasts visible during a request. Clones append to the same queue. Without a session, flashing
 /// is a no-op, including for the recorder. Explicit response headers work without a session.
-#[derive(Clone, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct FlashedToasts {
     config: ToastConfig,
     queue: Option<Arc<Mutex<Queue>>>,
 }
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 struct Queue {
     siblings: Map<String, Value>,
     incoming: Vec<Value>,
@@ -876,6 +1052,7 @@ impl FlashedToasts {
         Value::Object(bag)
     }
 
+    /// Return the configuration this request's toasts are made, translated and recorded with.
     pub fn config(&self) -> &ToastConfig {
         &self.config
     }
@@ -886,6 +1063,9 @@ impl FlashedToasts {
             .map(|queue| queue.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
+    /// Return the toasts for the next page: those in the flash data when the request started,
+    /// then those flashed during it. After [`FlashedToasts::put`], return that list instead.
+    /// Without a session, return an empty list.
     pub fn get(&self) -> Vec<Value> {
         self.queue()
             .map(|queue| queue.list(&[]))
@@ -903,6 +1083,8 @@ impl FlashedToasts {
         }
     }
 
+    /// Translate and record the toast with the request's configuration, then queue it after the
+    /// toasts flashed earlier. Without a session, this does nothing.
     pub fn push(&self, toast: &Toast) -> Result<(), ToastError> {
         if self.queue.is_some() {
             self.enqueue(toast.to_value(&self.config)?);
@@ -967,6 +1149,8 @@ impl FlashedToasts {
         Ok(())
     }
 
+    /// Return the toasts in the `toasts` field of the flash data's `key` namespace, skipping
+    /// entries that are not objects or arrays.
     pub fn read_from(flash: &Value, key: &str) -> Vec<Value> {
         filter(flash.get(key).and_then(|bag| bag.get("toasts")))
     }
@@ -1040,6 +1224,14 @@ pub struct ToastMiddleware<S, Read, Write> {
     session: std::marker::PhantomData<fn() -> S>,
 }
 
+impl<S, Read, Write> fmt::Debug for ToastMiddleware<S, Read, Write> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ToastMiddleware")
+            .field("config", &self.config)
+            .finish_non_exhaustive()
+    }
+}
+
 impl<S, Read, Write, R, W> ToastMiddleware<S, Read, Write>
 where
     S: Clone + Send + Sync + 'static,
@@ -1048,6 +1240,8 @@ where
     R: Future<Output = Option<Value>> + Send,
     W: Future<Output = ()> + Send,
 {
+    /// Create the middleware from callbacks that read and replace the session's
+    /// [`SESSION_FLASH_KEY`] value, with the default [`ToastConfig`].
     pub fn new(read: Read, write: Write) -> Self {
         Self {
             config: ToastConfig::default(),
@@ -1057,6 +1251,8 @@ where
         }
     }
 
+    /// Set the configuration for requests without a [`ToastConfig`] request extension.
+    #[must_use]
     pub fn config(mut self, config: ToastConfig) -> Self {
         self.config = config;
         self

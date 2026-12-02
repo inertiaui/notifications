@@ -1,3 +1,4 @@
+//! Announcements: one stored message shown to every recipient in its audience.
 use crate::{
     inbox::{History, InboxMessage, invalid, iso},
     store::InboxStore,
@@ -9,12 +10,17 @@ use uuid::Uuid;
 /// Supply audience memberships on InboxScope on every request to reflect changes immediately.
 #[derive(Clone, Debug)]
 pub struct Announcement {
+    /// The content shown in each recipient's inbox.
     pub message: InboxMessage,
+    /// The audience a recipient must list in `InboxScope::audiences`, or `None` for every recipient.
     pub audience: Option<String>,
+    /// Unix time in seconds from which the announcement is hidden and may be pruned, or `None`
+    /// to keep it.
     pub expires_at: Option<i64>,
 }
 
 impl Announcement {
+    /// Create an announcement for every recipient, without an expiry.
     pub fn new(message: InboxMessage) -> Self {
         Self {
             message,
@@ -22,14 +28,20 @@ impl Announcement {
             expires_at: None,
         }
     }
+    /// Show the announcement only to recipients in this audience.
+    #[must_use]
     pub fn audience(mut self, audience: impl Into<String>) -> Self {
         self.audience = Some(audience.into());
         self
     }
+    /// Hide the announcement from the given Unix time, in seconds.
+    #[must_use]
     pub fn expires_at(mut self, at: i64) -> Self {
         self.expires_at = Some(at);
         self
     }
+    /// Store the announcement and return its new UUID, without broadcasting it.
+    /// Fails when an action has a result or the expiry is not a valid timestamp.
     pub async fn publish(&self, store: &InboxStore) -> Result<String, sqlx::Error> {
         if self.message.actions.iter().any(|a| !a["result"].is_null()) {
             return Err(invalid("announcement actions cannot have a result"));

@@ -1,3 +1,5 @@
+//! The SQLite inbox store: personal notifications, announcements, per-recipient state, thread
+//! mutes and category throttles.
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -10,10 +12,16 @@ use crate::inbox::{
 };
 
 /// A personal row as it was committed (or immediately before a retraction).
+#[derive(Debug)]
 pub struct ChangedItem {
+    /// The recipient's owner key.
     pub owner: String,
+    /// The row's public ID, the first delivery ID stored in it.
     pub id: String,
+    /// The row's team or tenant context, or `None`.
     pub context: Option<String>,
+    /// The row serialized untranslated, with mute enabled. Use `localized` for the recipient's
+    /// locale and settings.
     pub item: Value,
     revision: i64,
     row: Item,
@@ -57,16 +65,22 @@ impl Item {
 }
 
 /// Administrative changes applied to the latest row of a logical key.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum KeyChange<'a> {
+    /// Replace the title, body, icon, image, URL, actions, actor, toast type and `with` data.
+    /// State, order, category, group and context stay.
     Update(&'a InboxMessage),
+    /// Save a result label and its replacements, or clear the result with `None` to bring the
+    /// action buttons back.
     Result(Option<(&'a str, &'a serde_json::Map<String, Value>)>),
+    /// Delete the row.
     Retract,
 }
 
 /// Durable inbox, shared announcements, per-reader state and thread mutes on one SQLite pool.
 #[derive(Clone, Debug)]
 pub struct InboxStore {
+    /// The SQLite pool that holds the inbox tables.
     pub pool: SqlitePool,
 }
 
@@ -234,16 +248,19 @@ async fn get_item(
 }
 
 impl InboxStore {
+    /// Create a store on this pool. Call `migrate` before the first read or write.
     pub fn new(pool: SqlitePool) -> Self {
         Self { pool }
     }
 
+    /// Create the inbox tables, indexes and cleanup trigger when they do not exist yet.
     pub async fn migrate(&self) -> Result<(), sqlx::Error> {
         let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         sqlx::raw_sql(SCHEMA).execute(&mut *tx).await?;
         tx.commit().await
     }
 
+    /// Return the scope's [`InboxCounts`] as a JSON object.
     pub async fn summary(&self, scope: &InboxScope) -> Result<Value, sqlx::Error> {
         Ok(json!(self.counts(scope).await?))
     }
@@ -293,6 +310,8 @@ impl InboxStore {
         Ok(counts)
     }
 
+    /// Return a page of the scope's items as the JSON endpoint's `items`, `nextCursor` and
+    /// `counts`. Fails when `per_page` is not from 1 to 100.
     pub async fn page(
         &self,
         scope: &InboxScope,
@@ -302,6 +321,8 @@ impl InboxStore {
         Ok(json!({"items": page.items, "nextCursor": page.next_cursor, "counts": page.counts}))
     }
 
+    /// Return a cursor page of the scope's items, with the counts read in the same transaction.
+    /// Fails when `per_page` is not from 1 to 100.
     pub async fn paginate(
         &self,
         scope: &InboxScope,
@@ -401,6 +422,8 @@ impl InboxStore {
         })
     }
 
+    /// Return a visible notification or announcement by ID, serialized for the scope, or `None`.
+    /// Unlike lists, this includes personal notifications of other contexts.
     pub async fn find(&self, scope: &InboxScope, id: &str) -> Result<Option<Value>, sqlx::Error> {
         let mut conn = self.pool.acquire().await?;
         let rev = revision();
@@ -410,6 +433,8 @@ impl InboxStore {
             .transpose()
     }
 
+    /// Store a delivery of the notification type `kind` under the delivery ID `id`, without
+    /// flags or throttle. A replayed delivery ID returns the stored row unchanged.
     pub async fn record(
         &self,
         owner: &str,
@@ -421,6 +446,7 @@ impl InboxStore {
             .await
     }
 
+    /// Store a delivery like `record`, with the given quiet and throttled flags.
     pub async fn record_with_flags(
         &self,
         owner: &str,
@@ -469,6 +495,8 @@ impl InboxStore {
         .await
     }
 
+    /// Store a past notification as sent at `sent` and read at `read`, both Unix seconds. It counts
+    /// as seen at `sent`, never collapses, and returns an existing row with its ID or key unchanged.
     pub async fn import(
         &self,
         owner: &str,
@@ -713,6 +741,7 @@ impl InboxStore {
         }))
     }
 
+    /// Return the owner's personal notification by ID, untranslated, or `None`.
     pub async fn find_notification(
         &self,
         owner: &str,
@@ -720,6 +749,8 @@ impl InboxStore {
     ) -> Result<Option<Value>, sqlx::Error> {
         self.find_personal(&InboxScope::new(owner), id).await
     }
+    /// Return a personal notification by ID from any context, serialized for the scope, or
+    /// `None`. Announcements are not returned.
     pub async fn find_personal(
         &self,
         scope: &InboxScope,
@@ -736,6 +767,7 @@ impl InboxStore {
             .transpose()
     }
 
+    /// Return whether the owner muted the thread of this group key.
     pub async fn muted(&self, owner: &str, group: &str) -> Result<bool, sqlx::Error> {
         sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM iun_mutes WHERE owner=? AND group_key=?)")
             .bind(owner)
@@ -744,6 +776,7 @@ impl InboxStore {
             .await
     }
 
+    /// Mute or unmute the owner's thread of this group key.
     pub async fn set_muted(
         &self,
         owner: &str,
@@ -802,6 +835,9 @@ impl InboxStore {
         }))
     }
 
+    /// Apply a mutation to one visible item and return the change for the recipient's sessions.
+    /// Returns `None` when the item is not visible, or for mute, unmute or complete on an
+    /// announcement.
     pub async fn mutate(
         &self,
         scope: &InboxScope,
@@ -941,6 +977,8 @@ impl InboxStore {
         Ok(())
     }
 
+    /// Apply a mutation to the visible items with these IDs in the scope's context, and return
+    /// the change listing the IDs it ran on. Mute, unmute and complete fail.
     pub async fn batch(
         &self,
         scope: &InboxScope,
@@ -984,6 +1022,10 @@ impl InboxStore {
         Ok(change)
     }
 
+    /// Apply `Read`, `Seen` or `Archive` to the visible items created until `before`, in Unix
+    /// seconds, and return the change. With `ids`, items created at `before` itself are included
+    /// only when listed. `category` limits the items, and `only_read` archives only read ones.
+    /// `Read` skips archived and snoozed items. Other mutations fail.
     pub async fn bulk(
         &self,
         scope: &InboxScope,
@@ -1068,6 +1110,8 @@ impl InboxStore {
             .await
             .map(|count| count != 0)
     }
+    /// Edit the content of the personal notifications stored under this `key` or `once` key, for
+    /// one owner or every owner, like `update`. Return how many changed.
     pub async fn update_by_key(
         &self,
         owner: Option<&str>,
@@ -1174,6 +1218,7 @@ impl InboxStore {
         tx.commit().await?;
         Ok(changed)
     }
+    /// Delete the owner's personal notification with this ID and return whether it existed.
     pub async fn retract(&self, owner: &str, id: &str) -> Result<bool, sqlx::Error> {
         Ok(sqlx::query("DELETE FROM iun_items WHERE owner=? AND id=?")
             .bind(owner)
@@ -1183,6 +1228,8 @@ impl InboxStore {
             .rows_affected()
             > 0)
     }
+    /// Delete the personal notifications stored under this `key` or `once` key, for one owner or
+    /// every owner, and return how many were deleted.
     pub async fn retract_by_key(&self, owner: Option<&str>, key: &str) -> Result<u64, sqlx::Error> {
         Ok(sqlx::query(
             " DELETE FROM iun_items WHERE owner IS NOT NULL AND (? IS NULL OR owner = ?) AND
@@ -1283,6 +1330,8 @@ impl InboxStore {
         tx.commit().await?;
         Ok(changed)
     }
+    /// Delete the announcements that expired by `at` and every item created before `older_than`,
+    /// both Unix seconds, and return how many were deleted. `None` keeps old items.
     pub async fn prune(&self, at: i64, older_than: Option<i64>) -> Result<u64, sqlx::Error> {
         Ok(
             sqlx::query("DELETE FROM iun_items WHERE (owner IS NULL AND expires<=?) OR created<?")

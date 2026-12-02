@@ -16,36 +16,55 @@ pub use crypto::{MAX_PAYLOAD_BYTES, Vapid, encrypt};
 pub use payload::PushPayload;
 pub use sender::{DeliveryResult, PushFuture, PushRequest, PushResponse, PushTransport};
 
+/// The name of the cookie that holds the current browser's signed device hash.
 pub const DEVICE_COOKIE: &str = "inertiaui_push_device";
+/// The service worker script, served at `{prefix}/push/worker.js`.
 pub const WORKER_SCRIPT: &str = include_str!("../../../resources/push/worker.js");
 
+/// An error from Web Push setup, subscriptions or delivery.
 #[derive(Debug, Error)]
 pub enum PushError {
+    /// The input is invalid: the field, such as `keys.p256dh`, and the message.
     #[error("{0}: {1}")]
     Validation(&'static str, &'static str),
+    /// The VAPID keys or subject are invalid.
     #[error("{0}")]
     Configuration(&'static str),
+    /// The payload exceeds [`MAX_PAYLOAD_BYTES`], even after shortening its body and title.
     #[error("The push payload does not fit in one encrypted record")]
     PayloadTooLarge,
+    /// Generating a key, signing or encrypting failed.
     #[error("Web push cryptography failed")]
     Crypto,
+    /// A database query failed.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
+    /// The HTTPS client for push services could not be built.
     #[error("Could not construct the push HTTP client")]
     HttpClient,
+    /// A queued payload or a stored timestamp is invalid.
     #[error("The saved push payload is invalid")]
     Payload,
 }
 
-#[derive(Clone)]
+/// Web Push settings: the VAPID identity, allowed push services, time to live and fallback icon.
+#[derive(Clone, Debug)]
 pub struct PushConfig {
+    /// The VAPID key pair and subject that sign each push.
     pub vapid: Vapid,
+    /// The push service hosts that subscriptions may use. A `*.` prefix matches any subdomain.
+    /// Defaults to the services of Chrome, Firefox, Safari and Edge.
     pub hosts: Vec<String>,
+    /// How long a push service keeps an undelivered push, in seconds. Defaults to 86,400.
     pub ttl: u32,
+    /// The absolute URL of the icon of a push whose actor has no avatar URL.
     pub icon: Option<String>,
 }
 
 impl PushConfig {
+    /// Create a configuration from base64url VAPID keys and a `mailto:` or `https://` subject,
+    /// with the default hosts and time to live. Invalid or mismatched keys return
+    /// [`PushError::Configuration`].
     pub fn new(public_key: &str, private_key: &str, subject: &str) -> Result<Self, PushError> {
         Ok(Self {
             vapid: Vapid::new(public_key, private_key, subject)?,
@@ -103,20 +122,49 @@ impl PushConfig {
     }
 }
 
+/// The keys that encrypt pushes for one browser subscription.
 #[derive(Deserialize)]
 pub struct SubscriptionKeys {
+    /// The browser's P-256 public key, as a base64url uncompressed point.
     pub p256dh: String,
+    /// The browser's 16-byte authentication secret, base64url-encoded.
     pub auth: String,
 }
 
+impl std::fmt::Debug for SubscriptionKeys {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SubscriptionKeys")
+            .field("p256dh", &self.p256dh)
+            .field("auth", &crate::Redacted)
+            .finish()
+    }
+}
+
+/// A browser's push subscription, in the JSON format of `PushSubscription.toJSON()`.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SubscribeRequest {
+    /// The push service URL that receives this browser's pushes.
     pub endpoint: String,
+    /// When the subscription expires, in milliseconds since the Unix epoch, or `None` if it does not.
     pub expiration_time: Option<i64>,
+    /// The keys that encrypt pushes for this browser.
     pub keys: SubscriptionKeys,
+    /// Save the subscription only for a device the recipient still has, so a removed device
+    /// stays removed. Defaults to `false`.
     #[serde(default)]
     pub refresh: bool,
+}
+
+impl std::fmt::Debug for SubscribeRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SubscribeRequest")
+            .field("endpoint", &crate::Redacted)
+            .field("expiration_time", &self.expiration_time)
+            .field("keys", &self.keys)
+            .field("refresh", &self.refresh)
+            .finish()
+    }
 }
 
 impl SubscribeRequest {
@@ -146,21 +194,37 @@ impl SubscribeRequest {
     }
 }
 
+/// A recipient's subscribed browser, as listed in their notification preferences.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Device {
+    /// The device ID, which [`PushService::remove_device`] accepts.
     pub id: i64,
+    /// The browser name from the user agent, such as `Firefox`, or `None` when unknown.
     pub browser: Option<&'static str>,
+    /// The operating system from the user agent, such as `macOS`, or `None` when unknown.
     pub platform: Option<&'static str>,
+    /// When the browser last saved its subscription, as an RFC 3339 timestamp.
     pub active_at: String,
+    /// Whether this is the browser of the current request.
     pub current: bool,
 }
 
+/// Stores browser subscriptions and queues, encrypts and sends pushes to their push services.
 #[derive(Clone)]
 pub struct PushService {
     pool: SqlitePool,
     config: Arc<PushConfig>,
     transport: Arc<dyn PushTransport>,
+}
+
+impl std::fmt::Debug for PushService {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PushService")
+            .field("pool", &self.pool)
+            .field("config", &self.config)
+            .finish_non_exhaustive()
+    }
 }
 
 fn fingerprint(bytes: &[u8]) -> String {
@@ -173,6 +237,8 @@ fn fingerprint(bytes: &[u8]) -> String {
 }
 
 impl PushService {
+    /// Create a service that sends over HTTPS. Returns [`PushError::HttpClient`] when the
+    /// client cannot be built.
     pub fn new(pool: SqlitePool, config: PushConfig) -> Result<Self, PushError> {
         Ok(Self::with_transport(
             pool,
@@ -181,6 +247,7 @@ impl PushService {
         ))
     }
 
+    /// Create a service that sends through the given transport, such as a test double.
     pub fn with_transport(
         pool: SqlitePool,
         config: PushConfig,
@@ -193,6 +260,7 @@ impl PushService {
         }
     }
 
+    /// Return the push configuration.
     pub fn config(&self) -> &PushConfig {
         &self.config
     }
@@ -205,6 +273,8 @@ impl PushService {
         ).bind(self.config.vapid.public_key()).bind(Timestamp::now().as_millisecond()).fetch_one(&self.pool).await?)
     }
 
+    /// Create the device and job tables. When the inbox tables exist, also add a trigger that
+    /// removes a push job with its inbox delivery, even if the pool disables foreign keys.
     pub async fn migrate(&self) -> Result<(), PushError> {
         let mut tx = self.pool.begin().await?;
         sqlx::raw_sql(include_str!("schema.sql"))
@@ -268,6 +338,7 @@ impl PushService {
         Ok(Some(hash))
     }
 
+    /// Return whether `current_hash` names one of the owner's devices. `None` returns `false`.
     pub async fn subscribed(
         &self,
         owner: &str,
@@ -282,6 +353,8 @@ impl PushService {
         .await?)
     }
 
+    /// Remove the owner's device with this endpoint. An empty endpoint or one over 2048 bytes
+    /// returns [`PushError::Validation`].
     pub async fn unsubscribe(&self, owner: &str, endpoint: &str) -> Result<(), PushError> {
         if endpoint.is_empty() || endpoint.len() > 2048 {
             return Err(PushError::Validation(
@@ -297,6 +370,7 @@ impl PushService {
         Ok(())
     }
 
+    /// Remove the owner's device with this ID. An ID of another owner's device does nothing.
     pub async fn remove_device(&self, owner: &str, id: i64) -> Result<(), PushError> {
         sqlx::query("DELETE FROM inertiaui_push_devices WHERE owner=? AND id=?")
             .bind(owner)
@@ -330,6 +404,8 @@ impl PushService {
         Ok(forget)
     }
 
+    /// List the owner's devices, most recently active first. The device with `current_hash`
+    /// is marked as current.
     pub async fn devices(
         &self,
         owner: &str,
@@ -380,6 +456,8 @@ impl PushService {
         Ok(devices)
     }
 
+    /// Return the `push` key of the shared prop: the VAPID public key, the worker URL with its
+    /// version, and whether the current browser is subscribed.
     pub async fn shared_prop(
         &self,
         owner: &str,

@@ -2,6 +2,7 @@
 //!
 //! Registers the Laravel service provider, Inertia shared prop, and inbox notification channel.
 //! The companion Cargo manifest lives in `examples/laravel`.
+#![warn(missing_docs)]
 
 use std::marker::PhantomData;
 use std::pin::Pin;
@@ -39,7 +40,7 @@ pub use laravel_toast::Toast;
 
 /// An application's `Receives<Inbox>` implementation supplies the same recipient to its
 /// authenticated HTTP requests, Inertia pages, private channel grants and notification sends.
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct InboxRoute(#[serde(with = "StoredRecipient")] pub Recipient);
 
 impl InboxRoute {
@@ -53,12 +54,14 @@ impl InboxRoute {
     }
 
     /// Scope the inbox to a trusted team or tenant.
+    #[must_use]
     pub fn context(mut self, context: impl Into<String>) -> Self {
         self.0.context = Some(context.into());
         self
     }
 
     /// Include announcements for an audience this recipient belongs to.
+    #[must_use]
     pub fn audience(mut self, audience: impl Into<String>) -> Self {
         self.0.audiences.push(audience.into());
         self
@@ -86,10 +89,13 @@ fn default_translator() -> Arc<dyn Fn(&str) -> String + Send + Sync> {
 }
 
 /// `id` identifies this delivery across retries. Construct it when building the notification.
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct InboxDelivery {
+    /// The delivery UUID, which deduplicates retries.
     pub id: String,
+    /// The notification type, such as `InvoicePaid`.
     pub kind: String,
+    /// The message to store in the recipient's inbox.
     pub message: InboxMessage,
 }
 
@@ -109,7 +115,9 @@ impl InboxDelivery {
     }
 }
 
-#[derive(Clone, Copy)]
+/// The inbox notification channel, `inertia-notifications.inbox`. Users implement
+/// `Receives<Inbox>` to supply their [`InboxRoute`].
+#[derive(Clone, Copy, Debug)]
 pub struct Inbox;
 
 impl Inbox {
@@ -156,7 +164,7 @@ impl Inbox {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 enum CenterSource {
     RegisteredPool,
     #[cfg(feature = "database-sqlite")]
@@ -168,6 +176,14 @@ enum CenterSource {
 pub struct Notifications<U> {
     source: CenterSource,
     user: PhantomData<fn() -> U>,
+}
+
+impl<U> std::fmt::Debug for Notifications<U> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Notifications")
+            .field("source", &self.source)
+            .finish_non_exhaustive()
+    }
 }
 
 impl<U> Notifications<U> {

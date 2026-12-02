@@ -19,14 +19,24 @@ pub(crate) const DAYS: [&str; 7] = [
     "sunday",
 ];
 
+/// An error from validating, reading or saving preferences and held digest items.
 #[derive(Debug, thiserror::Error)]
 pub enum PreferenceError {
+    /// A setting or update failed validation.
     #[error("{field}: {message}")]
-    Invalid { field: String, message: String },
+    Invalid {
+        /// The path of the invalid input, such as `notificationHours.days.monday.0`.
+        field: String,
+        /// What is wrong with the input, such as `Unknown timezone`.
+        message: String,
+    },
+    /// A database query failed.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
+    /// Saved settings or message data could not be converted to or from JSON.
     #[error(transparent)]
     StoredData(#[from] serde_json::Error),
+    /// A date, time or timezone calculation failed.
     #[error(transparent)]
     Calendar(#[from] jiff::Error),
 }
@@ -40,24 +50,34 @@ impl PreferenceError {
     }
 }
 
+/// How often a recipient receives a category on the channels that digests hold.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Frequency {
+    /// Send each notification right away. Always offered, and the default.
     #[default]
     Instant,
+    /// Send a digest at the start of each hour in the recipient's timezone.
     Hourly,
+    /// Send a digest each day at `digest_time` in the recipient's timezone.
     Daily,
+    /// Send a digest each week on `digest_weekday` at `digest_time`.
     Weekly,
 }
 
+/// A preference channel, shown as a column of switches on the settings page.
 #[derive(Clone, Debug)]
 pub struct Channel {
+    /// The name shown above the column, translated for the recipient.
     pub label: String,
+    /// The delivery channel names that the switch controls, such as `inbox` and `broadcast`.
     pub via: Vec<String>,
+    /// Whether users may turn the channel off for every category at once. Defaults to `true`.
     pub global_switch: bool,
 }
 
 impl Channel {
+    /// Create a channel that controls the given delivery channel names, with its global switch on.
     pub fn new(label: impl Into<String>, via: &[&str]) -> Self {
         Self {
             label: label.into(),
@@ -67,42 +87,94 @@ impl Channel {
     }
 }
 
+/// A notification category, shown as a row of switches on the settings page.
 #[derive(Clone, Default, Debug)]
 pub struct Category {
+    /// The name of the category, translated for the recipient. `None` shows the key.
     pub label: Option<String>,
+    /// Text shown below the label, translated for the recipient.
     pub description: Option<String>,
+    /// The key of the group that the category shows in.
     pub group: Option<String>,
+    /// Whether the category always sends, such as security alerts. Its switches show as on and disabled.
     pub locked: bool,
+    /// Whether the category stays off until the user turns it on.
     pub opt_in: bool,
+    /// Whether users may receive the category in an hourly, daily or weekly digest.
     pub digest: bool,
     /// None offers all configured channels. An empty list offers none.
     pub channels: Option<Vec<String>>,
 }
 
+/// A heading that collects related categories on the settings page.
 #[derive(Clone, Default, Debug)]
 pub struct Group {
+    /// The heading, translated for the recipient. `None` shows the group key.
     pub label: Option<String>,
+    /// Text shown below the heading, translated for the recipient.
     pub description: Option<String>,
 }
 
+/// Look up a recipient's timezone by owner key. `None` falls back to the saved browser timezone.
 pub type TimezoneResolver = Arc<dyn Fn(&str) -> Option<TimeZone> + Send + Sync>;
 
+/// The preference, digest, notification hours and pause settings of a notification center.
 #[derive(Clone)]
 pub struct PreferenceConfig {
+    /// The preference channels by key, in display order. Defaults to `inbox` and `mail`.
     pub channels: IndexMap<String, Channel>,
+    /// The categories by key, in display order. The key `*` is reserved.
     pub categories: IndexMap<String, Category>,
+    /// The category groups by key, in display order.
     pub groups: IndexMap<String, Group>,
+    /// The preference channel keys that digests, notification hours and pauses hold. Defaults to `mail`.
     pub digest_channels: Vec<String>,
+    /// The digest frequencies users may choose besides instant. Defaults to hourly, daily and weekly.
     pub frequencies: Vec<Frequency>,
+    /// The local time at which daily and weekly digests go out. Defaults to 08:00.
     pub digest_time: Time,
+    /// The day on which weekly digests go out. Defaults to Monday.
     pub digest_weekday: jiff::civil::Weekday,
+    /// The timezone of recipients without a resolved or saved timezone. Defaults to UTC.
     pub timezone: TimeZone,
+    /// Look up a recipient's timezone, taking precedence over the saved browser timezone.
     pub resolve_timezone: Option<TimezoneResolver>,
+    /// Whether users may choose notification hours. Defaults to `false`.
     pub notification_hours_enabled: bool,
+    /// The initial notification hours by lowercase weekday, as ranges such as `09:00-17:00`.
+    /// A day that is not listed defaults to `07:00-22:00`.
     pub days: BTreeMap<String, Vec<String>>,
+    /// Whether users may pause their notifications. Defaults to `false`.
     pub pause_enabled: bool,
+    /// The pause menu entries, as minutes or `"tomorrow"`. Defaults to 30, 60, 120 and `"tomorrow"`.
     pub pause_presets: Vec<Value>,
+    /// Whether web push is enabled, which adds a `push` channel unless a configured channel covers it.
+    /// `NotificationCenter::with_push` sets it.
     pub push_enabled: bool,
+}
+
+impl std::fmt::Debug for PreferenceConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PreferenceConfig")
+            .field("channels", &self.channels)
+            .field("categories", &self.categories)
+            .field("groups", &self.groups)
+            .field("digest_channels", &self.digest_channels)
+            .field("frequencies", &self.frequencies)
+            .field("digest_time", &self.digest_time)
+            .field("digest_weekday", &self.digest_weekday)
+            .field("timezone", &self.timezone)
+            .field("resolve_timezone", &self.resolve_timezone.is_some())
+            .field(
+                "notification_hours_enabled",
+                &self.notification_hours_enabled,
+            )
+            .field("days", &self.days)
+            .field("pause_enabled", &self.pause_enabled)
+            .field("pause_presets", &self.pause_presets)
+            .field("push_enabled", &self.push_enabled)
+            .finish()
+    }
 }
 
 impl Default for PreferenceConfig {
@@ -133,6 +205,8 @@ impl Default for PreferenceConfig {
 }
 
 impl PreferenceConfig {
+    /// Check the initial notification hours. Return [`PreferenceError::Invalid`] for a key that is
+    /// not a lowercase weekday or a range that is not `HH:MM-HH:MM`.
     pub fn validate(&self) -> Result<(), PreferenceError> {
         for (day, ranges) in &self.days {
             if !DAYS.contains(&day.as_str()) || ranges.iter().any(|r| time_range(r).is_none()) {
@@ -145,6 +219,8 @@ impl PreferenceConfig {
         Ok(())
     }
 
+    /// Return the pause menu entries as positive minute counts and `"tomorrow"`, dropping invalid
+    /// entries and duplicates. Numeric strings such as `"90"` become numbers.
     pub fn pause_presets(&self) -> Vec<Value> {
         let mut presets = Vec::new();
         for entry in &self.pause_presets {
@@ -196,6 +272,7 @@ impl PreferenceConfig {
             .or_else(|| (via == "push" && self.needs_push()).then_some("push"))
     }
 
+    /// Return the configured category for a key, or `None` for no key, `*` or an unlisted key.
     pub fn category(&self, key: Option<&str>) -> Option<&Category> {
         key.filter(|k| *k != "*")
             .and_then(|k| self.categories.get(k))
@@ -240,9 +317,13 @@ impl PreferenceConfig {
     }
 }
 
+/// A recipient's notification hours: the times of each weekday when held channels may reach them.
 #[derive(Default, Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct NotificationHours {
+    /// Whether the recipient turned notification hours on.
     pub enabled: bool,
+    /// Ranges such as `09:00-17:00` by lowercase weekday. A range that ends at or before its
+    /// start runs past midnight.
     pub days: BTreeMap<String, Vec<String>>,
 }
 
@@ -308,25 +389,36 @@ impl NotificationHours {
     }
 }
 
+/// A change to a recipient's notification hours.
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct HoursUpdate {
+    /// Turn notification hours on or off. `None` keeps the current setting.
     pub enabled: Option<bool>,
+    /// New ranges such as `09:00-17:00` by lowercase weekday. Days not listed keep their ranges.
     pub days: BTreeMap<String, Vec<String>>,
 }
 
+/// A change to a recipient's preferences, in the camel case shape that the settings component sends.
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct PreferenceUpdate {
+    /// Switches by category key, then preference channel key. Locked and unlisted categories,
+    /// and channels that a category does not offer, are ignored.
     pub preferences: BTreeMap<String, BTreeMap<String, bool>>,
+    /// Global switches by preference channel key. Channels without a global switch are ignored.
     pub channels: BTreeMap<String, bool>,
+    /// Digest frequencies by category key. A frequency that is not offered is an error.
     pub frequencies: BTreeMap<String, Frequency>,
+    /// The recipient's IANA timezone name, such as `Europe/Amsterdam`.
     pub timezone: Option<String>,
+    /// Changes to the recipient's notification hours.
     pub notification_hours: Option<HoursUpdate>,
 }
 
 impl PreferenceUpdate {
     /// Set a channel switch for one category using its configured preference channel key.
+    #[must_use]
     pub fn category_channel(
         mut self,
         category: impl Into<String>,
@@ -341,11 +433,14 @@ impl PreferenceUpdate {
     }
 
     /// Set a channel switch across all categories.
+    #[must_use]
     pub fn global_channel(mut self, channel: impl Into<String>, enabled: bool) -> Self {
         self.channels.insert(channel.into(), enabled);
         self
     }
 
+    /// Return whether the update holds a switch, a frequency or a notification hours change.
+    /// A timezone alone does not count.
     pub fn has_choices(&self) -> bool {
         !self.preferences.is_empty()
             || !self.channels.is_empty()
@@ -357,6 +452,8 @@ impl PreferenceUpdate {
     }
 }
 
+/// A recipient's saved switches, frequencies, timezone, notification hours and pause.
+/// Each method reads them against a [`PreferenceConfig`].
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct StoredPreferences {
@@ -371,6 +468,8 @@ pub struct StoredPreferences {
 }
 
 impl StoredPreferences {
+    /// Return the recipient's timezone: the resolver's result, then the saved browser timezone,
+    /// then the configured default.
     pub fn timezone(&self, cfg: &PreferenceConfig) -> TimeZone {
         cfg.resolve_timezone
             .as_ref()
@@ -401,6 +500,9 @@ impl StoredPreferences {
                 .unwrap_or(!cat.opt_in)
     }
 
+    /// Return whether a notification of `category` may go out on the delivery channel `via`, such
+    /// as `mail`. Missing, unlisted and locked categories, and channels that no preference channel
+    /// covers, are always allowed.
     pub fn allows(&self, cfg: &PreferenceConfig, category: Option<&str>, via: &str) -> bool {
         let Some((key, cat)) =
             category.and_then(|key| cfg.category(Some(key)).map(|cat| (key, cat)))
@@ -415,6 +517,8 @@ impl StoredPreferences {
             || self.channel_enabled(cfg, channel) && self.choice(cfg, key, channel)
     }
 
+    /// Return the recipient's digest frequency for a category. A category without a digest, or a
+    /// saved frequency that is no longer offered, returns [`Frequency::Instant`].
     pub fn frequency(&self, cfg: &PreferenceConfig, category: &str) -> Frequency {
         if !cfg
             .category(Some(category))
@@ -429,6 +533,8 @@ impl StoredPreferences {
             .unwrap_or_default()
     }
 
+    /// Return the recipient's notification hours. Days they never changed use the configured
+    /// `days`, or `07:00-22:00`.
     pub fn notification_hours(&self, cfg: &PreferenceConfig) -> NotificationHours {
         let saved = self.hours.as_ref();
         NotificationHours {
@@ -449,11 +555,15 @@ impl StoredPreferences {
         }
     }
 
+    /// Return the end of the pause that is active at `at`. `None` when there is none or pausing
+    /// is disabled.
     pub fn paused_until(&self, cfg: &PreferenceConfig, at: Timestamp) -> Option<Timestamp> {
         self.paused_until
             .filter(|until| cfg.pause_enabled && *until > at)
     }
 
+    /// Return whether `at` falls within the recipient's notification hours. Always `true` when
+    /// the configuration or the recipient has notification hours off.
     pub fn within_notification_hours(&self, cfg: &PreferenceConfig, at: Timestamp) -> bool {
         if !cfg.notification_hours_enabled {
             return true;
@@ -462,11 +572,15 @@ impl StoredPreferences {
         !hours.enabled || !hours.has_ranges() || hours.includes(at, &self.timezone(cfg))
     }
 
+    /// Return whether a notification of `category` arrives quietly at `at`, during a pause or
+    /// outside notification hours. Missing, unlisted and locked categories are never silenced.
     pub fn silences(&self, cfg: &PreferenceConfig, category: Option<&str>, at: Timestamp) -> bool {
         cfg.category(category).is_some_and(|c| !c.locked)
             && (self.paused_until(cfg, at).is_some() || !self.within_notification_hours(cfg, at))
     }
 
+    /// Return the earliest time from `at` when held channels may reach the recipient: after an
+    /// active pause and within notification hours.
     pub fn delivery_time(
         &self,
         cfg: &PreferenceConfig,
@@ -480,10 +594,12 @@ impl StoredPreferences {
             .next_start(after_pause, &self.timezone(cfg))
     }
 
+    /// Return the settings component's response, with labels and descriptions untranslated.
     pub fn listing(&self, cfg: &PreferenceConfig) -> Value {
         self.listing_with(cfg, str::to_owned)
     }
 
+    /// Return the settings component's response, passing labels and descriptions through `translate`.
     pub fn listing_with(
         &self,
         cfg: &PreferenceConfig,
@@ -601,18 +717,30 @@ impl StoredPreferences {
 /// Effective changes are reported after the storage transaction commits.
 #[derive(Clone, Debug)]
 pub enum PreferenceEvent {
+    /// The recipient changed switches, frequencies or notification hours. Each map holds only the
+    /// changed values.
     Changed {
+        /// The recipient's owner key, as returned by `Recipient::owner()`.
         owner: String,
+        /// The new switches by category key, then preference channel key.
         categories: BTreeMap<String, BTreeMap<String, bool>>,
+        /// The new global switches by preference channel key.
         channels: BTreeMap<String, bool>,
+        /// The new digest frequencies by category key.
         frequencies: BTreeMap<String, Frequency>,
+        /// The new notification hours, or `None` when they did not change.
         hours: Option<NotificationHours>,
     },
+    /// The recipient paused their notifications or changed the end of the pause.
     Paused {
+        /// The recipient's owner key, as returned by `Recipient::owner()`.
         owner: String,
+        /// The end of the pause.
         until: Timestamp,
     },
+    /// The recipient ended an active pause early.
     Resumed {
+        /// The recipient's owner key, as returned by `Recipient::owner()`.
         owner: String,
     },
 }
@@ -676,17 +804,30 @@ fn change_event(
     })
 }
 
+/// The SQLite store of each recipient's saved preferences.
 #[derive(Clone)]
 pub struct PreferenceStore {
     pub(crate) pool: SqlitePool,
     events: Option<Arc<dyn Fn(PreferenceEvent) + Send + Sync>>,
 }
 
+impl std::fmt::Debug for PreferenceStore {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PreferenceStore")
+            .field("pool", &self.pool)
+            .field("events", &self.events.is_some())
+            .finish()
+    }
+}
+
 impl PreferenceStore {
+    /// Create a store that saves preferences in the pool's database.
     pub fn new(pool: SqlitePool) -> Self {
         Self { pool, events: None }
     }
 
+    /// Call `callback` with each effective change after its transaction commits.
+    #[must_use]
     pub fn with_events(
         mut self,
         callback: impl Fn(PreferenceEvent) + Send + Sync + 'static,
@@ -695,6 +836,7 @@ impl PreferenceStore {
         self
     }
 
+    /// Create the preference and digest tables if they do not exist.
     pub async fn migrate(&self) -> Result<(), PreferenceError> {
         sqlx::query("CREATE TABLE IF NOT EXISTS inertia_notification_preferences (owner TEXT PRIMARY KEY NOT NULL, settings TEXT NOT NULL)")
             .execute(&self.pool).await?;
@@ -721,6 +863,7 @@ impl PreferenceStore {
         Ok(stored)
     }
 
+    /// Load the saved preferences of an owner key. An owner who saved nothing gets the defaults.
     pub async fn get(&self, owner: &str) -> Result<StoredPreferences, PreferenceError> {
         Self::load(&mut *self.pool.acquire().await?, owner).await
     }
@@ -751,6 +894,8 @@ impl PreferenceStore {
         Ok(after)
     }
 
+    /// Apply an update to an owner's preferences, reschedule their held digest items and return the
+    /// saved preferences. Invalid input returns [`PreferenceError::Invalid`] and saves nothing.
     pub async fn update(
         &self,
         owner: &str,
@@ -762,6 +907,8 @@ impl PreferenceStore {
             .await
     }
 
+    /// Pause an owner's notifications until `until` and return the saved preferences. Return
+    /// [`PreferenceError::Invalid`] when `until` is not after `now`.
     pub async fn pause(
         &self,
         owner: &str,
@@ -782,6 +929,8 @@ impl PreferenceStore {
         .await
     }
 
+    /// End an owner's pause and return the saved preferences. Held items that are already due
+    /// become eligible for the next digest run within notification hours.
     pub async fn resume(
         &self,
         owner: &str,
@@ -797,7 +946,7 @@ impl PreferenceStore {
 }
 
 /// Preference operations scoped to one recipient of a configured notification center.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct RecipientPreferences<'a> {
     store: &'a PreferenceStore,
     config: &'a PreferenceConfig,
@@ -806,6 +955,7 @@ pub struct RecipientPreferences<'a> {
 }
 
 impl crate::NotificationCenter {
+    /// Return the preference operations for a recipient, evaluated at the current time.
     pub fn preferences_for<'a>(
         &'a self,
         recipient: &'a crate::Recipient,
@@ -821,6 +971,7 @@ impl crate::NotificationCenter {
 
 impl<'a> RecipientPreferences<'a> {
     /// Evaluate pauses and schedules at the supplied instant. Reads still load the recipient's current settings.
+    #[must_use]
     pub fn at(mut self, instant: Timestamp) -> Self {
         self.at = Some(instant);
         self
@@ -837,11 +988,14 @@ impl<'a> RecipientPreferences<'a> {
         }
     }
 
+    /// Load the recipient's current settings.
     pub async fn get(self) -> Result<PreferenceSnapshot<'a>, PreferenceError> {
         let stored = self.store.get(&self.recipient.owner()).await?;
         Ok(self.snapshot(stored))
     }
 
+    /// Apply an update and return the committed settings. Invalid input returns
+    /// [`PreferenceError::Invalid`] and saves nothing.
     pub async fn update(
         self,
         changes: PreferenceUpdate,
@@ -853,6 +1007,8 @@ impl<'a> RecipientPreferences<'a> {
         Ok(self.snapshot(stored))
     }
 
+    /// Pause the recipient's notifications until `until`. Return [`PreferenceError::Invalid`]
+    /// when `until` is not in the future.
     pub async fn pause_until(
         self,
         until: Timestamp,
@@ -860,6 +1016,8 @@ impl<'a> RecipientPreferences<'a> {
         self.pause(until, self.now()).await
     }
 
+    /// Pause the recipient's notifications for `duration` from now. Return
+    /// [`PreferenceError::Invalid`] when `duration` is not positive.
     pub async fn pause_for(
         self,
         duration: jiff::SignedDuration,
@@ -880,6 +1038,7 @@ impl<'a> RecipientPreferences<'a> {
         Ok(self.snapshot(stored))
     }
 
+    /// End the recipient's pause and return the committed settings.
     pub async fn resume(self) -> Result<PreferenceSnapshot<'a>, PreferenceError> {
         let stored = self
             .store
@@ -890,6 +1049,7 @@ impl<'a> RecipientPreferences<'a> {
 }
 
 /// A single read or committed update. Checking more than one choice uses the same settings.
+#[derive(Debug)]
 pub struct PreferenceSnapshot<'a> {
     scope: RecipientPreferences<'a>,
     stored: StoredPreferences,
@@ -908,28 +1068,38 @@ impl PreferenceSnapshot<'_> {
         self.stored.channel_enabled(self.scope.config, channel)
     }
 
+    /// Return whether a notification of `category` may go out on a delivery channel such as `mail`.
+    /// Unlisted and locked categories are always allowed.
     pub fn allows(&self, category: &str, delivery_channel: &str) -> bool {
         self.stored
             .allows(self.scope.config, Some(category), delivery_channel)
     }
 
+    /// Return the digest frequency of a category, or [`Frequency::Instant`] when it offers no digest.
     pub fn frequency(&self, category: &str) -> Frequency {
         self.stored.frequency(self.scope.config, category)
     }
 
+    /// Return the recipient's timezone: the resolver's result, then the saved browser timezone,
+    /// then the configured default.
     pub fn timezone(&self) -> TimeZone {
         self.stored.timezone(self.scope.config)
     }
 
+    /// Return the recipient's notification hours, with the configured or default ranges for days
+    /// they never changed.
     pub fn notification_hours(&self) -> NotificationHours {
         self.stored.notification_hours(self.scope.config)
     }
 
+    /// Return whether the current instant falls within the recipient's notification hours.
+    /// Always `true` when the configuration or the recipient has notification hours off.
     pub fn within_notification_hours(&self) -> bool {
         self.stored
             .within_notification_hours(self.scope.config, self.scope.now())
     }
 
+    /// Return the end of the recipient's active pause, or `None` when they are not paused.
     pub fn paused_until(&self) -> Option<Timestamp> {
         self.stored
             .paused_until(self.scope.config, self.scope.now())

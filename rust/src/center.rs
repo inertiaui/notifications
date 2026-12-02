@@ -17,24 +17,50 @@ use crate::{
     store::InboxStore,
 };
 
+/// The default URL path prefix of the inbox routes.
 pub const DEFAULT_PREFIX: &str = "/_inertia-notifications";
+/// The key of the Inertia shared prop that holds the inbox summary.
 pub const SHARED_PROP: &str = "inertiauiInbox";
+/// The private broadcast channel of published announcements, used while
+/// `broadcast_announcements` is enabled.
 pub const ANNOUNCEMENTS_CHANNEL: &str = "inertiaui.announcements";
 
 /// The application supplies this extension from its authenticated session.
 /// Context and audience membership must be resolved on the server.
 #[derive(Clone)]
 pub struct Recipient {
+    /// The recipient's morph type, such as `user` or `App\Models\User`.
     pub kind: String,
+    /// The recipient's key, as a string.
     pub id: String,
+    /// The key of the current team or tenant, or `None` outside a team context.
     pub context: Option<String>,
+    /// The announcement audiences the recipient belongs to.
     pub audiences: Vec<String>,
+    /// The private broadcast channel. `None` uses the kind, with dots for backslashes,
+    /// and the ID, such as `App.Models.User.1`.
     pub broadcast_channel: Option<String>,
+    /// The recipient's locale, such as `en` or `pt_BR`, which sets the language of their pushes.
     pub locale: Option<String>,
+    /// Translates a key or text into the recipient's language. The default returns it unchanged.
     pub translate: Arc<dyn Fn(&str) -> String + Send + Sync>,
 }
 
+impl std::fmt::Debug for Recipient {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Recipient")
+            .field("kind", &self.kind)
+            .field("id", &self.id)
+            .field("context", &self.context)
+            .field("audiences", &self.audiences)
+            .field("broadcast_channel", &self.broadcast_channel)
+            .field("locale", &self.locale)
+            .finish_non_exhaustive()
+    }
+}
+
 impl Recipient {
+    /// Create a recipient without a context, audiences or locale, whose translator returns text unchanged.
     pub fn new(kind: impl Into<String>, id: impl ToString) -> Self {
         Self {
             kind: kind.into(),
@@ -47,10 +73,12 @@ impl Recipient {
         }
     }
 
+    /// Return the owner key of the recipient's notifications, the JSON array `[kind, id]`.
     pub fn owner(&self) -> String {
         json!([self.kind, self.id]).to_string()
     }
 
+    /// Return the name of the recipient's private broadcast channel, such as `App.Models.User.1`.
     pub fn channel(&self) -> String {
         self.broadcast_channel
             .clone()
@@ -64,34 +92,55 @@ impl Recipient {
     }
 }
 
+/// A custom inbox tab that lists the notifications of a category or with given data.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct InboxTab {
+    /// The tab's label, translated for the recipient.
     pub label: String,
+    /// The category the tab lists, or `None` for every category.
     pub category: Option<String>,
+    /// The extra data values a notification must match to show in the tab. Values must be
+    /// strings, numbers or booleans.
     #[serde(default)]
     pub data: Map<String, Value>,
 }
 
-#[derive(Clone)]
+/// The most toasts, real-time arrivals and pushes a recipient receives for a category.
+#[derive(Clone, Debug)]
 pub struct Throttle {
+    /// The most notifications that alert the recipient within the window.
     pub limit: u32,
+    /// The length of the window, in seconds.
     pub seconds: u32,
 }
 
-#[derive(Clone)]
+/// The notification center's settings: routes, inbox actions, tabs, preferences, throttling and broadcasts.
+#[derive(Clone, Debug)]
 pub struct CenterConfig {
+    /// The URL path of the inbox routes. Defaults to [`DEFAULT_PREFIX`].
     pub prefix: String,
     /// Canonical public application URL for push links and cross-origin Inertia redirects.
     pub origin: Url,
+    /// Notifications per page in the panel and on the inbox page, from 1 to 100. Defaults to 20.
     pub per_page: u32,
+    /// Whether users may select notifications to change them together. Defaults to `true`.
     pub selectable: bool,
+    /// What users may do besides reading: `snooze`, `archive`, `mute` and `delete`.
+    /// Defaults to all but `delete`.
     pub actions: Vec<String>,
+    /// Custom tabs by key, shown after the built-in tabs.
     pub tabs: IndexMap<String, InboxTab>,
+    /// The category keys and labels of the filter buttons below the tabs, in display order.
     pub category_filter: IndexMap<String, String>,
+    /// The preference categories, channels and options.
     pub preferences: PreferenceConfig,
+    /// Throttles by category key.
     pub throttle: IndexMap<String, Throttle>,
+    /// Broadcast new notifications to the recipient's open pages. Defaults to `false`.
     pub broadcast_notifications: bool,
+    /// Broadcast inbox changes to the recipient's other sessions. Defaults to `false`.
     pub broadcast_changes: bool,
+    /// Broadcast published announcements on [`ANNOUNCEMENTS_CHANNEL`]. Defaults to `false`.
     pub broadcast_announcements: bool,
 }
 
@@ -115,10 +164,12 @@ impl Default for CenterConfig {
 }
 
 impl CenterConfig {
+    /// Return the prefix without a trailing slash.
     pub fn route_prefix(&self) -> &str {
         self.prefix.trim_end_matches('/')
     }
 
+    /// Return whether `actions` lists the given action, such as `archive`.
     pub fn offers(&self, action: &str) -> bool {
         self.actions.iter().any(|allowed| allowed == action)
     }
@@ -172,38 +223,72 @@ impl CenterConfig {
 /// A committed change ready for the application's private broadcast transport.
 #[derive(Debug, Clone)]
 pub struct Broadcast {
+    /// The private channel to broadcast on, such as `App.Models.User.1`.
     pub channel: String,
+    /// The event name, such as `inertiaui.inbox.changed`.
     pub event: &'static str,
+    /// The event's JSON data.
     pub payload: Value,
+    /// The socket ID of the session that made the change, which does not receive the event.
     pub except_socket: Option<String>,
 }
 
+/// An error from the notification center.
 #[derive(Debug, thiserror::Error)]
 pub enum CenterError {
+    /// A database query failed.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
+    /// A preference update failed validation, or preferences could not be stored or applied.
     #[error(transparent)]
     Preferences(#[from] PreferenceError),
+    /// A Web Push operation failed.
     #[error(transparent)]
     Push(#[from] PushError),
+    /// The configuration or input is invalid, with a message that says why.
     #[error("{0}")]
     Invalid(String),
+    /// The requested record does not exist. The JSON endpoints answer with a 404.
     #[error("not found")]
     NotFound,
 }
 
+/// The inbox, preferences, digests and optional Web Push of an application, on one SQLite pool.
 #[derive(Clone)]
 pub struct NotificationCenter {
+    /// The store of notifications, announcements and their read state.
     pub inbox: InboxStore,
+    /// The recipients' notification preferences.
     pub preferences: PreferenceStore,
+    /// The queue of notifications held for digests.
     pub digests: DigestQueue,
+    /// The Web Push service, or `None` until [`with_push`](Self::with_push) enables push.
     pub push: Option<PushService>,
+    /// The center's settings.
     pub config: CenterConfig,
     device_key: Option<hmac::Key>,
     broadcaster: Option<Arc<dyn Fn(Broadcast) + Send + Sync>>,
 }
 
+impl std::fmt::Debug for NotificationCenter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NotificationCenter")
+            .field("inbox", &self.inbox)
+            .field("preferences", &self.preferences)
+            .field("digests", &self.digests)
+            .field("push", &self.push)
+            .field("config", &self.config)
+            .field(
+                "device_key",
+                &self.device_key.as_ref().map(|_| crate::Redacted),
+            )
+            .field("broadcaster", &self.broadcaster.is_some())
+            .finish()
+    }
+}
+
 impl NotificationCenter {
+    /// Create a center on the given SQLite pool, with the default configuration and without push.
     pub fn new(pool: SqlitePool) -> Self {
         Self {
             inbox: InboxStore::new(pool.clone()),
@@ -216,6 +301,8 @@ impl NotificationCenter {
         }
     }
 
+    /// Pass each committed change to this callback, such as the application's broadcast connection.
+    #[must_use]
     pub fn with_broadcaster(
         mut self,
         callback: impl Fn(Broadcast) + Send + Sync + 'static,
@@ -236,6 +323,7 @@ impl NotificationCenter {
         Ok(self)
     }
 
+    /// Validate the configuration, then create the inbox, preference and push tables.
     pub async fn migrate(&self) -> Result<(), CenterError> {
         self.config.validate()?;
         self.inbox.migrate().await?;
@@ -258,6 +346,7 @@ impl NotificationCenter {
             .await
     }
 
+    /// Pass a broadcast to the broadcaster. Without a broadcaster, do nothing.
     pub fn emit(
         &self,
         channel: String,
@@ -298,6 +387,7 @@ impl NotificationCenter {
         scope
     }
 
+    /// Return the inbox scope of the recipient's context, audiences and category preferences.
     pub async fn scope(&self, recipient: &Recipient) -> Result<InboxScope, CenterError> {
         let prefs = self.preferences.get(&recipient.owner()).await?;
         Ok(self.scope_with(recipient, &prefs))
@@ -403,6 +493,8 @@ impl NotificationCenter {
         ))
     }
 
+    /// Return the device hash of a signed device cookie value, or `None` when the signature
+    /// does not verify or push is not enabled.
     pub fn device_hash<'a>(&self, cookie: Option<&'a str>) -> Option<&'a str> {
         let (hash, signature) = cookie?.split_once('.')?;
         let bytes = URL_SAFE_NO_PAD.decode(signature).ok()?;

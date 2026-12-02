@@ -13,22 +13,46 @@ use crate::store::InboxStore;
 
 /// One encrypted message ready for a push service.
 pub struct PushRequest {
+    /// The subscription's push service URL.
     pub endpoint: Url,
+    /// The payload, encrypted for the browser with the `aes128gcm` content coding (RFC 8291).
     pub body: Vec<u8>,
+    /// The VAPID `Authorization` header.
     pub authorization: String,
+    /// How long the push service keeps an undelivered push, in seconds, sent as the `TTL` header.
     pub ttl: u32,
+    /// The `Topic` header, which replaces an undelivered push of the same notification.
     pub topic: String,
 }
 
+impl std::fmt::Debug for PushRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PushRequest")
+            .field("endpoint", &crate::Redacted)
+            .field("body", &format_args!("{} bytes", self.body.len()))
+            .field("authorization", &crate::Redacted)
+            .field("ttl", &self.ttl)
+            .field("topic", &self.topic)
+            .finish()
+    }
+}
+
+/// A push service's answer to a [`PushRequest`].
+#[derive(Debug)]
 pub struct PushResponse {
+    /// The HTTP status code.
     pub status: u16,
+    /// The reason the push service gave for refusing the push, or `None` when it accepted it.
     pub reason: Option<String>,
 }
 
+/// The future of [`PushTransport::post`]: the push service's answer, or an error message
+/// when it could not be reached.
 pub type PushFuture<'a> = Pin<Box<dyn Future<Output = Result<PushResponse, String>> + Send + 'a>>;
 
 /// Applications and tests can supply a transport without giving it browser secrets or plaintext.
 pub trait PushTransport: Send + Sync {
+    /// Send the request to its push service and return the answer.
     fn post(&self, request: PushRequest) -> PushFuture<'_>;
 }
 
@@ -107,14 +131,21 @@ impl PushTransport for HttpTransport {
     }
 }
 
+/// The outcome of a push to one device.
 #[derive(Debug, Serialize)]
 pub struct DeliveryResult {
+    /// The ID of the device, as listed by [`PushService::devices`].
     pub device_id: i64,
+    /// The HTTP status the push service answered with, or `None` when nothing was sent.
     pub status: Option<u16>,
+    /// The reason the push service gave, or the reason nothing was sent.
     pub reason: Option<String>,
+    /// Whether the device was removed because its subscription expired or the push service
+    /// answered 404 or 410.
     pub removed: bool,
 }
 impl DeliveryResult {
+    /// Return whether the push service accepted the push with a 2xx status.
     pub fn delivered(&self) -> bool {
         self.status.is_some_and(|s| (200..300).contains(&s))
     }

@@ -16,6 +16,14 @@ pub struct PushDevice {
     cookies: HeaderMap,
 }
 
+impl std::fmt::Debug for PushDevice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PushDevice")
+            .field("cookies", &format_args!("[redacted]"))
+            .finish()
+    }
+}
+
 impl<S: Send + Sync> FromRequestParts<S> for PushDevice {
     type Rejection = Infallible;
 

@@ -36,6 +36,7 @@ pub(super) fn decode(value: &str) -> Option<Vec<u8>> {
         .ok()
 }
 
+/// The application's VAPID key pair and contact subject, which sign each push (RFC 8292).
 #[derive(Clone)]
 pub struct Vapid {
     key: Arc<EcdsaKeyPair>,
@@ -43,7 +44,19 @@ pub struct Vapid {
     subject: String,
 }
 
+impl std::fmt::Debug for Vapid {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Vapid")
+            .field("key", &crate::Redacted)
+            .field("public_key", &self.public_key)
+            .field("subject", &self.subject)
+            .finish()
+    }
+}
+
 impl Vapid {
+    /// Load a base64url public key and private scalar with a `mailto:` or `https://` subject.
+    /// Invalid or mismatched keys and other subjects return [`PushError::Configuration`].
     pub fn new(public_key: &str, private_key: &str, subject: &str) -> Result<Self, PushError> {
         if !(subject.starts_with("mailto:") || subject.starts_with("https://")) {
             return Err(PushError::Configuration(
@@ -91,10 +104,14 @@ impl Vapid {
         Ok((encode(key.public_key().as_ref()), encode(private)))
     }
 
+    /// Return the public key as unpadded base64url.
     pub fn public_key(&self) -> &str {
         &self.public_key
     }
 
+    /// Return the `Authorization` header of a push to this endpoint, with a token that expires
+    /// at `expires_at`, in seconds since the Unix epoch. An endpoint without HTTPS or a host
+    /// returns [`PushError::Validation`].
     pub fn authorization(&self, endpoint: &Url, expires_at: i64) -> Result<String, PushError> {
         if endpoint.scheme() != "https" || endpoint.host_str().is_none() {
             return Err(PushError::Validation(
@@ -190,6 +207,7 @@ fn record_keys(
     ))
 }
 
+/// The longest payload, in bytes, that fits in the single 4096-byte record every push service accepts.
 pub const MAX_PAYLOAD_BYTES: usize = 3993;
 
 /// Encrypts a single RFC 8291 record with a fresh ECDH key and salt.
