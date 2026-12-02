@@ -5,7 +5,15 @@ edition = "2024"
 rust-version = "1.99"
 license = "MIT"
 description = "Core library for Inertia Notifications for Laravel Rust"
+authors = ["Pascal Baljet <pascal@protone.media>"]
+keywords = ["laravel", "inertia", "notifications", "toasts", "web-push"]
+categories = ["web-programming", "web-programming::http-server"]
+documentation = "https://inertiaui.com/inertia-notifications/docs"
+repository = "https://github.com/inertiaui/notifications"
 publish = false
+
+[package.metadata.docs.rs]
+all-features = true
 
 [dependencies]
 axum = "0.8"

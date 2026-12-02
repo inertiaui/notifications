@@ -1,3 +1,6 @@
+# Check out every text file with LF line endings, on Windows too.
+* text=auto eol=lf
+
 # Composer archive policy for inertiaui/notifications.
 #
 # The Composer package is rooted at the repository root so the built Vue and
@@ -13,6 +16,7 @@
 /.php-cs-fixer.dist.php export-ignore
 /AGENTS.md           export-ignore
 /CLAUDE.md           export-ignore
+/CONTRIBUTING.md     export-ignore
 /demo-app            export-ignore
 /docs                export-ignore
 /js/**/*.test.ts     export-ignore
