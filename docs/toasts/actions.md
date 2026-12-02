@@ -21,6 +21,7 @@ Toast::success('Invoice sent')
 ```
 
 ```rust [Laravel Rust]
+# let invoice = Invoice::default();
 use inertia_notifications_laravel::Toast;
 
 Toast::success("Invoice sent")
@@ -45,6 +46,8 @@ Toast::make('Message archived')
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::Toast;
+# let message = Record::default();
 use inertia_notifications_laravel::ToastAction;
 
 Toast::new("Message archived")
@@ -95,6 +98,8 @@ Toast::make('Post saved')
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::{Toast, ToastAction};
+# let post = Record::default();
 Toast::new("Post saved")
     .action(
         ToastAction::new("Revert")

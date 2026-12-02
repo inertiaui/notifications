@@ -77,6 +77,10 @@ Announcement::defineAudience('plan', fn (User $user, string ...$plans): bool => 
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::InboxRoute;
+# trait Route { fn route(&self) -> Option<InboxRoute>; }
+# impl Route for User {
+# fn route(&self) -> Option<InboxRoute> {
 // In the authenticated user's Receives<Inbox>::route implementation.
 let mut route = InboxRoute::for_model(self);
 if self.is_admin {
@@ -86,6 +90,8 @@ if matches!(self.plan.as_str(), "pro" | "team") {
     route = route.audience("paid-plans");
 }
 Some(route)
+# }
+# }
 ```
 
 :::
@@ -133,9 +139,15 @@ class TrialUsers
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::InboxRoute;
+# trait Route { fn route(&self) -> Option<InboxRoute>; }
+# impl Route for User {
+# fn route(&self) -> Option<InboxRoute> {
 // Inside Receives<Inbox>::route. The user model owns the on_trial() rule.
 let route = InboxRoute::for_model(self);
 Some(if self.on_trial() { route.audience("trial") } else { route })
+# }
+# }
 ```
 
 :::
@@ -250,6 +262,7 @@ Announcement::make('Your team now has a shared inbox')
 ```
 
 ```rust [Laravel Rust]
+# let team = Team::default();
 use inertia_notifications_laravel::Announcement;
 
 Announcement::new("Your team now has a shared inbox")
@@ -279,6 +292,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::CenterConfig;
 use inertia_notifications::ANNOUNCEMENTS_CHANNEL;
 use laravel::auth::Authenticated;
 
@@ -286,7 +300,9 @@ use laravel::auth::Authenticated;
 config.section_mut::<CenterConfig>().broadcast_announcements = true;
 
 // In routing.channels, alongside the private channel for each recipient.
+# builder.with_routing(|routing, _| { routing.channels(|channels| {
 channels.private(ANNOUNCEMENTS_CHANNEL, |_: Authenticated<User>| async { true });
+# }); });
 ```
 
 :::
@@ -316,6 +332,7 @@ $announcement->markAsRead();
 ```
 
 ```rust [Laravel Rust]
+# let announcement_id = String::new();
 use inertia_notifications::inbox::Mutation;
 
 let scope = center.scope(&recipient).await?;

@@ -66,6 +66,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
+# let app = laravel::Application::configure();
 use inertia_notifications::{CenterConfig, preferences::Category};
 
 let app = app.with_config(|config, _| {

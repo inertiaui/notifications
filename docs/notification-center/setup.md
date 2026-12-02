@@ -82,6 +82,8 @@ Route::inertiaNotifications();
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::Notifications;
+# builder
 // On the application builder, as in Installation:
 .with_providers(|providers| {
     providers.add(Notifications::<User>::sqlite());
@@ -99,6 +101,7 @@ Route::inertiaNotifications('account/notifications', ['auth', 'verified']);
 ```
 
 ```rust [Laravel Rust]
+# builder
 .with_config(|config, _| {
     config.section_mut::<inertia_notifications::CenterConfig>().prefix =
         "/account/notifications".into();

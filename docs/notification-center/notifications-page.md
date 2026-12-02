@@ -29,7 +29,9 @@ async fn notifications(inbox: InboxPage<User>) -> inertia::Page {
 }
 
 // Inside routing.web(|routes| { ... })
+# builder.with_routing(|routing, _| { routing.web(|routes| {
 routes.get("/notifications", notifications);
+# }); });
 ```
 
 :::
@@ -54,6 +56,8 @@ Route::get('/notifications', function (Request $request) {
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::InboxPage;
+# use laravel::inertia;
 use laravel::auth::Authenticated;
 
 async fn notifications(user: Authenticated<User>, inbox: InboxPage<User>) -> inertia::Page {

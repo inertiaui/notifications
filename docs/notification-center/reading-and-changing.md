@@ -65,6 +65,7 @@ $notification->isCompleted();
 ```
 
 ```rust [Laravel Rust]
+# let id = String::new();
 use inertia_notifications::inbox::Mutation;
 
 let scope = center.scope(&recipient).await?;
@@ -91,6 +92,7 @@ Inbox::markAsRead($notification);
 ```
 
 ```rust [Laravel Rust]
+# let id = String::new();
 center.mark_as_read(&recipient, &id).await?;
 ```
 
@@ -120,6 +122,8 @@ return InboxMessage::make('Expense #:number needs your approval', ['number' => $
 ```
 
 ```rust [Laravel Rust]
+# let expense = Expense::default();
+# let id = expense.id;
 use inertia_notifications::{InboxMessage, toast::ToastAction};
 
 let message = InboxMessage::new("Expense #:number needs your approval")
@@ -154,6 +158,9 @@ Inbox::complete($expense->submitter->inbox()->first(), 'Approved');
 ```
 
 ```rust [Laravel Rust]
+# let expense = Expense::default();
+# let admin = Person::default();
+# let submitter = recipient.clone();
 use inertia_notifications::store::KeyChange;
 
 let key = format!("expense-{}", expense.id);
@@ -175,6 +182,8 @@ Inbox::revertResult("expense-{$expense->id}");
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::store::KeyChange;
+# let key = String::new();
 center.change_by_key(None, &key, KeyChange::Result(None)).await?;
 ```
 
@@ -199,6 +208,7 @@ Inbox::update("build-{$build->id}", InboxMessage::make('Build #:number passed', 
 ```
 
 ```rust [Laravel Rust]
+# let build = Build::default();
 use inertia_notifications::{InboxMessage, store::KeyChange};
 
 let key = format!("build-{}", build.id);
@@ -225,6 +235,9 @@ Inbox::update("build-{$build->id}", fn (User $user) => InboxMessage::make('Your 
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::store::KeyChange;
+# let key = String::new();
+# let personalized_messages: Vec<(inertia_notifications::Recipient, inertia_notifications::InboxMessage)> = Vec::new();
 // Supply the recipients from your application when content varies by user.
 for (recipient, message) in personalized_messages {
     center.change_by_key(Some(&recipient), &key, KeyChange::Update(&message)).await?;
@@ -246,6 +259,9 @@ Inbox::retract("build-{$build->id}", $build->author);
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::store::KeyChange;
+# let key = String::new();
+# let author = recipient.clone();
 center.change_by_key(None, &key, KeyChange::Retract).await?;
 // Or retract the author's copy only.
 center.change_by_key(Some(&author), &key, KeyChange::Retract).await?;
@@ -290,6 +306,8 @@ foreach ($user->notifications()->oldest()->cursor() as $notification) {
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::InboxMessage;
+# let historical_notifications: Vec<HistoricalNotification> = Vec::new();
 for row in historical_notifications {
     let mut message = InboxMessage::new(row.title);
     message.body = row.body;

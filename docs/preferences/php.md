@@ -144,6 +144,7 @@ class SyncNewsletterSubscription
 ```
 
 ```rust [Laravel Rust]
+# let newsletter = Newsletter;
 use inertia_notifications::preferences::PreferenceEvent;
 
 center.preferences = center.preferences.clone().with_events(move |event| {

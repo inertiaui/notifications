@@ -16,6 +16,8 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::InboxMessage;
+# let invoice = Invoice::default();
 let message = InboxMessage::new("Invoice :number paid")
     .title_param("number", invoice.number.clone())
     .context(format!("team:{}", invoice.team_id));
@@ -36,12 +38,18 @@ Inbox::resolveContextUsing(fn (Request $request) => $request->user()?->currentTe
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::InboxRoute;
+# trait Route { fn route(&self) -> Option<InboxRoute>; }
+# impl Route for User {
+# fn route(&self) -> Option<InboxRoute> {
 // In Receives<Inbox>::route, after your app has checked team membership.
 let mut route = InboxRoute::for_model(self);
 if let Some(id) = self.current_team_id {
     route = route.context(format!("team:{id}"));
 }
 Some(route)
+# }
+# }
 ```
 
 :::
@@ -66,6 +74,7 @@ Inbox::countsInContext($user, $user->currentTeam)->unread; // 3
 ```
 
 ```rust [Laravel Rust]
+# let team = Team::default();
 let mut scope = center.scope(&recipient).await?;
 scope.context = Some(format!("team:{}", team.id));
 let unread = center.inbox.counts(&scope).await?.unread;
@@ -94,6 +103,8 @@ Route::prefix('{current_team}')
 ```
 
 ```rust [Laravel Rust]
+# let team = Team::default();
+# let device_cookie: Option<&str> = None;
 // Mount the inbox under a team-specific path.
 let routes = inertia_notifications::router_at(center.clone(), "/teams/{team}/inbox");
 

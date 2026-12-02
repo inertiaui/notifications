@@ -77,6 +77,8 @@ $invoice->user->notify(new InvoicePaid($invoice));
 ```
 
 ```rust [Laravel Rust]
+# use laravel::notification;
+# let invoice = Invoice::default();
 let paid = InvoicePaid {
     invoice_id: invoice.id,
     number: invoice.number.clone(),
@@ -127,6 +129,9 @@ return InboxMessage::make('invoices.paid', ['number' => $this->invoice->number])
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::{InboxMessage, ToastAction};
+# let invoice = Invoice::default();
+# let receipt_url = String::new();
 let message = InboxMessage::new("invoices.paid")
     .title_param("number", invoice.number.clone())
     .body("invoices.paid_by")
@@ -153,6 +158,7 @@ InboxMessage::make('Deployment finished')->toast(ToastType::Success);
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::InboxMessage;
 let message = InboxMessage::new("Deployment finished").toast("success");
 ```
 
@@ -177,6 +183,8 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::InboxMessage;
+# let invoice = Invoice::default();
 let message = InboxMessage::new("Invoice :number paid")
     .title_param("number", invoice.number.clone())
     .unless_read_within(10, vec!["mail".into()])?;
@@ -212,6 +220,9 @@ class InvoicePaid extends Notification implements ShouldQueue
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::InboxMessage;
+# let id = String::new();
+# let message = InboxMessage::new("Invoice paid");
 // Deliver the inbox copy before enqueuing the external channel job.
 center.deliver(&recipient, &id, "invoice-paid", &message).await?;
 let delay_minutes = message.read_delay("mail").unwrap_or(0);
@@ -239,6 +250,9 @@ class InvoicePaid extends Notification implements ShouldQueue
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::InboxMessage;
+# let id = String::new();
+# let message = InboxMessage::new("Invoice paid");
 use inertia_notifications::digest::DeliveryDecision;
 
 // Inside the mail job, after the delay.
@@ -274,6 +288,8 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::InboxMessage;
+# let invoice = Invoice::default();
 let message = InboxMessage::new("Invoice paid").once(format!("invoice-{}-paid", invoice.id));
 ```
 
@@ -299,6 +315,8 @@ return InboxMessage::make('Your files are ready')
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::InboxMessage;
+# let export = Record::default();
 let key = format!("export-{}", export.id);
 let started = InboxMessage::new("Exporting your files…").key(&key);
 let ready = InboxMessage::new("Your files are ready")
@@ -328,6 +346,8 @@ return InboxMessage::make('Your files are ready')
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::InboxMessage;
+# let export = Record::default();
 let message = InboxMessage::new("Your files are ready")
     .key(format!("export-{}", export.id))
     .once(format!("export-{}:ready", export.id));
@@ -360,6 +380,8 @@ return InboxMessage::make(':name commented on pull request #:number', [
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::InboxMessage;
+# let comment = Comment::default();
 use inertia_notifications::inbox::Actor;
 
 let actor = Actor {
@@ -398,6 +420,10 @@ return InboxMessage::make(':actors commented on pull request #:number', [
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::InboxMessage;
+# use inertia_notifications::inbox::Actor;
+# let comment = Comment::default();
+# let actor = Actor::default();
 let message = InboxMessage::new(":actors commented on pull request #:number")
     .title_param("number", comment.pull_request_number)
     .actor(actor)

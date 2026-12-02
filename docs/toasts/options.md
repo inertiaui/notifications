@@ -57,6 +57,7 @@ Toast::warning('Verify your email address')
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::Toast;
 Toast::info("Backup complete").duration(10_000).flash()?;
 Toast::warning("Verify your email address").persistent().flash()?;
 ```
@@ -84,6 +85,8 @@ Toast::success('Contacts imported')
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::Toast;
+# let import = Import::default();
 // When the import starts
 Toast::loading("Importing contacts…")
     .id(format!("import-{}", import.id))
@@ -118,6 +121,8 @@ Toast::loading('Importing contacts…')
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::Toast;
+# let import = Import::default();
 Toast::loading("Importing contacts…")
     .id(format!("import-{}", import.id))
     .description(format!("{} of {} contacts", import.processed, import.total))
@@ -145,6 +150,8 @@ Toast::info("{$comment->author->name} commented")
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::Toast;
+# let comment = Comment::default();
 Toast::info(format!("{} commented", comment.author.name))
     .description(comment.excerpt)
     .image(comment.author.avatar_url)
@@ -168,6 +175,7 @@ Toast::make('Sophie invited you to Acme', 'invite')
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::Toast;
 use serde_json::json;
 
 Toast::make("Sophie invited you to Acme", "invite".parse()?)
@@ -203,6 +211,7 @@ Toast::info('Copied')
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::Toast;
 use inertia_notifications_laravel::ToastPosition;
 
 Toast::info("Copied")

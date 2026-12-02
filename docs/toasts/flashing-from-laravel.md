@@ -52,6 +52,7 @@ Toast::loading('Importing contacts…');  // shows a spinner and stays open
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications_laravel::Toast;
 Toast::new("Export queued");
 Toast::info("New version available");
 Toast::success("Profile saved");
@@ -121,6 +122,7 @@ Toast::success('invoices.sent', ['number' => $invoice->number])
 ```
 
 ```rust [Laravel Rust]
+# let invoice = Invoice::default();
 use inertia_notifications_laravel::{Toast, translated};
 
 Toast::success(translated("invoices.sent", [("number", invoice.number.as_str())]))
@@ -231,6 +233,7 @@ Toast::success('You left the team ":name"', ['name' => $team->name])->flash();
 ```
 
 ```rust [Laravel Rust]
+# let team = Team::default();
 use inertia_notifications_laravel::{Toast, translated};
 
 Toast::success("Profile updated.").flash()?;

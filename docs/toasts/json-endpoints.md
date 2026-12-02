@@ -29,9 +29,11 @@ return Application::configure(basePath: dirname(__DIR__))
 use inertia_notifications_laravel as notifications;
 
 // In the application's with_middleware callback
+# builder.with_middleware(|middleware, _| {
 middleware.web(|web| {
     web.append(notifications::middleware::<User>(HandleInertiaRequests));
 });
+# });
 ```
 
 :::
@@ -99,7 +101,7 @@ let copied = Json(json!({"copied": true})).with_toasts([
 let deleted = StatusCode::NO_CONTENT.with_toasts([Toast::success("Deleted")])?;
 
 // Return the chosen Axum response from a Laravel handler.
-let response = laravel::http::Response::from_http(copied);
+let response = laravel::http::Response::new(copied);
 ```
 
 :::

@@ -47,6 +47,7 @@ return back();
 ```
 
 ```rust [Laravel Rust]
+# async fn update() -> laravel::Result<laravel::http::Redirect> {
 use inertia_notifications_laravel::Toast;
 use laravel::http::Redirect;
 
@@ -56,6 +57,7 @@ Toast::success("Profile saved")
     .flash()?;
 
 Ok(Redirect::back())
+# }
 ```
 
 :::
@@ -69,6 +71,8 @@ $owner->notify(new InvoicePaid($invoice));
 ```
 
 ```rust [Laravel Rust]
+# let owner = user;
+# let invoice = Invoice::default();
 use laravel::notification;
 
 notification::to(&owner)
@@ -91,6 +95,8 @@ notification::to(&owner)
 | React 19 | `@inertiaui/notifications-react` |
 
 See [requirements](/requirements) and [installation](/installation) to get started. [Backend differences](/backend-differences) lists storage options, delivery hooks and background workers.
+
+In the Laravel Rust examples, `center` is the application's `NotificationCenter`, `recipient` is the signed-in user's `Recipient`, and `user` is the signed-in `User` model. Configuration examples run in the application builder's `with_config` callback, where `config` is the application's configuration. Examples that use `?` belong in a function that returns `laravel::Result`.
 
 ## License and Community
 

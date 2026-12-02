@@ -23,12 +23,15 @@ php artisan install:broadcasting
 ```
 
 ```rust [Laravel Rust]
+# use laravel::model::Model;
 use inertia_notifications_laravel::authorize_inbox;
 
 // In the application's routing configuration.
+# builder.with_routing(|routing, _| {
 routing.channels(|channels| {
     channels.private(&format!("{}.{{id}}", User::META.morph), authorize_inbox::<User>);
 });
+# });
 ```
 
 :::
@@ -51,6 +54,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::CenterConfig;
 // Inside Application::configure().with_config(|config, _| { ... })
 config.section_mut::<CenterConfig>().broadcast_notifications = true;
 ```
@@ -190,6 +194,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::CenterConfig;
 config.section_mut::<CenterConfig>().broadcast_changes = true;
 ```
 

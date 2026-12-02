@@ -45,6 +45,8 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     ```
 
     ```rust [Laravel Rust]
+    # let pool = center.inbox.pool.clone();
+    # let device_cookie_key = [0u8; 32];
     use inertia_notifications::{NotificationCenter, push::PushConfig};
     use inertia_notifications_laravel::Notifications;
     use std::env;
@@ -72,6 +74,8 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     ```
 
     ```rust [Laravel Rust]
+    # let provider = inertia_notifications_laravel::Notifications::<User>::sqlite();
+    # builder
     // Register the prepared provider on the application builder.
     .with_providers(move |providers| {
         providers.add(provider);
@@ -284,6 +288,7 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 ```
 
 ```rust [Laravel Rust]
+# let invoice = Invoice::default();
 use inertia_notifications::{InboxMessage, inbox::Actor};
 
 let message = InboxMessage::new("Invoice :number paid")
@@ -320,6 +325,8 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::InboxMessage;
+# let invoice = Invoice::default();
 let message = InboxMessage::new(format!("Invoice {} paid", invoice.number))
     .push()
     .unless_read_within(10, vec!["push".into()])?;

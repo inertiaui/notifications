@@ -98,7 +98,7 @@ let copied = Json(json!({"copied": true})).with_toasts([
 let deleted = StatusCode::NO_CONTENT.with_toasts([Toast::success("Deleted")])?;
 
 // Return the chosen Axum response from a Laravel handler.
-let response = laravel::http::Response::from_http(copied);
+let response = laravel::http::Response::new(copied);
 ```
 
 The frontend reads the header from every response that goes through Inertia's HTTP client. For a `fetch` response, pass its headers to `toast.fromHeaders`:

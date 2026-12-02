@@ -55,6 +55,7 @@ it('tells the customer that the invoice was paid', function () {
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::Recipient;
 #[tokio::test]
 async fn the_customer_receives_an_unread_invoice() -> Result<(), Box<dyn std::error::Error>> {
     let center = test_center().await?;

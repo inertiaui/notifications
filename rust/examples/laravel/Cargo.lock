@@ -1430,6 +1430,7 @@ dependencies = [
  "axum",
  "inertia-laravel-rust",
  "inertia-notifications",
+ "jiff 1.0.0",
  "laravel-rust",
  "serde",
  "serde_json",
@@ -1437,6 +1438,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "tower",
+ "uuid",
 ]
 
 [[package]]

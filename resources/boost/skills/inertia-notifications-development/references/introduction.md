@@ -89,6 +89,8 @@ notification::to(&owner)
 
 See [requirements](requirements.md) and [installation](installation.md) to get started. [Backend differences](backend-differences.md) lists storage options, delivery hooks and background workers.
 
+In the Laravel Rust examples, `center` is the application's `NotificationCenter`, `recipient` is the signed-in user's `Recipient`, and `user` is the signed-in `User` model. Configuration examples run in the application builder's `with_config` callback, where `config` is the application's configuration. Examples that use `?` belong in a function that returns `laravel::Result`.
+
 ## License and Community
 
 Inertia Notifications uses the MIT license. To support development, you may [sponsor the project](https://github.com/sponsors/pascalbaljet).

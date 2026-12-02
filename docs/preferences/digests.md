@@ -278,6 +278,7 @@ class TeamDigest extends NotificationDigest
 ```
 
 ```rust [Laravel Rust]
+# let team_id = 1;
 // Resolve the team for this batch's recipient in your sender.
 let inbox = format!("/teams/{team_id}/notifications");
 let preferences = format!("/teams/{team_id}/settings/notifications");
@@ -302,6 +303,11 @@ php artisan vendor:publish --tag=inertia-notifications-views
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::digest::{DigestBatch, DigestMailOptions};
+# let batch = DigestBatch { owner: recipient.owner(), channel: "mail".into(), items: Vec::new() };
+# let stored = center.preferences.get(&batch.owner).await?;
+# let scope = center.scope(&recipient).await?;
+# let options = DigestMailOptions { app_name: "Acme", origin: &center.config.origin, inbox_url: None, preferences_url: None };
 // In the worker's send callback, render the batch for its owner.
 let mail = batch.mail(&center.config.preferences, &stored, &scope, &options, jiff::Timestamp::now());
 // mail.html and mail.text are the two parts to hand to your mail transport.
@@ -336,6 +342,11 @@ class AcmeDigest extends NotificationDigest
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::digest::{DigestBatch, DigestMailOptions};
+# let batch = DigestBatch { owner: recipient.owner(), channel: "mail".into(), items: Vec::new() };
+# let stored = center.preferences.get(&batch.owner).await?;
+# let scope = center.scope(&recipient).await?;
+# let options = DigestMailOptions { app_name: "Acme", origin: &center.config.origin, inbox_url: None, preferences_url: None };
 let mut mail = batch.mail(&center.config.preferences, &stored, &scope, &options, jiff::Timestamp::now());
 let count = batch.items.len();
 let noun = if count == 1 { "notification" } else { "notifications" };
@@ -368,6 +379,8 @@ class DailyDigest extends NotificationDigest
 ```
 
 ```rust [Laravel Rust]
+# use inertia_notifications::digest::{DigestBatch, DigestMailOptions};
+# let batch = DigestBatch { owner: recipient.owner(), channel: "mail".into(), items: Vec::new() };
 let sections = batch.sections(&center.config.preferences);
 let html = render_digest_template(&sections);
 ```
