@@ -1,6 +1,6 @@
 [package]
 name = "inertiaui-notifications"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -16,22 +16,22 @@ exclude = ["scripts/", "rust-toolchain.toml"]
 all-features = true
 
 [features]
-default = ["laravel", "database-sqlite"]
-# The Laravel service provider, the Inertia middleware and the inbox notification channel. Without
-# it, the crate serves the notification center from a plain axum app.
-laravel = ["dep:laravel-rust", "dep:inertia-laravel-rust", "dep:tower"]
-# Lets `Notifications::sqlite()` use the application's default SQLite connection.
-database-sqlite = ["laravel", "laravel-rust/database-sqlite"]
+default = []
+# The notification tables live on a Laravel Rust database connection. These features enable a
+# driver, which an application usually enables on `laravel-rust` itself.
+database-sqlite = ["laravel-rust/database-sqlite"]
+database-postgres = ["laravel-rust/database-postgres"]
+database-mysql = ["laravel-rust/database-mysql"]
 
 [dependencies]
 axum = "0.8"
 base64 = "0.22"
 futures-util = "0.3"
 http = "1"
-inertia-laravel-rust = { version = "0.1.1", default-features = false, features = ["axum"], optional = true }
+inertia-laravel-rust = { version = "0.1.1", default-features = false, features = ["axum"] }
 indexmap = { version = "2", features = ["serde"] }
 jiff = { version = "1", features = ["serde"] }
-laravel-rust = { version = "0.1", default-features = false, features = ["inertia"], optional = true }
+laravel-rust = { version = "0.1", default-features = false, features = ["inertia", "database"] }
 md-5 = "0.11"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 ring = "0.17"
@@ -39,19 +39,17 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 serde = { version = "1", features = ["derive"] }
 serde_path_to_error = "0.1"
 serde_json = { version = "1", features = ["preserve_order"] }
-sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite-bundled"] }
 thiserror = "2"
 tokio = { version = "1", features = ["rt", "sync", "time"] }
-tower = { version = "0.5", features = ["util"], optional = true }
+tower = { version = "0.5", features = ["util"] }
 tracing = "0.1"
 url = "2"
 uuid = { version = "1", features = ["v4", "serde"] }
 webpki-roots = "1"
 
 [dev-dependencies]
-inertia-laravel-rust = { version = "0.1.1", default-features = false, features = ["axum"] }
+laravel-rust = { version = "0.1", default-features = false, features = ["database-sqlite"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-tower = { version = "0.5", features = ["util"] }
 
 [lints.rust]
 unsafe_code = "deny"

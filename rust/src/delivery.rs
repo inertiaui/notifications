@@ -1,6 +1,7 @@
 use std::future::{Future, ready};
 
 use jiff::Timestamp;
+use laravel::db::{self, col};
 use serde_json::{Value, json};
 use url::Url;
 
@@ -8,11 +9,19 @@ use crate::{
     ANNOUNCEMENTS_CHANNEL, CenterError, InboxMessage, NotificationCenter, Recipient,
     announcement::Announcement,
     digest::{DeliveryDecision, DigestMessage},
-    inbox::{DeliveryFlags, InboxScope, StoredDelivery},
+    inbox::{DeliveryFlags, History, InboxScope, StoredDelivery},
     push::PushPayload,
     store::{ChangedItem, KeyChange, ReadNotification},
     toast::FlashedToasts,
 };
+
+/// The row that holds a key, for checking whether a delivery may claim it.
+#[derive(db::FromRow)]
+struct KeyedRow {
+    keyed: bool,
+    #[db(json)]
+    history: History,
+}
 
 impl InboxMessage {
     /// Minutes the application's queue should wait before checking this channel.
@@ -392,20 +401,24 @@ impl NotificationCenter {
         let Some(key) = message.key.as_ref().or(message.once.as_ref()) else {
             return Ok(false);
         };
-        Ok(sqlx::query_scalar(
-            "SELECT EXISTS(SELECT 1 FROM iun_items i WHERE i.owner = ? AND i.unique_key = ?
-             AND NOT EXISTS (SELECT 1 FROM iun_delivery_ids d WHERE d.item = i.pk AND d.delivery = ?)
-             AND (keyed = 0 OR ? IS NULL OR EXISTS(
-                 SELECT 1 FROM json_each(history, '$.once') WHERE value = ?
-             )))",
-        )
-        .bind(owner)
-        .bind(key)
-        .bind(id)
-        .bind(&message.key)
-        .bind(&message.once)
-        .fetch_one(&self.inbox.pool)
-        .await?)
+        // The owner has at most one row per key.
+        let Some(row) = db::table("iun_items as i")
+            .select(["i.keyed", "i.history"])
+            .filter(col("i.owner").eq(owner) & col("i.unique_key").eq(key))
+            .filter(!db::exists(db::table("iun_delivery_ids as d").filter(
+                col("d.item").eq(col("i.pk")) & col("d.delivery").eq(id),
+            )))
+            .first::<KeyedRow>()
+            .await?
+        else {
+            return Ok(false);
+        };
+        Ok(!row.keyed
+            || message.key.is_none()
+            || message
+                .once
+                .as_ref()
+                .is_some_and(|once| row.history.once.contains(once)))
     }
 
     /// Edit the content of a personal inbox row and notify all of the recipient's sessions.
@@ -569,7 +582,7 @@ impl NotificationCenter {
         &self,
         announcement: &Announcement,
     ) -> Result<String, CenterError> {
-        let id = announcement.publish(&self.inbox).await?;
+        let id = announcement.publish().await?;
         if self.config.broadcast_announcements {
             self.emit(
                 ANNOUNCEMENTS_CHANNEL.to_owned(),
@@ -590,18 +603,27 @@ mod tests {
         SubscribeRequest, SubscriptionKeys, Vapid,
     };
     use crate::{Broadcast, Throttle, inbox::Mutation, preferences::Category};
-    use sqlx::sqlite::SqlitePoolOptions;
+    use crate::{failing_on_sqlite, test_application};
     use std::sync::{Arc, mpsc};
 
-    async fn center() -> (NotificationCenter, Recipient, mpsc::Receiver<Broadcast>) {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect(":memory:")
-            .await
-            .unwrap();
+    #[derive(db::FromRow)]
+    struct Held {
+        #[db(json)]
+        data: Value,
+        unless_read: bool,
+        in_inbox: bool,
+    }
+
+    #[derive(db::FromRow)]
+    struct Job {
+        payload: String,
+        due_at: i64,
+    }
+
+    fn center() -> (NotificationCenter, Recipient, mpsc::Receiver<Broadcast>) {
         let (sender, events) = mpsc::channel();
-        let mut center = NotificationCenter::new(pool)
-            .with_broadcaster(move |event| sender.send(event).unwrap());
+        let mut center =
+            NotificationCenter::new().with_broadcaster(move |event| sender.send(event).unwrap());
         center.config.broadcast_notifications = true;
         center.config.broadcast_changes = true;
         center.config.broadcast_announcements = true;
@@ -620,7 +642,6 @@ mod tests {
                 ..Default::default()
             },
         );
-        center.migrate().await.unwrap();
         (center, Recipient::new("User", 42), events)
     }
 
@@ -650,9 +671,9 @@ mod tests {
             .unwrap()
     }
 
-    #[tokio::test]
+    #[laravel::test(app = test_application)]
     async fn muted_threads_mentions_locked_categories_and_preferences_apply_to_each_channel() {
-        let (mut center, user, events) = center().await;
+        let (mut center, user, events) = center();
         let comment = InboxMessage::new("Reply")
             .category("comments")
             .group("topic");
@@ -711,9 +732,9 @@ mod tests {
         );
     }
 
-    #[tokio::test]
+    #[laravel::test(app = test_application)]
     async fn once_replacements_and_throttle_charge_only_accepted_deliveries() {
-        let (mut center, user, events) = center().await;
+        let (mut center, user, events) = center();
         center.config.throttle.insert(
             "comments".into(),
             Throttle {
@@ -804,9 +825,9 @@ mod tests {
         );
     }
 
-    #[tokio::test]
+    #[laravel::test(app = test_application)]
     async fn an_immediate_external_channel_can_win_the_key_before_the_inbox_runs() {
-        let (center, user, events) = center().await;
+        let (center, user, events) = center();
         let message = InboxMessage::new("Export finished")
             .category("comments")
             .once("export");
@@ -850,9 +871,9 @@ mod tests {
         assert!(events.try_recv().is_err());
     }
 
-    #[tokio::test]
+    #[laravel::test(app = test_application)]
     async fn delayed_mail_checks_the_original_inbox_expectation_before_holding_a_digest() {
-        let (center, user, _events) = center().await;
+        let (center, user, _events) = center();
         let scope = center.scope(&user).await.unwrap();
         let mut message = InboxMessage::new("Activity by :name")
             .category("comments")
@@ -901,14 +922,15 @@ mod tests {
             mail(&center, &user, "second", &message, true).await,
             DeliveryDecision::Held
         );
-        let (data, unless_read, in_inbox): (String, bool, bool) = sqlx::query_as(
-            "SELECT data,unless_read,in_inbox FROM inertia_notification_digests WHERE notification_id='second'"
-        ).fetch_one(&center.inbox.pool).await.unwrap();
-        assert_eq!(
-            serde_json::from_str::<Value>(&data).unwrap(),
-            message.data()
-        );
-        assert!(unless_read && in_inbox);
+        let held = db::table("inertia_notification_digests")
+            .select(["data", "unless_read", "in_inbox"])
+            .filter(col("notification_id").eq("second"))
+            .first::<Held>()
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(held.data, message.data());
+        assert!(held.unless_read && held.in_inbox);
 
         assert!(center.retract(&user, "first").await.unwrap());
         preferences(
@@ -945,10 +967,10 @@ mod tests {
         );
     }
 
-    #[tokio::test]
+    #[laravel::test(app = test_application)]
     async fn changes_use_committed_localized_content_and_announcements_only_broadcast_identifiers()
     {
-        let (mut center, mut user, events) = center().await;
+        let (mut center, mut user, events) = center();
         user.translate = Arc::new(|key| {
             match key {
                 "created" => "Aangemaakt",
@@ -986,14 +1008,11 @@ mod tests {
         assert_eq!(event.payload["change"]["item"]["context"], "team-a");
         assert!(event.payload["change"]["item"]["readAt"].is_string());
         assert_eq!(event.payload["counts"]["context"], "team-a");
-        sqlx::query("CREATE TRIGGER keep_row BEFORE DELETE ON iun_items BEGIN SELECT RAISE(ABORT,'keep'); END")
-            .execute(&center.inbox.pool).await.unwrap();
-        assert!(center.retract(&user, "n").await.is_err());
-        assert!(events.try_recv().is_err());
-        sqlx::query("DROP TRIGGER keep_row")
-            .execute(&center.inbox.pool)
-            .await
-            .unwrap();
+        failing_on_sqlite("before delete on iun_items", async || {
+            assert!(center.retract(&user, "n").await.is_err());
+            assert!(events.try_recv().is_err());
+        })
+        .await;
         assert!(center.retract(&user, "n").await.unwrap());
         let event = events.try_recv().unwrap();
         assert_eq!(
@@ -1015,9 +1034,9 @@ mod tests {
         assert!(events.try_recv().is_err());
     }
 
-    #[tokio::test]
+    #[laravel::test(app = test_application)]
     async fn request_delivery_flashes_only_new_alerts_for_the_authenticated_owner() {
-        let (mut center, mut user, _events) = center().await;
+        let (mut center, mut user, _events) = center();
         user.translate = Arc::new(|key| {
             match key {
                 "ready" => "Klaar",
@@ -1093,9 +1112,9 @@ mod tests {
         assert_eq!(queue.get(), flashes);
     }
 
-    #[tokio::test]
+    #[laravel::test(app = test_application)]
     async fn bulk_key_changes_are_committed_and_localized_for_each_owner() {
-        let (mut center, user, events) = center().await;
+        let (mut center, user, events) = center();
         center.config.broadcast_notifications = false;
         let other = Recipient::new("Admin", &user.id);
         let message = InboxMessage::new("Invite").key("invite").context("acme");
@@ -1165,19 +1184,16 @@ mod tests {
         assert_eq!(event.channel, other.channel());
         assert!(event.payload["change"]["result"].is_null());
 
-        sqlx::query("CREATE TRIGGER keep_invite BEFORE DELETE ON iun_items BEGIN SELECT RAISE(ABORT,'keep'); END")
-            .execute(&center.inbox.pool).await.unwrap();
-        assert!(
-            center
-                .change_by_key(None, "invite", KeyChange::Retract)
-                .await
-                .is_err()
-        );
-        assert!(events.try_recv().is_err());
-        sqlx::query("DROP TRIGGER keep_invite")
-            .execute(&center.inbox.pool)
-            .await
-            .unwrap();
+        failing_on_sqlite("before delete on iun_items", async || {
+            assert!(
+                center
+                    .change_by_key(None, "invite", KeyChange::Retract)
+                    .await
+                    .is_err()
+            );
+            assert!(events.try_recv().is_err());
+        })
+        .await;
         assert_eq!(
             center
                 .change_by_key(None, "invite", KeyChange::Retract)
@@ -1198,9 +1214,9 @@ mod tests {
         assert_eq!(owners, [other.channel(), user.channel()]);
     }
 
-    #[tokio::test]
+    #[laravel::test(app = test_application)]
     async fn unsnooze_broadcasts_the_restored_item_once_and_checks_the_resolved_identity() {
-        let (mut center, user, events) = center().await;
+        let (mut center, user, events) = center();
         center.config.broadcast_notifications = false;
         let another = Recipient::new("User", "different");
         let message = InboxMessage::new("Back");
@@ -1259,9 +1275,9 @@ mod tests {
         }
     }
 
-    #[tokio::test]
+    #[laravel::test(app = test_application)]
     async fn replay_recovers_a_failed_push_enqueue_with_the_stored_flags_and_translated_row() {
-        let (mut center, mut user, events) = center().await;
+        let (mut center, mut user, events) = center();
         user.locale = Some("nl_NL".into());
         user.translate = Arc::new(|key| {
             match key {
@@ -1276,9 +1292,7 @@ mod tests {
         center.config.preferences.push_enabled = true;
         let (public, private) = Vapid::generate_keys().unwrap();
         let config = PushConfig::new(&public, &private, "mailto:push@example.test").unwrap();
-        let push =
-            PushService::with_transport(center.inbox.pool.clone(), config, Arc::new(LocalPush));
-        push.migrate().await.unwrap();
+        let push = PushService::with_transport(config, Arc::new(LocalPush));
         let device = SubscribeRequest {
             endpoint: "https://fcm.googleapis.com/local-test".into(),
             expiration_time: None,
@@ -1300,17 +1314,20 @@ mod tests {
             .unless_read_within(5, vec!["push".into()])
             .unwrap();
         let id = "part/1 #";
-        sqlx::query("CREATE TRIGGER offline_queue BEFORE INSERT ON inertiaui_push_jobs BEGIN SELECT RAISE(ABORT,'unavailable'); END")
-            .execute(&center.inbox.pool).await.unwrap();
-        assert!(matches!(
-            center.deliver(&user, id, "report", &message).await,
-            Err(CenterError::Push(_))
-        ));
+        let jobs = || db::table("inertiaui_push_jobs").filter(col("delivery_id").eq(id));
+        let failed = failing_on_sqlite("before insert on inertiaui_push_jobs", async || {
+            assert!(matches!(
+                center.deliver(&user, id, "report", &message).await,
+                Err(CenterError::Push(_))
+            ));
+        })
+        .await;
+        if !failed {
+            // A failed enqueue leaves the inbox row without its push job.
+            center.deliver(&user, id, "report", &message).await.unwrap();
+            jobs().delete().await.unwrap();
+        }
         assert_eq!(events.try_recv().unwrap().payload["item"]["title"], "Klaar");
-        sqlx::query("DROP TRIGGER offline_queue")
-            .execute(&center.inbox.pool)
-            .await
-            .unwrap();
         let now = Timestamp::now();
         let until = Timestamp::from_second(now.as_second() + 3600).unwrap();
         center
@@ -1323,12 +1340,13 @@ mod tests {
             .await
             .unwrap()
             .unwrap();
-        let (payload, due): (String, i64) =
-            sqlx::query_as("SELECT payload,due_at FROM inertiaui_push_jobs WHERE delivery_id=?")
-                .bind(id)
-                .fetch_one(&center.inbox.pool)
-                .await
-                .unwrap();
+        let job = jobs()
+            .select(["payload", "due_at"])
+            .first::<Job>()
+            .await
+            .unwrap()
+            .unwrap();
+        let (payload, due) = (job.payload, job.due_at);
         let payload: PushPayload = serde_json::from_str(&payload).unwrap();
         assert_eq!(payload.id, id);
         assert_eq!(payload.title, "Klaar");
@@ -1343,11 +1361,7 @@ mod tests {
         assert!(due >= now.as_second() + 300);
         assert!(events.try_recv().is_err());
 
-        sqlx::query("UPDATE inertiaui_push_jobs SET due_at=0 WHERE delivery_id=?")
-            .bind(id)
-            .execute(&center.inbox.pool)
-            .await
-            .unwrap();
+        jobs().update(db::values! { due_at: 0 }).await.unwrap();
         let push = center.push.as_ref().unwrap();
         assert_eq!(push.deliver_due(&center.inbox, 1).await.unwrap().len(), 1);
         center
@@ -1355,13 +1369,11 @@ mod tests {
             .await
             .unwrap()
             .unwrap();
-        let pending: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM inertiaui_push_jobs WHERE delivery_id=? AND payload IS NOT NULL",
-        )
-        .bind(id)
-        .fetch_one(&center.inbox.pool)
-        .await
-        .unwrap();
+        let pending = jobs()
+            .filter(!col("payload").is_null())
+            .count()
+            .await
+            .unwrap();
         assert_eq!(pending, 0);
         assert!(push.deliver_due(&center.inbox, 1).await.unwrap().is_empty());
 
@@ -1381,12 +1393,11 @@ mod tests {
             .deliver(&user, "quiet", "report", &message)
             .await
             .unwrap();
-        let queued: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM inertiaui_push_jobs WHERE delivery_id='quiet'",
-        )
-        .fetch_one(&center.inbox.pool)
-        .await
-        .unwrap();
+        let queued = db::table("inertiaui_push_jobs")
+            .filter(col("delivery_id").eq("quiet"))
+            .count()
+            .await
+            .unwrap();
         assert_eq!(queued, 0);
     }
 }

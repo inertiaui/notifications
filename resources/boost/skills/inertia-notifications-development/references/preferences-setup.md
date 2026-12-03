@@ -8,7 +8,7 @@ The settings page needs the notification center’s routes and shared inbox prop
 
 ## Run the Migration
 
-Create the preference table before accepting changes from the settings page. Publish and run the migrations in Laravel PHP. In Laravel Rust, register the provider for your [inbox recipient](notification-center-setup.md). At boot it creates the tables on the application’s default SQLite connection.
+Create the preference table before accepting changes from the settings page. Publish and run the migrations in Laravel PHP. In Laravel Rust, register the provider for your [inbox recipient](notification-center-setup.md) and run your migrations, which include the package's.
 
 **Laravel PHP**
 
@@ -24,7 +24,7 @@ use inertiaui_notifications::Notifications;
 use laravel::Application;
 
 let app = Application::configure().with_providers(|providers| {
-    providers.add(Notifications::<User>::sqlite());
+    providers.add(Notifications::<User>::default());
 });
 ```
 

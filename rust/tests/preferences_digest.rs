@@ -8,8 +8,11 @@ use inertiaui_notifications::preferences::{
 };
 use inertiaui_notifications::store::InboxStore;
 use jiff::{Timestamp, tz::TimeZone};
+use laravel::db::{self, Driver};
 use serde_json::{Value, json};
-use sqlx::sqlite::SqlitePoolOptions;
+
+mod common;
+use common::application;
 
 fn time(s: &str) -> Timestamp {
     s.parse().unwrap()
@@ -55,28 +58,23 @@ fn config() -> PreferenceConfig {
     cfg
 }
 
-async fn stores() -> (PreferenceStore, DigestQueue, InboxStore) {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-    let preferences = PreferenceStore::new(pool.clone());
-    let inbox = InboxStore::new(pool.clone());
-    preferences.migrate().await.unwrap();
-    inbox.migrate().await.unwrap();
-    (preferences, DigestQueue::new(pool), inbox)
+fn stores() -> (PreferenceStore, DigestQueue, InboxStore) {
+    (
+        PreferenceStore::new(),
+        DigestQueue::new(),
+        InboxStore::new(),
+    )
 }
 
 fn update(value: Value) -> PreferenceUpdate {
     serde_json::from_value(value).unwrap()
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn wire_preferences_follow_config_order_and_preserve_choices_under_global_switches() {
     let cfg = config();
     let now = time("2026-11-16T15:00:00Z");
-    let (store, _, _) = stores().await;
+    let (store, _, _) = stores();
     let input = update(
         json!({"channels":{"mail":false,"sms":false},"frequencies":{"comments":"daily","security":"weekly"},
         "preferences":{"comments":{"mail":true},"security":{"mail":false},"beta":{"inbox":true},"unknown":{"mail":false}}}),
@@ -113,9 +111,9 @@ async fn wire_preferences_follow_config_order_and_preserve_choices_under_global_
     );
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn valid_partial_hour_changes_merge_and_invalid_patches_roll_back_all_settings() {
-    let (store, _, _) = stores().await;
+    let (store, _, _) = stores();
     let mut cfg = config();
     cfg.days = [
         "monday",
@@ -166,9 +164,9 @@ async fn valid_partial_hour_changes_merge_and_invalid_patches_roll_back_all_sett
     );
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn calendar_honors_dst_local_hour_and_pause_boundary() {
-    let (store, _, _) = stores().await;
+    let (store, _, _) = stores();
     let mut cfg = config();
     cfg.days = [
         "monday",
@@ -215,9 +213,13 @@ async fn calendar_honors_dst_local_hour_and_pause_boundary() {
     );
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn a_batch_that_fails_to_load_stays_queued_while_other_recipients_get_theirs() {
-    let (store, queue, inbox) = stores().await;
+    // Only SQLite keeps a JSON column that does not parse, such as one edited by hand.
+    if db::default_connection().unwrap().driver() != Driver::Sqlite {
+        return;
+    }
+    let (store, queue, inbox) = stores();
     let cfg = config();
     let now = time("2026-11-16T09:00:00Z");
     let due = time("2026-11-17T08:00:00Z");
@@ -236,8 +238,9 @@ async fn a_batch_that_fails_to_load_stays_queued_while_other_recipients_get_thei
             .await
             .unwrap();
     }
-    sqlx::query("UPDATE inertia_notification_digests SET data='{' WHERE owner='anne'")
-        .execute(&inbox.pool)
+    db::table("inertia_notification_digests")
+        .filter(db::col("owner").eq("anne"))
+        .update(db::values! { data: "{" })
         .await
         .unwrap();
 
@@ -254,8 +257,9 @@ async fn a_batch_that_fails_to_load_stays_queued_while_other_recipients_get_thei
     assert_eq!(result.failures.len(), 1);
     assert_eq!(result.failures[0].0, "anne");
 
-    sqlx::query("UPDATE inertia_notification_digests SET data='{}' WHERE owner='anne'")
-        .execute(&inbox.pool)
+    db::table("inertia_notification_digests")
+        .filter(db::col("owner").eq("anne"))
+        .update(db::values! { data: "{}" })
         .await
         .unwrap();
     let result = queue
@@ -268,9 +272,9 @@ async fn a_batch_that_fails_to_load_stays_queued_while_other_recipients_get_thei
     assert_eq!(result.recipients_sent, 1);
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn digest_retries_failed_channels_and_rechecks_inbox_rows_and_preferences() {
-    let (store, queue, inbox) = stores().await;
+    let (store, queue, inbox) = stores();
     let mut cfg = config();
     cfg.digest_channels.push("sms".into());
     let now = time("2026-11-16T09:00:00Z");
@@ -354,9 +358,9 @@ async fn digest_retries_failed_channels_and_rechecks_inbox_rows_and_preferences(
     );
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn timezone_frequency_pause_and_resume_reschedule_existing_digests_atomically() {
-    let (store, queue, inbox) = stores().await;
+    let (store, queue, inbox) = stores();
     let cfg = config();
     let now = time("2026-11-16T15:00:00Z");
     store
@@ -480,11 +484,11 @@ fn digest_mail_uses_current_titles_translations_absolute_links_and_escaped_marku
     assert!(!mail.html.contains("javascript:") && !mail.text.contains("javascript:"));
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn validation_and_post_commit_events_describe_only_changed_choices() {
     use inertiaui_notifications::preferences::PreferenceEvent;
     use std::sync::{Arc, Mutex};
-    let (store, _, _) = stores().await;
+    let (store, _, _) = stores();
     let mut cfg = config();
     cfg.pause_presets = vec![
         json!("tomorrow"),
@@ -539,9 +543,9 @@ async fn validation_and_post_commit_events_describe_only_changed_choices() {
     assert_eq!(channels, &BTreeMap::from([("mail".into(), false)]));
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn response_matches_the_shared_php_and_javascript_fixture() {
-    let (store, _, _) = stores().await;
+    let (store, _, _) = stores();
     let mut cfg = PreferenceConfig {
         frequencies: vec![Frequency::Daily, Frequency::Weekly],
         notification_hours_enabled: true,
@@ -596,19 +600,13 @@ async fn response_matches_the_shared_php_and_javascript_fixture() {
     assert_eq!(saved.listing(&cfg), fixture);
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn scoped_preferences_use_recipient_config_translations_and_clock() {
     use inertiaui_notifications::{NotificationCenter, Recipient};
     use jiff::SignedDuration;
     use std::sync::Arc;
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-    let mut center = NotificationCenter::new(pool);
+    let mut center = NotificationCenter::new();
     center.config.preferences = config();
-    center.migrate().await.unwrap();
 
     let mut recipient = Recipient::new("User", 42);
     recipient.translate = Arc::new(|text| format!("translated {text}"));
@@ -678,18 +676,12 @@ async fn scoped_preferences_use_recipient_config_translations_and_clock() {
     );
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn global_switches_follow_the_current_channel_configuration() {
     use inertiaui_notifications::{NotificationCenter, Recipient};
 
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-    let mut center = NotificationCenter::new(pool);
+    let mut center = NotificationCenter::new();
     center.config.preferences = config();
-    center.migrate().await.unwrap();
     let recipient = Recipient::new("User", 42);
     center
         .preferences_for(&recipient)

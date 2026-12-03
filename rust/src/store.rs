@@ -1,10 +1,10 @@
-//! The SQLite inbox store: personal notifications, announcements, per-recipient state, thread
-//! mutes and category throttles.
+//! The inbox store: personal notifications, announcements, per-recipient state, thread mutes and
+//! category throttles, on a Laravel database connection.
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use jiff::Timestamp;
+use laravel::db::{self, Builder, Condition, Driver, Expr, IntoExpr, col, values};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sqlx::{QueryBuilder, Row, Sqlite, SqliteConnection, SqlitePool, sqlite::SqliteRow};
 
 use crate::inbox::{
     DeliveryFlags, History, InboxCounts, InboxMessage, InboxPage, InboxScope, Item, ItemState,
@@ -28,7 +28,7 @@ pub struct ChangedItem {
 }
 
 impl ChangedItem {
-    fn new(owner: String, row: Item) -> Result<Self, sqlx::Error> {
+    fn new(owner: String, row: Item) -> laravel::Result<Self> {
         let revision = revision();
         Ok(Self {
             id: row.id.clone(),
@@ -41,7 +41,7 @@ impl ChangedItem {
     }
 
     /// The caller can resolve the recipient's locale and mute settings after the transaction.
-    pub fn localized(&self, scope: &InboxScope) -> Result<Value, sqlx::Error> {
+    pub fn localized(&self, scope: &InboxScope) -> laravel::Result<Value> {
         if scope.owner != self.owner {
             return Err(invalid("inbox owner mismatch"));
         }
@@ -55,7 +55,7 @@ pub(crate) struct ReadNotification {
 }
 
 impl Item {
-    fn state_change(&self, scope: &InboxScope) -> Result<Value, sqlx::Error> {
+    fn state_change(&self, scope: &InboxScope) -> laravel::Result<Value> {
         let item = self.serialize(scope, revision())?;
         Ok(json!({
             "kind": "item", "id": self.id, "readAt": item["readAt"], "seenAt": item["seenAt"],
@@ -77,44 +77,11 @@ pub enum KeyChange<'a> {
     Retract,
 }
 
-/// Durable inbox, shared announcements, per-reader state and thread mutes on one SQLite pool.
-#[derive(Clone, Debug)]
-pub struct InboxStore {
-    /// The SQLite pool that holds the inbox tables.
-    pub pool: SqlitePool,
-}
-
-const SCHEMA: &str = "
-CREATE TABLE IF NOT EXISTS iun_items (
-    pk INTEGER PRIMARY KEY,
-    id TEXT NOT NULL, owner TEXT, kind TEXT NOT NULL,
-    category TEXT, group_key TEXT, context TEXT, unique_key TEXT,
-    message TEXT NOT NULL, history TEXT NOT NULL DEFAULT '{}', keyed INTEGER NOT NULL DEFAULT 0,
-    collapses_until INTEGER, quiet INTEGER NOT NULL DEFAULT 0, throttled INTEGER NOT NULL DEFAULT 0,
-    created INTEGER NOT NULL, audience TEXT, expires INTEGER,
-    UNIQUE (owner,id), UNIQUE(owner,unique_key)
-);
-CREATE UNIQUE INDEX IF NOT EXISTS iun_public_id ON iun_items(id) WHERE owner IS NULL;
-CREATE INDEX IF NOT EXISTS iun_owner_time ON iun_items(owner,created DESC,id DESC);
-CREATE INDEX IF NOT EXISTS iun_collapsible ON iun_items(owner,group_key,context,collapses_until DESC);
-CREATE TABLE IF NOT EXISTS iun_state (
-    item INTEGER NOT NULL REFERENCES iun_items(pk) ON DELETE CASCADE,
-    owner TEXT NOT NULL, read INTEGER, seen INTEGER, archived INTEGER, snoozed INTEGER,
-    result TEXT, dismissed INTEGER, PRIMARY KEY(item, owner)
-);
-CREATE TABLE IF NOT EXISTS iun_delivery_ids (
-    owner TEXT NOT NULL, delivery TEXT NOT NULL, item INTEGER NOT NULL REFERENCES iun_items(pk) ON DELETE CASCADE,
-    PRIMARY KEY(owner,delivery)
-);
-CREATE INDEX IF NOT EXISTS iun_delivery_item ON iun_delivery_ids(item);
-CREATE TABLE IF NOT EXISTS iun_mutes (owner TEXT NOT NULL, group_key TEXT NOT NULL, PRIMARY KEY(owner,group_key));
-CREATE TABLE IF NOT EXISTS iun_throttles (owner TEXT NOT NULL, category TEXT NOT NULL, hits INTEGER NOT NULL,
-    expires INTEGER NOT NULL, PRIMARY KEY(owner,category));
-CREATE TRIGGER IF NOT EXISTS iun_item_cleanup AFTER DELETE ON iun_items BEGIN
-    DELETE FROM iun_state WHERE item=OLD.pk;
-    DELETE FROM iun_delivery_ids WHERE item=OLD.pk;
-END;
-";
+/// Durable inbox, shared announcements, per-reader state and thread mutes, on the application's
+/// default database connection.
+#[derive(Clone, Copy, Debug, Default)]
+#[non_exhaustive]
+pub struct InboxStore {}
 
 #[derive(Serialize, Deserialize)]
 struct Cursor {
@@ -124,8 +91,8 @@ struct Cursor {
     previous: bool,
 }
 impl Cursor {
-    fn from_row(row: &Item, previous: bool) -> Result<String, sqlx::Error> {
-        Ok(URL_SAFE_NO_PAD.encode(encode(&Self {
+    fn from_row(row: &Item, previous: bool) -> laravel::Result<String> {
+        Ok(URL_SAFE_NO_PAD.encode(serde_json::to_string(&Self {
             created: row.created,
             id: row.id.clone(),
             previous,
@@ -133,155 +100,274 @@ impl Cursor {
     }
 }
 
-fn encode<T: Serialize>(value: &T) -> Result<String, sqlx::Error> {
-    serde_json::to_string(value).map_err(|e| sqlx::Error::Encode(Box::new(e)))
-}
-fn decode<T: serde::de::DeserializeOwned>(value: &str) -> Result<T, sqlx::Error> {
-    serde_json::from_str(value).map_err(|e| sqlx::Error::Decode(Box::new(e)))
-}
 fn now() -> i64 {
     Timestamp::now().as_second()
 }
 
-fn item(row: &SqliteRow) -> Result<Item, sqlx::Error> {
-    Ok(Item {
-        pk: row.try_get("pk")?,
-        id: row.try_get("id")?,
-        kind: row.try_get("kind")?,
-        category: row.try_get("category")?,
-        group: row.try_get("group_key")?,
-        context: row.try_get("context")?,
-        message: decode(row.try_get("message")?)?,
-        history: decode(row.try_get("history")?)?,
-        collapsed: row.try_get::<Option<i64>, _>("collapses_until")?.is_some(),
-        keyed: row.try_get("keyed")?,
-        announcement: row.try_get::<Option<&str>, _>("owner")?.is_none(),
-        muted: row.try_get("muted")?,
-        flags: DeliveryFlags {
-            quiet: row.try_get("quiet")?,
-            throttled: row.try_get("throttled")?,
-        },
-        created: row.try_get("created")?,
-        expires: row.try_get("expires")?,
-        state: ItemState {
-            read: row.try_get("read")?,
-            seen: row.try_get("seen")?,
-            archived: row.try_get("archived")?,
-            snoozed: row.try_get("snoozed")?,
-            result: row
-                .try_get::<Option<&str>, _>("result")?
-                .map(decode)
-                .transpose()?,
-        },
-    })
+/// Bind a value as JSON, or write SQL `null`, which every database accepts in a JSON column.
+pub(crate) fn json_or_null(value: Option<impl Serialize>) -> Expr {
+    match value {
+        Some(value) => db::Value::json(value).into_expr(),
+        None => None::<Expr>.into_expr(),
+    }
 }
 
+/// An inbox row with its reader's state, as the queries of [`InboxStore::rows`] and `visible`
+/// select it.
+#[derive(db::FromRow)]
+struct ItemRow {
+    pk: i64,
+    id: String,
+    owner: Option<String>,
+    kind: String,
+    category: Option<String>,
+    group_key: Option<String>,
+    context: Option<String>,
+    #[db(json)]
+    message: InboxMessage,
+    #[db(json)]
+    history: History,
+    collapses_until: Option<i64>,
+    keyed: bool,
+    quiet: bool,
+    throttled: bool,
+    created: i64,
+    expires: Option<i64>,
+    read_at: Option<i64>,
+    seen_at: Option<i64>,
+    archived_at: Option<i64>,
+    snoozed_until: Option<i64>,
+    #[db(json)]
+    result: Option<Value>,
+    muted: i64,
+}
+
+impl ItemRow {
+    fn into_item(self) -> (Option<String>, Item) {
+        let item = Item {
+            pk: self.pk,
+            id: self.id,
+            kind: self.kind,
+            category: self.category,
+            group: self.group_key,
+            context: self.context,
+            message: self.message,
+            history: self.history,
+            collapsed: self.collapses_until.is_some(),
+            keyed: self.keyed,
+            announcement: self.owner.is_none(),
+            muted: self.muted != 0,
+            flags: DeliveryFlags {
+                quiet: self.quiet,
+                throttled: self.throttled,
+            },
+            created: self.created,
+            expires: self.expires,
+            state: ItemState {
+                read: self.read_at,
+                seen: self.seen_at,
+                archived: self.archived_at,
+                snoozed: self.snoozed_until,
+                result: self.result,
+            },
+        };
+        (self.owner, item)
+    }
+}
+
+/// A row's message, for edits that keep everything else.
+#[derive(db::FromRow)]
+struct Content {
+    pk: i64,
+    #[db(json)]
+    message: InboxMessage,
+}
+
+fn item(row: ItemRow) -> Item {
+    row.into_item().1
+}
+
+/// The columns a recipient's counts and bulk changes read, or whole rows.
 #[derive(Clone, Copy)]
 enum Projection {
     Item,
     State,
 }
 
-/// Counts and bulk operations only read state columns; avoid loading large message histories into their CTE.
-fn visible(
-    scope: &InboxScope,
-    at: i64,
-    across_contexts: bool,
-    projection: Projection,
-) -> Result<QueryBuilder<Sqlite>, sqlx::Error> {
-    let mut q = QueryBuilder::new("WITH visible AS (SELECT ");
-    match projection {
-        Projection::Item => q.push("i.*, s.result, (m.group_key IS NOT NULL) AS muted"),
-        Projection::State => q.push("i.pk, i.id, i.category, i.created"),
-    };
-    q.push(
-        ", s.read, s.seen, s.archived, s.snoozed FROM iun_items i
-        LEFT JOIN iun_state s ON s.item = i.pk AND s.owner = ",
-    )
-    .push_bind(scope.owner.clone());
-    if matches!(projection, Projection::Item) {
-        q.push(" LEFT JOIN iun_mutes m ON m.group_key = i.group_key AND m.owner = ")
-            .push_bind(scope.owner.clone());
-    }
-    q.push(" WHERE (i.owner=").push_bind(scope.owner.clone());
-    if !across_contexts && let Some(ctx) = &scope.context {
-        q.push(" AND (i.context IS NULL OR i.context=")
-            .push_bind(ctx.clone())
-            .push(")");
-    }
-    q.push(") OR (i.owner IS NULL AND s.dismissed IS NULL AND (i.expires IS NULL OR i.expires>")
-        .push_bind(at);
-    q.push(") AND (i.context IS NULL OR i.context=")
-        .push_bind(scope.context.clone())
-        .push(")");
-    q.push(" AND (i.audience IS NULL OR i.audience IN (SELECT value FROM json_each(")
-        .push_bind(encode(&scope.audiences)?)
-        .push(")))");
-    q.push(" AND (i.category IS NULL OR i.category NOT IN (SELECT value FROM json_each(")
-        .push_bind(encode(&scope.disabled_categories)?)
-        .push("))))) ");
-    Ok(q)
+/// The counts query's row: a category's unread and unseen counts, or one of the newest items.
+#[derive(db::FromRow)]
+struct CountRow {
+    category: Option<String>,
+    unread: i64,
+    unseen: i64,
+    id: Option<String>,
+    created: Option<i64>,
 }
 
-fn active(q: &mut QueryBuilder<Sqlite>, at: i64) {
-    q.push("archived IS NULL AND (snoozed IS NULL OR snoozed<=")
-        .push_bind(at)
-        .push(")");
+fn active(at: i64) -> Condition {
+    col("archived_at").is_null() & (col("snoozed_until").is_null() | col("snoozed_until").le(at))
 }
 
-async fn get_item(
-    conn: &mut SqliteConnection,
-    scope: &InboxScope,
-    id: &str,
-    at: i64,
-) -> Result<Option<Item>, sqlx::Error> {
-    let mut q = visible(scope, at, true, Projection::Item)?;
-    q.push("SELECT * FROM visible WHERE id=")
-        .push_bind(id.to_owned())
-        .push(" ORDER BY owner IS NULL LIMIT 1");
-    q.build()
-        .fetch_optional(conn)
-        .await?
-        .as_ref()
-        .map(item)
-        .transpose()
+/// The custom tab's data value at `field` of the message's `with` data, compared in JSON type
+/// too: a JSON `true` doesn't match the number `1`.
+fn tab_data(driver: Driver, field: &String, value: &Value) -> laravel::Result<Condition> {
+    Ok(match driver {
+        Driver::Sqlite => {
+            let encoded = serde_json::to_string(value)?;
+            db::raw!(
+                "exists (select 1 from json_each(message, '$.meta') t where t.key = {field} and \
+                 t.value = json_extract({encoded}, '$') and t.type = json_type({encoded}, '$'))"
+            )
+            .into()
+        }
+        _ => col(format!("message->meta->{field}")).json_contains(db::Value::json(value)),
+    })
 }
 
 impl InboxStore {
-    /// Create a store on this pool. Call `migrate` before the first read or write.
-    pub fn new(pool: SqlitePool) -> Self {
-        Self { pool }
+    /// Create a store. The [`migrations`](crate::migrations) create its tables.
+    pub fn new() -> Self {
+        Self {}
     }
 
-    /// Create the inbox tables, indexes and cleanup trigger when they do not exist yet.
-    pub async fn migrate(&self) -> Result<(), sqlx::Error> {
-        let mut tx = crate::begin_write(&self.pool).await?;
-        sqlx::raw_sql(SCHEMA).execute(&mut *tx).await?;
-        tx.commit().await
+    /// Personal rows with their owner's state and mute, for changes that span recipients.
+    fn rows(&self) -> Builder {
+        db::table("iun_items as i")
+            .left_join(
+                "iun_state as s",
+                col("s.item").eq(col("i.pk")) & col("s.owner").eq(col("i.owner")),
+            )
+            .left_join(
+                "iun_mutes as m",
+                col("m.group_key").eq(col("i.group_key")) & col("m.owner").eq(col("i.owner")),
+            )
+            .select([
+                "i.*",
+                "s.read_at",
+                "s.seen_at",
+                "s.archived_at",
+                "s.snoozed_until",
+                "s.result",
+            ])
+            .add_select(
+                [db::raw!("case when m.group_key is null then 0 else 1 end").alias("muted")],
+            )
+            .filter(!col("i.owner").is_null())
+    }
+
+    /// The items the scope may see: its personal notifications, in its context unless
+    /// `across_contexts`, and the announcements of its context and audiences that it hasn't
+    /// dismissed, that haven't expired and whose category it hasn't turned off.
+    fn visible(
+        &self,
+        scope: &InboxScope,
+        at: i64,
+        across_contexts: bool,
+        projection: Projection,
+    ) -> Builder {
+        let owner = scope.owner.as_str();
+        let query = db::table("iun_items as i").left_join(
+            "iun_state as s",
+            col("s.item").eq(col("i.pk")) & col("s.owner").eq(owner),
+        );
+        // Counts and bulk changes only read state, so they leave large messages and histories out.
+        let query = match projection {
+            Projection::Item => query
+                .left_join(
+                    "iun_mutes as m",
+                    col("m.group_key").eq(col("i.group_key")) & col("m.owner").eq(owner),
+                )
+                .select(["i.*", "s.result"])
+                .add_select([
+                    db::raw!("case when m.group_key is null then 0 else 1 end").alias("muted")
+                ]),
+            Projection::State => query.select(["i.pk", "i.id", "i.category", "i.created"]),
+        };
+        let mut personal = col("i.owner").eq(owner);
+        if !across_contexts && let Some(context) = &scope.context {
+            personal &= col("i.context").is_null() | col("i.context").eq(context);
+        }
+        let announcement = col("i.owner").is_null()
+            & col("s.dismissed_at").is_null()
+            & (col("i.expires").is_null() | col("i.expires").gt(at))
+            & (col("i.context").is_null() | col("i.context").eq(scope.context.as_deref()))
+            & (col("i.audience").is_null() | col("i.audience").is_in(&scope.audiences))
+            & (col("i.category").is_null()
+                | col("i.category").is_not_in(&scope.disabled_categories));
+        query
+            .add_select(["s.read_at", "s.seen_at", "s.archived_at", "s.snoozed_until"])
+            .filter(personal | announcement)
+    }
+
+    fn visible_items(&self, scope: &InboxScope, at: i64, across_contexts: bool) -> Builder {
+        db::table(db::sub(
+            self.visible(scope, at, across_contexts, Projection::Item),
+            "visible",
+        ))
+    }
+
+    async fn get_item(
+        &self,
+        scope: &InboxScope,
+        id: &str,
+        at: i64,
+    ) -> laravel::Result<Option<Item>> {
+        Ok(self
+            .visible_items(scope, at, true)
+            .filter(col("id").eq(id))
+            // A personal notification wins over an announcement with the same ID.
+            .order_by(db::raw!("case when owner is null then 1 else 0 end"))
+            .first::<ItemRow>()
+            .await?
+            .map(item))
     }
 
     /// Return the scope's [`InboxCounts`] as a JSON object.
-    pub async fn summary(&self, scope: &InboxScope) -> Result<Value, sqlx::Error> {
+    pub async fn summary(&self, scope: &InboxScope) -> laravel::Result<Value> {
         Ok(json!(self.counts(scope).await?))
     }
 
     /// Read counts using an already resolved inbox scope.
-    pub async fn counts(&self, scope: &InboxScope) -> Result<InboxCounts, sqlx::Error> {
-        let mut conn = self.pool.acquire().await?;
-        Self::counts_at(&mut conn, scope, now(), revision()).await
+    pub async fn counts(&self, scope: &InboxScope) -> laravel::Result<InboxCounts> {
+        self.counts_at(scope, now(), revision()).await
     }
 
+    /// One statement reads the category counts and the newest items, so they agree on every
+    /// database.
     async fn counts_at(
-        conn: &mut SqliteConnection,
+        &self,
         scope: &InboxScope,
         at: i64,
         rev: i64,
-    ) -> Result<InboxCounts, sqlx::Error> {
-        let mut q = visible(scope, at, false, Projection::State)?;
-        q.push("SELECT category, SUM(read IS NULL) unread,SUM(seen IS NULL) unseen,NULL AS id,NULL AS created FROM visible WHERE ");
-        active(&mut q, at);
-        q.push(" GROUP BY category UNION ALL SELECT NULL,0,0,id,created FROM visible WHERE created=(SELECT MAX(created) FROM visible) ORDER BY id");
-        let rows = q.build().fetch_all(conn).await?;
+    ) -> laravel::Result<InboxCounts> {
+        let visible = || {
+            db::table(db::sub(
+                self.visible(scope, at, false, Projection::State),
+                "visible",
+            ))
+        };
+        let categories = visible()
+            .select(["category"])
+            .add_select([
+                db::raw!("sum(case when read_at is null then 1 else 0 end)").alias("unread"),
+                db::raw!("sum(case when seen_at is null then 1 else 0 end)").alias("unseen"),
+                db::raw!("null").alias("id"),
+                db::raw!("null").alias("created"),
+            ])
+            .filter(active(at))
+            .group_by(["category"]);
+        let newest = visible().select([col("created").max()]);
+        let latest = visible()
+            .select([
+                db::raw!("null").alias("category"),
+                db::raw!("0").alias("unread"),
+                db::raw!("0").alias("unseen"),
+            ])
+            .add_select(["id", "created"])
+            .filter(col("created").eq(newest));
+        let rows = db::union_all([categories, latest])
+            .get::<CountRow>()
+            .await?;
         let mut counts = InboxCounts {
             context: scope.context.clone(),
             revision: rev,
@@ -289,20 +375,22 @@ impl InboxStore {
         };
         let mut latest = None;
         for row in rows {
-            if let Some(id) = row.try_get::<Option<String>, _>("id")? {
+            if let Some(id) = row.id {
                 counts.latest_ids.push(id);
-                latest = row.try_get::<Option<i64>, _>("created")?;
+                latest = row.created;
             } else {
-                let count: u64 = row.try_get("unread")?;
-                counts.unread += count;
-                counts.unseen += row.try_get::<u64, _>("unseen")?;
-                if count > 0
-                    && let Some(category) = row.try_get::<Option<String>, _>("category")?
+                let unread = u64::try_from(row.unread)?;
+                counts.unread += unread;
+                counts.unseen += u64::try_from(row.unseen)?;
+                if unread > 0
+                    && let Some(category) = row.category
                 {
-                    counts.categories.insert(category, count);
+                    counts.categories.insert(category, unread);
                 }
             }
         }
+        counts.latest_ids.sort();
+        counts.categories.sort_keys();
         counts.latest = latest
             .map(Timestamp::from_second)
             .transpose()
@@ -312,11 +400,7 @@ impl InboxStore {
 
     /// Return a page of the scope's items as the JSON endpoint's `items`, `nextCursor` and
     /// `counts`. Fails when `per_page` is not from 1 to 100.
-    pub async fn page(
-        &self,
-        scope: &InboxScope,
-        options: &ListOptions,
-    ) -> Result<Value, sqlx::Error> {
+    pub async fn page(&self, scope: &InboxScope, options: &ListOptions) -> laravel::Result<Value> {
         let page = self.paginate(scope, options).await?;
         Ok(json!({"items": page.items, "nextCursor": page.next_cursor, "counts": page.counts}))
     }
@@ -327,7 +411,7 @@ impl InboxStore {
         &self,
         scope: &InboxScope,
         options: &ListOptions,
-    ) -> Result<InboxPage, sqlx::Error> {
+    ) -> laravel::Result<InboxPage> {
         if !(1..=100).contains(&options.per_page) {
             return Err(invalid("per_page must be from 1 to 100"));
         }
@@ -336,67 +420,53 @@ impl InboxStore {
             .as_deref()
             .and_then(|value| URL_SAFE_NO_PAD.decode(value).ok())
             .and_then(|bytes| serde_json::from_slice(&bytes).ok());
-        let mut tx = self.pool.begin().await?;
         let (at, rev) = (now(), revision());
-        let counts = Self::counts_at(&mut tx, scope, at, rev).await?;
-        let mut q = visible(scope, at, false, Projection::Item)?;
-        q.push("SELECT * FROM visible WHERE ");
-        match options.filter.as_str() {
-            "archived" => {
-                q.push("archived IS NOT NULL");
-            }
-            "snoozed" => {
-                q.push("archived IS NULL AND snoozed>").push_bind(at);
-            }
-            filter => {
-                active(&mut q, at);
-                if filter == "unread" {
-                    q.push(" AND read IS NULL");
-                }
-            }
-        }
-        for cat in [&options.category, &options.tab_category]
+        let previous = cursor.as_ref().is_some_and(|c| c.previous);
+        let mut query = self.visible_items(scope, at, false);
+        query = match options.filter.as_str() {
+            "archived" => query.filter(!col("archived_at").is_null()),
+            "snoozed" => query.filter(col("archived_at").is_null() & col("snoozed_until").gt(at)),
+            "unread" => query.filter(active(at) & col("read_at").is_null()),
+            _ => query.filter(active(at)),
+        };
+        for category in [&options.category, &options.tab_category]
             .into_iter()
             .flatten()
         {
-            q.push(" AND category=").push_bind(cat.clone());
+            query = query.filter(col("category").eq(category));
         }
-        for (field, val) in &options.tab_data {
-            // Compare JSON types as well: SQLite otherwise equates true with integer 1.
-            q.push(" AND EXISTS (SELECT 1 FROM json_each(message,'$.meta') t WHERE t.key=")
-                .push_bind(field.clone())
-                .push(" AND t.value=json_extract(")
-                .push_bind(encode(val)?)
-                .push(",'$') AND t.type=json_type(")
-                .push_bind(encode(val)?)
-                .push(",'$'))");
+        let driver = db::default_connection()?.driver();
+        for (field, value) in &options.tab_data {
+            query = query.filter(tab_data(driver, field, value)?);
         }
-        let previous = cursor.as_ref().is_some_and(|c| c.previous);
         if let Some(c) = &cursor {
-            q.push(if previous {
-                " AND (created,id)>("
+            query = query.filter(if previous {
+                col("created").gt(c.created) | (col("created").eq(c.created) & col("id").gt(&c.id))
             } else {
-                " AND (created,id)<("
-            })
-            .push_bind(c.created)
-            .push(",")
-            .push_bind(c.id.clone())
-            .push(")");
+                col("created").lt(c.created) | (col("created").eq(c.created) & col("id").lt(&c.id))
+            });
         }
-        let order = if previous {
-            " ORDER BY created ASC,id ASC LIMIT "
+        query = if previous {
+            query
+                .order_by(col("created").asc())
+                .order_by(col("id").asc())
         } else {
-            " ORDER BY created DESC,id DESC LIMIT "
+            query
+                .order_by(col("created").desc())
+                .order_by(col("id").desc())
         };
-        q.push(order).push_bind(i64::from(options.per_page) + 1);
-        let mut rows = q.build().fetch_all(&mut *tx).await?;
-        tx.commit().await?;
+        let query = query.limit(u64::from(options.per_page) + 1);
+        let (counts, mut rows) = db::transaction(async |_| {
+            let counts = self.counts_at(scope, at, rev).await?;
+            Ok((counts, query.get::<ItemRow>().await?))
+        })
+        .await?;
         let has_more = rows.len() > options.per_page as usize;
         rows.truncate(options.per_page as usize);
         if previous {
             rows.reverse();
         }
-        let rows: Vec<_> = rows.iter().map(item).collect::<Result<_, _>>()?;
+        let rows: Vec<Item> = rows.into_iter().map(item).collect();
         let may_go_back = if previous { has_more } else { cursor.is_some() };
         let may_go_forward = if previous { true } else { has_more };
         let previous_cursor = rows
@@ -412,7 +482,7 @@ impl InboxStore {
         let items = rows
             .iter()
             .map(|row| row.serialize(scope, rev))
-            .collect::<Result<_, _>>()?;
+            .collect::<laravel::Result<_>>()?;
         Ok(InboxPage {
             items,
             previous_cursor,
@@ -424,10 +494,9 @@ impl InboxStore {
 
     /// Return a visible notification or announcement by ID, serialized for the scope, or `None`.
     /// Unlike lists, this includes personal notifications of other contexts.
-    pub async fn find(&self, scope: &InboxScope, id: &str) -> Result<Option<Value>, sqlx::Error> {
-        let mut conn = self.pool.acquire().await?;
+    pub async fn find(&self, scope: &InboxScope, id: &str) -> laravel::Result<Option<Value>> {
         let rev = revision();
-        get_item(&mut conn, scope, id, now())
+        self.get_item(scope, id, now())
             .await?
             .map(|i| i.serialize(scope, rev))
             .transpose()
@@ -441,7 +510,7 @@ impl InboxStore {
         id: &str,
         kind: &str,
         message: &InboxMessage,
-    ) -> Result<RecordOutcome, sqlx::Error> {
+    ) -> laravel::Result<RecordOutcome> {
         self.record_with_flags(owner, id, kind, message, DeliveryFlags::default())
             .await
     }
@@ -454,7 +523,7 @@ impl InboxStore {
         kind: &str,
         message: &InboxMessage,
         flags: DeliveryFlags,
-    ) -> Result<RecordOutcome, sqlx::Error> {
+    ) -> laravel::Result<RecordOutcome> {
         self.record_for_scope(&InboxScope::new(owner), id, kind, message, flags, None)
             .await
     }
@@ -468,7 +537,7 @@ impl InboxStore {
         message: &InboxMessage,
         flags: DeliveryFlags,
         throttle: Option<&crate::Throttle>,
-    ) -> Result<RecordOutcome, sqlx::Error> {
+    ) -> laravel::Result<RecordOutcome> {
         self.record_for_scope(&InboxScope::new(owner), id, kind, message, flags, throttle)
             .await
     }
@@ -482,7 +551,7 @@ impl InboxStore {
         message: &InboxMessage,
         flags: DeliveryFlags,
         throttle: Option<&crate::Throttle>,
-    ) -> Result<RecordOutcome, sqlx::Error> {
+    ) -> laravel::Result<RecordOutcome> {
         self.record_inner(
             scope,
             id,
@@ -505,7 +574,7 @@ impl InboxStore {
         message: &InboxMessage,
         sent: i64,
         read: Option<i64>,
-    ) -> Result<RecordOutcome, sqlx::Error> {
+    ) -> laravel::Result<RecordOutcome> {
         self.record_inner(
             &InboxScope::new(owner),
             id,
@@ -528,178 +597,172 @@ impl InboxStore {
         mut flags: DeliveryFlags,
         throttle: Option<(u32, u32)>,
         import: Option<(i64, Option<i64>)>,
-    ) -> Result<RecordOutcome, sqlx::Error> {
+    ) -> laravel::Result<RecordOutcome> {
         message.validate()?;
-        let mut tx = crate::begin_write(&self.pool).await?;
         let owner = scope.owner.as_str();
         let at = import.map_or_else(now, |s| s.0);
-        let key = message.key.as_ref().or(message.once.as_ref());
-        let mut existing = sqlx::query(
-            " SELECT i.id FROM iun_items i JOIN iun_delivery_ids d ON d.item = i.pk WHERE d.owner
-             = ? AND d.delivery = ?",
-        )
-        .bind(owner)
-        .bind(id)
-        .fetch_optional(&mut *tx)
-        .await?;
-        let already_delivered = existing.is_some();
-        if existing.is_none()
-            && let Some(key) = key
-        {
-            existing = sqlx::query("SELECT id FROM iun_items WHERE owner=? AND unique_key=?")
-                .bind(owner)
-                .bind(key)
-                .fetch_optional(&mut *tx)
+        let key = message.key.as_deref().or(message.once.as_deref());
+        crate::write(async || {
+            let mut existing: Option<String> = db::table("iun_items as i")
+                .join("iun_delivery_ids as d", col("d.item").eq(col("i.pk")))
+                .filter(col("d.owner").eq(owner) & col("d.delivery").eq(id))
+                .value("i.id")
                 .await?;
-        }
-        if existing.is_none() && import.is_none() && message.collapse_minutes.is_some() {
-            existing = sqlx::query(
-                " SELECT i.id FROM iun_items i LEFT JOIN iun_state s ON s.item = i.pk AND s.owner
-                 = i.owner WHERE i.owner = ? AND i.context IS ? AND i.group_key = ? AND
-                 i.collapses_until>? AND s.archived IS NULL AND (s.snoozed IS NULL OR
-                 s.snoozed<=?) ORDER BY i.collapses_until DESC, i.pk DESC LIMIT 1",
-            )
-            .bind(owner)
-            .bind(&message.context)
-            .bind(&message.group)
-            .bind(at)
-            .bind(at)
-            .fetch_optional(&mut *tx)
-            .await?;
-        }
-        let target = existing
-            .map(|row| row.try_get::<String, _>("id"))
-            .transpose()?;
-        let mut history = History::default();
-        let mut pk = None;
-        if let Some(target) = target.as_deref() {
-            let row = get_item(&mut tx, scope, target, at)
-                .await?
-                .ok_or(sqlx::Error::RowNotFound)?;
-            let replacing = message.key.is_some()
-                && row.keyed
-                && message
-                    .once
-                    .as_ref()
-                    .is_none_or(|key| !row.history.once.contains(key));
-            if already_delivered
-                || import.is_some()
-                || (!replacing && message.collapse_minutes.is_none())
+            let already_delivered = existing.is_some();
+            if existing.is_none()
+                && let Some(key) = key
             {
-                let outcome = RecordOutcome {
-                    item: row.serialize(scope, revision())?,
-                    changed: false,
-                    throttled: row.flags.throttled,
-                };
-                tx.commit().await?;
-                return Ok(outcome);
-            }
-            pk = Some(row.pk);
-            history = row.history;
-        }
-        if let (Some((limit, window)), Some(category)) = (throttle, message.category.as_ref()) {
-            let hits: i64 = sqlx::query_scalar(
-                " INSERT INTO iun_throttles(owner, category, hits, expires) VALUES (?,?,1,?) ON
-                 CONFLICT(owner, category) DO UPDATE SET hits = CASE WHEN expires<=? THEN 1 ELSE
-                 hits+1 END, expires = CASE WHEN expires<=? THEN excluded.expires ELSE expires
-                 END RETURNING hits",
-            )
-            .bind(owner)
-            .bind(category)
-            .bind(at + i64::from(window))
-            .bind(at)
-            .bind(at)
-            .fetch_one(&mut *tx)
-            .await?;
-            flags.throttled = hits > i64::from(limit);
-        }
-        history.add(id, message);
-        let encoded = encode(message)?;
-        let stored_history = encode(&history)?;
-        let pk = if let Some(pk) = pk {
-            sqlx::query(
-                " UPDATE iun_items SET kind = ?, category = ?, group_key = ?, context = ?, message
-                 = ?, history = ?, created = ?, quiet = ?, throttled = ? WHERE pk = ?",
-            )
-            .bind(kind)
-            .bind(&message.category)
-            .bind(&message.group)
-            .bind(&message.context)
-            .bind(encoded)
-            .bind(stored_history)
-            .bind(at)
-            .bind(flags.quiet)
-            .bind(flags.throttled)
-            .bind(pk)
-            .execute(&mut *tx)
-            .await?;
-            sqlx::query(
-                " UPDATE iun_state SET read = NULL, seen = NULL, result = NULL, archived = CASE
-                 WHEN ? THEN NULL ELSE archived END, snoozed = CASE WHEN ? THEN NULL ELSE snoozed
-                 END WHERE item = ? AND owner = ?",
-            )
-            .bind(message.key.is_some())
-            .bind(message.key.is_some())
-            .bind(pk)
-            .bind(owner)
-            .execute(&mut *tx)
-            .await?;
-            pk
-        } else {
-            let end = if import.is_none() {
-                message.collapse_minutes.map(|m| at + i64::from(m) * 60)
-            } else {
-                None
-            };
-            let pk = sqlx::query(
-                " INSERT INTO iun_items(id, owner, kind, category, group_key, context, unique_key,
-                 message, history, keyed, collapses_until, quiet, throttled, created) VALUES
-                 (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            )
-            .bind(id)
-            .bind(owner)
-            .bind(kind)
-            .bind(&message.category)
-            .bind(&message.group)
-            .bind(&message.context)
-            .bind(key)
-            .bind(encoded)
-            .bind(stored_history)
-            .bind(message.key.is_some())
-            .bind(end)
-            .bind(flags.quiet)
-            .bind(flags.throttled)
-            .bind(at)
-            .execute(&mut *tx)
-            .await?
-            .last_insert_rowid();
-            if let Some((sent, read)) = import {
-                sqlx::query("INSERT INTO iun_state(item,owner,read,seen) VALUES(?,?,?,?)")
-                    .bind(pk)
-                    .bind(owner)
-                    .bind(read)
-                    .bind(sent)
-                    .execute(&mut *tx)
+                existing = db::table("iun_items")
+                    .filter(col("owner").eq(owner) & col("unique_key").eq(key))
+                    .value("id")
                     .await?;
             }
-            pk
-        };
-        sqlx::query("INSERT INTO iun_delivery_ids(owner,delivery,item) VALUES(?,?,?)")
-            .bind(owner)
-            .bind(id)
-            .bind(pk)
-            .execute(&mut *tx)
-            .await?;
-        let row = get_item(&mut tx, scope, target.as_deref().unwrap_or(id), at)
-            .await?
-            .ok_or(sqlx::Error::RowNotFound)?;
-        let item = row.serialize(scope, revision())?;
-        tx.commit().await?;
-        Ok(RecordOutcome {
-            item,
-            changed: true,
-            throttled: flags.throttled,
+            if existing.is_none() && import.is_none() && message.collapse_minutes.is_some() {
+                existing = db::table("iun_items as i")
+                    .left_join(
+                        "iun_state as s",
+                        col("s.item").eq(col("i.pk")) & col("s.owner").eq(col("i.owner")),
+                    )
+                    .filter(
+                        col("i.owner").eq(owner)
+                            & col("i.context").eq(message.context.as_deref())
+                            & col("i.group_key").eq(message.group.as_deref())
+                            & col("i.collapses_until").gt(at)
+                            & col("s.archived_at").is_null()
+                            & (col("s.snoozed_until").is_null() | col("s.snoozed_until").le(at)),
+                    )
+                    .order_by(col("i.collapses_until").desc())
+                    .order_by(col("i.pk").desc())
+                    .value("i.id")
+                    .await?;
+            }
+            let mut history = History::default();
+            let mut pk = None;
+            if let Some(target) = existing.as_deref() {
+                let row = self
+                    .get_item(scope, target, at)
+                    .await?
+                    .ok_or_else(|| laravel::Error::msg("the inbox row disappeared"))?;
+                let replacing = message.key.is_some()
+                    && row.keyed
+                    && message
+                        .once
+                        .as_ref()
+                        .is_none_or(|key| !row.history.once.contains(key));
+                if already_delivered
+                    || import.is_some()
+                    || (!replacing && message.collapse_minutes.is_none())
+                {
+                    return Ok(RecordOutcome {
+                        item: row.serialize(scope, revision())?,
+                        changed: false,
+                        throttled: row.flags.throttled,
+                    });
+                }
+                pk = Some(row.pk);
+                history = row.history;
+            }
+            if let (Some((limit, window)), Some(category)) = (throttle, message.category.as_deref())
+            {
+                let throttles = db::table("iun_throttles")
+                    .filter(col("owner").eq(owner) & col("category").eq(category));
+                let (hits, expires) = match throttles
+                    .select(["hits", "expires"])
+                    .first::<(i64, i64)>()
+                    .await?
+                {
+                    Some((hits, expires)) if expires > at => (hits + 1, expires),
+                    _ => (1, at + i64::from(window)),
+                };
+                db::table("iun_throttles")
+                    .upsert(
+                        values! { owner: owner, category: category, hits: hits, expires: expires },
+                        ["owner", "category"],
+                        ["hits", "expires"],
+                    )
+                    .await?;
+                flags.throttled = hits > i64::from(limit);
+            }
+            history.add(id, message);
+            let pk = if let Some(pk) = pk {
+                db::table("iun_items")
+                    .filter(col("pk").eq(pk))
+                    .update(values! {
+                        kind: kind,
+                        category: message.category.as_deref(),
+                        group_key: message.group.as_deref(),
+                        context: message.context.as_deref(),
+                        message: db::Value::json(message),
+                        history: db::Value::json(&history),
+                        created: at,
+                        quiet: flags.quiet,
+                        throttled: flags.throttled,
+                    })
+                    .await?;
+                let mut reset = values! {
+                    read_at: None::<i64>,
+                    seen_at: None::<i64>,
+                    result: None::<Expr>,
+                };
+                // A replacement by key brings the row back to the top of the inbox.
+                if message.key.is_some() {
+                    reset = reset
+                        .set("archived_at", None::<i64>)
+                        .set("snoozed_until", None::<i64>);
+                }
+                db::table("iun_state")
+                    .filter(col("item").eq(pk) & col("owner").eq(owner))
+                    .update(reset)
+                    .await?;
+                pk
+            } else {
+                let end = if import.is_none() {
+                    message.collapse_minutes.map(|m| at + i64::from(m) * 60)
+                } else {
+                    None
+                };
+                let pk = db::table("iun_items")
+                    .insert_get_id(
+                        values! {
+                            id: id,
+                            owner: owner,
+                            kind: kind,
+                            category: message.category.as_deref(),
+                            group_key: message.group.as_deref(),
+                            context: message.context.as_deref(),
+                            unique_key: key,
+                            message: db::Value::json(message),
+                            history: db::Value::json(&history),
+                            keyed: message.key.is_some(),
+                            collapses_until: end,
+                            quiet: flags.quiet,
+                            throttled: flags.throttled,
+                            created: at,
+                        },
+                        "pk",
+                    )
+                    .await?;
+                if let Some((sent, read)) = import {
+                    db::table("iun_state")
+                        .insert(values! { item: pk, owner: owner, read_at: read, seen_at: sent })
+                        .await?;
+                }
+                pk
+            };
+            db::table("iun_delivery_ids")
+                .insert(values! { owner: owner, delivery: id, item: pk })
+                .await?;
+            let row = self
+                .get_item(scope, existing.as_deref().unwrap_or(id), at)
+                .await?
+                .ok_or_else(|| laravel::Error::msg("the inbox row disappeared"))?;
+            Ok(RecordOutcome {
+                item: row.serialize(scope, revision())?,
+                changed: true,
+                throttled: flags.throttled,
+            })
         })
+        .await
     }
 
     /// Resolve an original delivery after it collapsed into a row or replaced one by key.
@@ -707,16 +770,18 @@ impl InboxStore {
         &self,
         owner: &str,
         delivery_id: &str,
-    ) -> Result<Option<StoredDelivery>, sqlx::Error> {
-        let mut q = visible(&InboxScope::new(owner), now(), true, Projection::Item)?;
-        q.push("SELECT v.* FROM visible v JOIN iun_delivery_ids d ON d.item=v.pk WHERE d.owner=")
-            .push_bind(owner.to_owned())
-            .push(" AND d.delivery=")
-            .push_bind(delivery_id.to_owned());
-        let Some(row) = q.build().fetch_optional(&self.pool).await? else {
+    ) -> laravel::Result<Option<StoredDelivery>> {
+        let Some(row) = self
+            .visible_items(&InboxScope::new(owner), now(), true)
+            .join("iun_delivery_ids as d", col("d.item").eq(col("visible.pk")))
+            .select(["visible.*"])
+            .filter(col("d.owner").eq(owner) & col("d.delivery").eq(delivery_id))
+            .first::<ItemRow>()
+            .await?
+        else {
             return Ok(None);
         };
-        let row = item(&row)?;
+        let row = item(row);
         let superseded = row.keyed && row.history.ids.last().is_some_and(|id| id != delivery_id);
         let collapsed = if row.keyed {
             Some(json!({"ids": row.history.ids, "once": row.history.once}))
@@ -742,11 +807,7 @@ impl InboxStore {
     }
 
     /// Return the owner's personal notification by ID, untranslated, or `None`.
-    pub async fn find_notification(
-        &self,
-        owner: &str,
-        id: &str,
-    ) -> Result<Option<Value>, sqlx::Error> {
+    pub async fn find_notification(&self, owner: &str, id: &str) -> laravel::Result<Option<Value>> {
         self.find_personal(&InboxScope::new(owner), id).await
     }
     /// Return a personal notification by ID from any context, serialized for the scope, or
@@ -755,55 +816,38 @@ impl InboxStore {
         &self,
         scope: &InboxScope,
         id: &str,
-    ) -> Result<Option<Value>, sqlx::Error> {
-        let mut q = visible(scope, now(), true, Projection::Item)?;
-        q.push("SELECT * FROM visible WHERE owner IS NOT NULL AND id=")
-            .push_bind(id.to_owned());
-        q.build()
-            .fetch_optional(&self.pool)
+    ) -> laravel::Result<Option<Value>> {
+        self.visible_items(scope, now(), true)
+            .filter(!col("owner").is_null() & col("id").eq(id))
+            .first::<ItemRow>()
             .await?
-            .as_ref()
-            .map(|r| item(r)?.serialize(scope, revision()))
+            .map(|row| item(row).serialize(scope, revision()))
             .transpose()
     }
 
     /// Return whether the owner muted the thread of this group key.
-    pub async fn muted(&self, owner: &str, group: &str) -> Result<bool, sqlx::Error> {
-        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM iun_mutes WHERE owner=? AND group_key=?)")
-            .bind(owner)
-            .bind(group)
-            .fetch_one(&self.pool)
+    pub async fn muted(&self, owner: &str, group: &str) -> laravel::Result<bool> {
+        db::table("iun_mutes")
+            .filter(col("owner").eq(owner) & col("group_key").eq(group))
+            .exists()
             .await
     }
 
     /// Mute or unmute the owner's thread of this group key.
-    pub async fn set_muted(
-        &self,
-        owner: &str,
-        group: &str,
-        muted: bool,
-    ) -> Result<(), sqlx::Error> {
-        Self::write_mute(&mut *self.pool.acquire().await?, owner, group, muted).await
+    pub async fn set_muted(&self, owner: &str, group: &str, muted: bool) -> laravel::Result<()> {
+        self.write_mute(owner, group, muted).await
     }
-    async fn write_mute(
-        conn: &mut SqliteConnection,
-        owner: &str,
-        group: &str,
-        muted: bool,
-    ) -> Result<(), sqlx::Error> {
+
+    async fn write_mute(&self, owner: &str, group: &str, muted: bool) -> laravel::Result<()> {
+        let mutes = db::table("iun_mutes");
         if muted {
-            sqlx::query(
-                "INSERT INTO iun_mutes(owner,group_key) VALUES (?,?) ON CONFLICT DO NOTHING",
-            )
-            .bind(owner)
-            .bind(group)
-            .execute(conn)
-            .await?;
+            mutes
+                .insert_or_ignore(values! { owner: owner, group_key: group })
+                .await?;
         } else {
-            sqlx::query("DELETE FROM iun_mutes WHERE owner=? AND group_key=?")
-                .bind(owner)
-                .bind(group)
-                .execute(conn)
+            mutes
+                .filter(col("owner").eq(owner) & col("group_key").eq(group))
+                .delete()
                 .await?;
         }
         Ok(())
@@ -813,26 +857,27 @@ impl InboxStore {
         &self,
         scope: &InboxScope,
         id: &str,
-    ) -> Result<Option<ReadNotification>, sqlx::Error> {
-        let mut tx = crate::begin_write(&self.pool).await?;
-        let at = now();
-        let Some(mut item) = get_item(&mut tx, scope, id, at).await? else {
-            return Ok(None);
-        };
-        if item.announcement {
-            return Ok(None);
-        }
-        let change = if item.state.read.is_none() {
-            Self::apply(&mut tx, scope, &mut item, Mutation::Read, at, false).await?;
-            Some(item.state_change(scope)?)
-        } else {
-            None
-        };
-        tx.commit().await?;
-        Ok(Some(ReadNotification {
-            url: item.message.url,
-            change,
-        }))
+    ) -> laravel::Result<Option<ReadNotification>> {
+        crate::write(async || {
+            let at = now();
+            let Some(mut item) = self.get_item(scope, id, at).await? else {
+                return Ok(None);
+            };
+            if item.announcement {
+                return Ok(None);
+            }
+            let change = if item.state.read.is_none() {
+                self.apply(scope, &mut item, Mutation::Read, at).await?;
+                Some(item.state_change(scope)?)
+            } else {
+                None
+            };
+            Ok(Some(ReadNotification {
+                url: item.message.url,
+                change,
+            }))
+        })
+        .await
     }
 
     /// Apply a mutation to one visible item and return the change for the recipient's sessions.
@@ -843,84 +888,73 @@ impl InboxStore {
         scope: &InboxScope,
         id: &str,
         action: Mutation,
-    ) -> Result<Option<Value>, sqlx::Error> {
-        let mut tx = crate::begin_write(&self.pool).await?;
-        let at = now();
-        let Some(mut target) = get_item(&mut tx, scope, id, at).await? else {
-            return Ok(None);
-        };
-        let change = match action {
-            Mutation::Mute | Mutation::Unmute => {
-                if target.announcement {
-                    return Ok(None);
+    ) -> laravel::Result<Option<Value>> {
+        crate::write(async || {
+            let at = now();
+            let Some(mut target) = self.get_item(scope, id, at).await? else {
+                return Ok(None);
+            };
+            let change = match action {
+                Mutation::Mute | Mutation::Unmute => {
+                    if target.announcement {
+                        return Ok(None);
+                    }
+                    let group = target
+                        .group
+                        .as_deref()
+                        .ok_or_else(|| invalid("the notification has no group to mute"))?;
+                    let muted = action == Mutation::Mute;
+                    self.write_mute(&scope.owner, group, muted).await?;
+                    json!({"kind":"mute","group":group,"muted":muted})
                 }
-                let group = target
-                    .group
-                    .as_deref()
-                    .ok_or_else(|| invalid("the notification has no group to mute"))?;
-                let muted = action == Mutation::Mute;
-                Self::write_mute(&mut tx, &scope.owner, group, muted).await?;
-                json!({"kind":"mute","group":group,"muted":muted})
-            }
-            Mutation::Delete => {
-                Self::delete_one(&mut tx, scope, &target, at).await?;
-                json!({"kind":"delete","ids":[id]})
-            }
-            action => {
-                if target.announcement && matches!(action, Mutation::Complete(_)) {
-                    return Ok(None);
+                Mutation::Delete => {
+                    self.delete_one(scope, &target, at).await?;
+                    json!({"kind":"delete","ids":[id]})
                 }
-                Self::apply(&mut tx, scope, &mut target, action, at, false).await?;
-                target.state_change(scope)?
-            }
-        };
-        tx.commit().await?;
-        Ok(Some(change))
+                action => {
+                    if target.announcement && matches!(action, Mutation::Complete(_)) {
+                        return Ok(None);
+                    }
+                    self.apply(scope, &mut target, action, at).await?;
+                    target.state_change(scope)?
+                }
+            };
+            Ok(Some(change))
+        })
+        .await
     }
 
-    async fn delete_one(
-        conn: &mut SqliteConnection,
-        scope: &InboxScope,
-        target: &Item,
-        at: i64,
-    ) -> Result<(), sqlx::Error> {
+    async fn delete_one(&self, scope: &InboxScope, target: &Item, at: i64) -> laravel::Result<()> {
         if target.announcement {
-            sqlx::query(
-                "INSERT INTO iun_state(item,owner,dismissed) VALUES(?,?,?) ON CONFLICT(item,owner)
-                DO UPDATE SET dismissed=excluded.dismissed",
-            )
-            .bind(target.pk)
-            .bind(&scope.owner)
-            .bind(at)
-            .execute(conn)
-            .await?;
+            db::table("iun_state")
+                .upsert(
+                    values! { item: target.pk, owner: scope.owner.as_str(), dismissed_at: at },
+                    ["item", "owner"],
+                    ["dismissed_at"],
+                )
+                .await?;
         } else {
-            sqlx::query("DELETE FROM iun_items WHERE pk=?")
-                .bind(target.pk)
-                .execute(conn)
+            db::table("iun_items")
+                .filter(col("pk").eq(target.pk))
+                .delete()
                 .await?;
         }
         Ok(())
     }
 
     async fn apply(
-        conn: &mut SqliteConnection,
+        &self,
         scope: &InboxScope,
         target: &mut Item,
         action: Mutation,
         at: i64,
-        bulk: bool,
-    ) -> Result<(), sqlx::Error> {
+    ) -> laravel::Result<()> {
         let state = &mut target.state;
         match action {
             Mutation::Read => {
                 if state.read.is_none() {
                     state.read = Some(at);
-                    if bulk {
-                        state.seen = Some(at);
-                    } else {
-                        state.seen.get_or_insert(at);
-                    }
+                    state.seen.get_or_insert(at);
                 }
             }
             Mutation::Unread => state.read = None,
@@ -950,30 +984,31 @@ impl InboxStore {
             }
             _ => return Err(invalid("unsupported inbox state change")),
         }
-        Self::write_state(conn, target.pk, &scope.owner, state).await
+        self.write_state(target.pk, &scope.owner, state).await
     }
 
-    async fn write_state(
-        conn: &mut SqliteConnection,
-        pk: i64,
-        owner: &str,
-        state: &ItemState,
-    ) -> Result<(), sqlx::Error> {
-        sqlx::query(
-            " INSERT INTO iun_state(item, owner, read, seen, archived, snoozed, result)
-             VALUES(?,?,?,?,?,?,?) ON CONFLICT(item, owner) DO UPDATE SET read = excluded.read,
-             seen = excluded.seen, archived = excluded.archived, snoozed = excluded.snoozed,
-             result = excluded.result",
-        )
-        .bind(pk)
-        .bind(owner)
-        .bind(state.read)
-        .bind(state.seen)
-        .bind(state.archived)
-        .bind(state.snoozed)
-        .bind(state.result.as_ref().map(encode).transpose()?)
-        .execute(conn)
-        .await?;
+    async fn write_state(&self, pk: i64, owner: &str, state: &ItemState) -> laravel::Result<()> {
+        db::table("iun_state")
+            .upsert(
+                values! {
+                    item: pk,
+                    owner: owner,
+                    read_at: state.read,
+                    seen_at: state.seen,
+                    archived_at: state.archived,
+                    snoozed_until: state.snoozed,
+                    result: json_or_null(state.result.as_ref()),
+                },
+                ["item", "owner"],
+                [
+                    "read_at",
+                    "seen_at",
+                    "archived_at",
+                    "snoozed_until",
+                    "result",
+                ],
+            )
+            .await?;
         Ok(())
     }
 
@@ -984,7 +1019,7 @@ impl InboxStore {
         scope: &InboxScope,
         ids: &[String],
         action: Mutation,
-    ) -> Result<Value, sqlx::Error> {
+    ) -> laravel::Result<Value> {
         if matches!(
             action,
             Mutation::Mute | Mutation::Unmute | Mutation::Complete(_)
@@ -995,23 +1030,28 @@ impl InboxStore {
         if let Mutation::Snooze(until) = action {
             iso(until)?;
         }
-        let mut tx = crate::begin_write(&self.pool).await?;
-        let mut q = visible(scope, at, false, Projection::Item)?;
-        q.push("SELECT * FROM visible WHERE id IN (SELECT value FROM json_each(")
-            .push_bind(encode(&ids)?)
-            .push(")) ORDER BY pk");
-        let rows = q.build().fetch_all(&mut *tx).await?;
-        let mut changed = Vec::new();
-        for row in rows {
-            let mut item = item(&row)?;
-            if action == Mutation::Delete {
-                Self::delete_one(&mut tx, scope, &item, at).await?;
-            } else {
-                Self::apply(&mut tx, scope, &mut item, action, at, false).await?;
+        let changed = crate::write(async || {
+            let rows = db::table(db::sub(
+                self.visible(scope, at, false, Projection::Item),
+                "visible",
+            ))
+            .filter(col("id").is_in(ids))
+            .order_by("pk")
+            .get::<ItemRow>()
+            .await?;
+            let mut changed = Vec::new();
+            for row in rows {
+                let mut item = item(row);
+                if action == Mutation::Delete {
+                    self.delete_one(scope, &item, at).await?;
+                } else {
+                    self.apply(scope, &mut item, action, at).await?;
+                }
+                changed.push(item.id);
             }
-            changed.push(item.id);
-        }
-        tx.commit().await?;
+            Ok::<_, laravel::Error>(changed)
+        })
+        .await?;
         if action == Mutation::Delete {
             return Ok(json!({"kind":"delete","ids":changed}));
         }
@@ -1034,63 +1074,57 @@ impl InboxStore {
         ids: Option<&[String]>,
         category: Option<&str>,
         only_read: bool,
-    ) -> Result<Value, sqlx::Error> {
+    ) -> laravel::Result<Value> {
         let timestamp = iso(before)?;
         let at = now();
-        let mut q = visible(scope, at, false, Projection::State)?;
-        // SQLite materializes the selection on INSERT ... SELECT so rows changed by this statement cannot re-enter.
-        q.push("INSERT INTO iun_state(item,owner,");
-        match action {
-            Mutation::Read => q.push("read,seen"),
-            Mutation::Seen => q.push("seen"),
-            Mutation::Archive => q.push("archived"),
-            _ => return Err(invalid("unsupported bulk action")),
-        };
-        q.push(") SELECT pk,")
-            .push_bind(scope.owner.clone())
-            .push(",")
-            .push_bind(at);
-        if action == Mutation::Read {
-            q.push(",").push_bind(at);
-        }
-        q.push(" FROM visible WHERE ");
-        if let Some(ids) = ids {
-            q.push("(created<")
-                .push_bind(before)
-                .push(" OR (created=")
-                .push_bind(before)
-                .push(" AND id IN (SELECT value FROM json_each(")
-                .push_bind(encode(&ids)?)
-                .push("))))");
-        } else {
-            q.push("created<=").push_bind(before);
-        }
-        if let Some(category) = category {
-            q.push(" AND category=").push_bind(category.to_owned());
-        }
-        match action {
-            Mutation::Seen => {
-                q.push(
-                    " AND seen IS NULL ON CONFLICT(item,owner) DO UPDATE SET seen=excluded.seen",
-                );
+        let mut query = db::table(db::sub(
+            self.visible(scope, at, false, Projection::State),
+            "visible",
+        ))
+        .select(["pk"])
+        .filter(match ids {
+            Some(ids) => {
+                col("created").lt(before) | (col("created").eq(before) & col("id").is_in(ids))
             }
+            None => col("created").le(before),
+        })
+        .filter(category.map(|category| col("category").eq(category)));
+        let columns: &[&str] = match action {
             Mutation::Read => {
-                q.push(" AND read IS NULL AND ");
-                active(&mut q, at);
-                q.push(
-                    " ON CONFLICT(item,owner) DO UPDATE SET read=excluded.read,seen=excluded.seen",
-                );
+                query = query.filter(col("read_at").is_null() & active(at));
+                &["read_at", "seen_at"]
+            }
+            Mutation::Seen => {
+                query = query.filter(col("seen_at").is_null());
+                &["seen_at"]
             }
             Mutation::Archive => {
-                q.push(" AND archived IS NULL");
-                if only_read {
-                    q.push(" AND read IS NOT NULL");
-                }
-                q.push(" ON CONFLICT(item,owner) DO UPDATE SET archived=excluded.archived");
+                query = query
+                    .filter(col("archived_at").is_null())
+                    .when(only_read, |query| query.filter(!col("read_at").is_null()));
+                &["archived_at"]
             }
-            _ => unreachable!(),
-        }
-        q.build().execute(&self.pool).await?;
+            _ => return Err(invalid("unsupported bulk action")),
+        };
+        crate::write(async || {
+            let pks = query.pluck::<i64>("pk").await?;
+            for chunk in pks.chunks(500) {
+                let rows: Vec<_> = chunk
+                    .iter()
+                    .map(|pk| {
+                        columns.iter().fold(
+                            values! { item: *pk, owner: scope.owner.as_str() },
+                            |row, column| row.set(column, at),
+                        )
+                    })
+                    .collect();
+                db::table("iun_state")
+                    .upsert(rows, ["item", "owner"], columns.to_vec())
+                    .await?;
+            }
+            Ok::<_, laravel::Error>(())
+        })
+        .await?;
         let mut change =
             json!({"kind":action.name(),"before":timestamp,"ids":ids,"category":category});
         if action == Mutation::Archive {
@@ -1105,7 +1139,7 @@ impl InboxStore {
         owner: &str,
         id: &str,
         message: &InboxMessage,
-    ) -> Result<bool, sqlx::Error> {
+    ) -> laravel::Result<bool> {
         self.edit_content(Some(owner), id, message, false)
             .await
             .map(|count| count != 0)
@@ -1117,7 +1151,7 @@ impl InboxStore {
         owner: Option<&str>,
         key: &str,
         message: &InboxMessage,
-    ) -> Result<u64, sqlx::Error> {
+    ) -> laravel::Result<u64> {
         self.edit_content(owner, key, message, true).await
     }
     async fn edit_content(
@@ -1126,31 +1160,32 @@ impl InboxStore {
         key: &str,
         message: &InboxMessage,
         by_key: bool,
-    ) -> Result<u64, sqlx::Error> {
+    ) -> laravel::Result<u64> {
         // Routing/delivery metadata belongs to the stored event. Replace only the content that readers see.
-        let mut tx = crate::begin_write(&self.pool).await?;
-        let mut q = QueryBuilder::new("SELECT pk,message FROM iun_items WHERE owner IS NOT NULL");
-        if let Some(owner) = owner {
-            q.push(" AND owner=").push_bind(owner.to_owned());
-        }
-        q.push(if by_key {
-            " AND unique_key="
-        } else {
-            " AND id="
-        })
-        .push_bind(key.to_owned());
-        let rows = q.build().fetch_all(&mut *tx).await?;
-        for row in &rows {
-            let mut content: InboxMessage = decode(row.try_get("message")?)?;
-            Self::replace_content(&mut content, message);
-            sqlx::query("UPDATE iun_items SET message=? WHERE pk=?")
-                .bind(encode(&content)?)
-                .bind(row.try_get::<i64, _>("pk")?)
-                .execute(&mut *tx)
+        crate::write(async || {
+            let mut changed = 0;
+            let rows = db::table("iun_items")
+                .select(["pk", "message"])
+                .filter(!col("owner").is_null())
+                .filter(owner.map(|owner| col("owner").eq(owner)))
+                .filter(col(if by_key { "unique_key" } else { "id" }).eq(key))
+                .get::<Content>()
                 .await?;
-        }
-        tx.commit().await?;
-        Ok(rows.len() as u64)
+            for Content {
+                pk,
+                message: mut content,
+            } in rows
+            {
+                Self::replace_content(&mut content, message);
+                db::table("iun_items")
+                    .filter(col("pk").eq(pk))
+                    .update(values! { message: db::Value::json(&content) })
+                    .await?;
+                changed += 1;
+            }
+            Ok(changed)
+        })
+        .await
     }
     fn replace_content(content: &mut InboxMessage, message: &InboxMessage) {
         content.title = message.title.clone();
@@ -1172,75 +1207,67 @@ impl InboxStore {
         owner: Option<&str>,
         key: &str,
         change: KeyChange<'_>,
-    ) -> Result<Vec<ChangedItem>, sqlx::Error> {
-        let mut tx = crate::begin_write(&self.pool).await?;
-        let rows = sqlx::query(
-            "SELECT i.*, s.read, s.seen, s.archived, s.snoozed, s.result,
-                    (m.group_key IS NOT NULL) AS muted
-             FROM iun_items i
-             LEFT JOIN iun_state s ON s.item = i.pk AND s.owner = i.owner
-             LEFT JOIN iun_mutes m ON m.group_key = i.group_key AND m.owner = i.owner
-             WHERE i.owner IS NOT NULL AND (? IS NULL OR i.owner = ?) AND i.unique_key = ?",
-        )
-        .bind(owner)
-        .bind(owner)
-        .bind(key)
-        .fetch_all(&mut *tx)
-        .await?;
-        let mut changed = Vec::with_capacity(rows.len());
-        for row in rows {
-            let owner = row.try_get::<String, _>("owner")?;
-            let mut item = item(&row)?;
-            match change {
-                KeyChange::Update(message) => {
-                    Self::replace_content(&mut item.message, message);
-                    sqlx::query("UPDATE iun_items SET message = ? WHERE pk = ?")
-                        .bind(encode(&item.message)?)
-                        .bind(item.pk)
-                        .execute(&mut *tx)
-                        .await?;
+    ) -> laravel::Result<Vec<ChangedItem>> {
+        crate::write(async || {
+            let rows = self
+                .rows()
+                .filter(owner.map(|owner| col("i.owner").eq(owner)))
+                .filter(col("i.unique_key").eq(key))
+                .get::<ItemRow>()
+                .await?;
+            let mut changed = Vec::with_capacity(rows.len());
+            for row in rows {
+                let (owner, mut item) = row.into_item();
+                let owner = owner.unwrap_or_default();
+                match change {
+                    KeyChange::Update(message) => {
+                        Self::replace_content(&mut item.message, message);
+                        db::table("iun_items")
+                            .filter(col("pk").eq(item.pk))
+                            .update(values! { message: db::Value::json(&item.message) })
+                            .await?;
+                    }
+                    KeyChange::Result(result) => {
+                        item.state.result = result.map(
+                            |(label, replacements)| json!({"label": label, "translate": replacements}),
+                        );
+                        self.write_state(item.pk, &owner, &item.state).await?;
+                    }
+                    KeyChange::Retract => {
+                        db::table("iun_items")
+                            .filter(col("pk").eq(item.pk))
+                            .delete()
+                            .await?;
+                    }
                 }
-                KeyChange::Result(result) => {
-                    item.state.result = result.map(
-                        |(label, replacements)| json!({"label": label, "translate": replacements}),
-                    );
-                    Self::write_state(&mut tx, item.pk, &owner, &item.state).await?;
-                }
-                KeyChange::Retract => {
-                    sqlx::query("DELETE FROM iun_items WHERE pk = ?")
-                        .bind(item.pk)
-                        .execute(&mut *tx)
-                        .await?;
-                }
+                changed.push(ChangedItem::new(owner, item)?);
             }
-            changed.push(ChangedItem::new(owner, item)?);
-        }
-        tx.commit().await?;
-        Ok(changed)
+            Ok(changed)
+        })
+        .await
     }
     /// Delete the owner's personal notification with this ID and return whether it existed.
-    pub async fn retract(&self, owner: &str, id: &str) -> Result<bool, sqlx::Error> {
-        Ok(sqlx::query("DELETE FROM iun_items WHERE owner=? AND id=?")
-            .bind(owner)
-            .bind(id)
-            .execute(&self.pool)
-            .await?
-            .rows_affected()
-            > 0)
+    pub async fn retract(&self, owner: &str, id: &str) -> laravel::Result<bool> {
+        let deleted = crate::write(async || {
+            db::table("iun_items")
+                .filter(col("owner").eq(owner) & col("id").eq(id))
+                .delete()
+                .await
+        })
+        .await?;
+        Ok(deleted > 0)
     }
     /// Delete the personal notifications stored under this `key` or `once` key, for one owner or
     /// every owner, and return how many were deleted.
-    pub async fn retract_by_key(&self, owner: Option<&str>, key: &str) -> Result<u64, sqlx::Error> {
-        Ok(sqlx::query(
-            " DELETE FROM iun_items WHERE owner IS NOT NULL AND (? IS NULL OR owner = ?) AND
-             unique_key = ?",
-        )
-        .bind(owner)
-        .bind(owner)
-        .bind(key)
-        .execute(&self.pool)
-        .await?
-        .rows_affected())
+    pub async fn retract_by_key(&self, owner: Option<&str>, key: &str) -> laravel::Result<u64> {
+        crate::write(async || {
+            db::table("iun_items")
+                .filter(!col("owner").is_null() & col("unique_key").eq(key))
+                .filter(owner.map(|owner| col("owner").eq(owner)))
+                .delete()
+                .await
+        })
+        .await
     }
 
     /// Set a translated outcome; passing None restores the action buttons.
@@ -1249,21 +1276,14 @@ impl InboxStore {
         owner: &str,
         id: &str,
         result: Option<(&str, &serde_json::Map<String, Value>)>,
-    ) -> Result<bool, sqlx::Error> {
-        let encoded = result
-            .map(|(label, repl)| encode(&json!({"label":label,"translate":repl})))
-            .transpose()?;
-        Ok(sqlx::query(
-            " INSERT INTO iun_state(item, owner, result) SELECT pk, owner,? FROM iun_items WHERE
-             owner = ? AND id = ? ON CONFLICT(item, owner) DO UPDATE SET result = excluded.result",
-        )
-        .bind(encoded)
-        .bind(owner)
-        .bind(id)
-        .execute(&self.pool)
-        .await?
-        .rows_affected()
-            > 0)
+    ) -> laravel::Result<bool> {
+        let rows = self
+            .set_results(
+                db::table("iun_items").filter(col("owner").eq(owner) & col("id").eq(id)),
+                result,
+            )
+            .await?;
+        Ok(rows > 0)
     }
 
     /// Complete or revert every occurrence of a logical key, optionally for just one recipient.
@@ -1272,74 +1292,80 @@ impl InboxStore {
         owner: Option<&str>,
         key: &str,
         result: Option<(&str, &serde_json::Map<String, Value>)>,
-    ) -> Result<u64, sqlx::Error> {
-        let encoded = result
-            .map(|(label, replacements)| {
-                encode(&json!({"label": label, "translate": replacements}))
-            })
-            .transpose()?;
-        Ok(sqlx::query(
-            "INSERT INTO iun_state(item, owner, result)
-             SELECT pk, owner, ? FROM iun_items
-             WHERE owner IS NOT NULL AND (? IS NULL OR owner = ?) AND unique_key = ?
-             ON CONFLICT(item,owner) DO UPDATE SET result = excluded.result",
+    ) -> laravel::Result<u64> {
+        self.set_results(
+            db::table("iun_items")
+                .filter(!col("owner").is_null() & col("unique_key").eq(key))
+                .filter(owner.map(|owner| col("owner").eq(owner))),
+            result,
         )
-        .bind(encoded)
-        .bind(owner)
-        .bind(owner)
-        .bind(key)
-        .execute(&self.pool)
-        .await?
-        .rows_affected())
+        .await
+    }
+
+    async fn set_results(
+        &self,
+        items: Builder,
+        result: Option<(&str, &serde_json::Map<String, Value>)>,
+    ) -> laravel::Result<u64> {
+        let result =
+            result.map(|(label, replacements)| json!({"label": label, "translate": replacements}));
+        crate::write(async || {
+            let rows = items.select(["pk", "owner"]).get::<(i64, String)>().await?;
+            for (pk, owner) in &rows {
+                db::table("iun_state")
+                    .upsert(
+                        values! { item: *pk, owner: owner.as_str(), result: json_or_null(result.as_ref()) },
+                        ["item", "owner"],
+                        ["result"],
+                    )
+                    .await?;
+            }
+            Ok(rows.len() as u64)
+        })
+        .await
     }
 
     /// A due snooze moves a personal row back to the top once, at its scheduled time.
-    pub async fn unsnooze_due(&self, at: i64) -> Result<u64, sqlx::Error> {
+    pub async fn unsnooze_due(&self, at: i64) -> laravel::Result<u64> {
         Ok(self.unsnooze_due_items(at).await?.len() as u64)
     }
 
     /// Reopen due personal notifications atomically; overlapping runs return each restored row once.
-    pub async fn unsnooze_due_items(&self, at: i64) -> Result<Vec<ChangedItem>, sqlx::Error> {
-        let mut tx = crate::begin_write(&self.pool).await?;
-        let rows = sqlx::query(
-            "SELECT i.*, s.read, s.seen, s.archived, s.snoozed, s.result,
-                    (m.group_key IS NOT NULL) AS muted
-             FROM iun_items i JOIN iun_state s ON s.item = i.pk AND s.owner = i.owner
-             LEFT JOIN iun_mutes m ON m.group_key = i.group_key AND m.owner = i.owner
-             WHERE s.archived IS NULL AND s.snoozed <= ? ORDER BY s.snoozed,i.pk",
-        )
-        .bind(at)
-        .fetch_all(&mut *tx)
-        .await?;
-        let mut changed = Vec::with_capacity(rows.len());
-        for row in rows {
-            let owner = row.try_get::<String, _>("owner")?;
-            let mut item = item(&row)?;
-            item.created = row.try_get("snoozed")?;
-            item.state.read = None;
-            item.state.seen = None;
-            item.state.snoozed = None;
-            sqlx::query("UPDATE iun_items SET created = ? WHERE pk = ?")
-                .bind(item.created)
-                .bind(item.pk)
-                .execute(&mut *tx)
+    pub async fn unsnooze_due_items(&self, at: i64) -> laravel::Result<Vec<ChangedItem>> {
+        crate::write(async || {
+            let rows = self
+                .rows()
+                .filter(col("s.archived_at").is_null() & col("s.snoozed_until").le(at))
+                .order_by("s.snoozed_until")
+                .order_by("i.pk")
+                .get::<ItemRow>()
                 .await?;
-            Self::write_state(&mut tx, item.pk, &owner, &item.state).await?;
-            changed.push(ChangedItem::new(owner, item)?);
-        }
-        tx.commit().await?;
-        Ok(changed)
+            let mut changed = Vec::with_capacity(rows.len());
+            for row in rows {
+                let (owner, mut item) = row.into_item();
+                let owner = owner.unwrap_or_default();
+                item.created = item.state.snoozed.unwrap_or(item.created);
+                item.state.read = None;
+                item.state.seen = None;
+                item.state.snoozed = None;
+                db::table("iun_items")
+                    .filter(col("pk").eq(item.pk))
+                    .update(values! { created: item.created })
+                    .await?;
+                self.write_state(item.pk, &owner, &item.state).await?;
+                changed.push(ChangedItem::new(owner, item)?);
+            }
+            Ok(changed)
+        })
+        .await
     }
     /// Delete the announcements that expired by `at` and every item created before `older_than`,
     /// both Unix seconds, and return how many were deleted. `None` keeps old items.
-    pub async fn prune(&self, at: i64, older_than: Option<i64>) -> Result<u64, sqlx::Error> {
-        Ok(
-            sqlx::query("DELETE FROM iun_items WHERE (owner IS NULL AND expires<=?) OR created<?")
-                .bind(at)
-                .bind(older_than)
-                .execute(&self.pool)
-                .await?
-                .rows_affected(),
-        )
+    pub async fn prune(&self, at: i64, older_than: Option<i64>) -> laravel::Result<u64> {
+        let mut expired = col("owner").is_null() & col("expires").le(at);
+        if let Some(older_than) = older_than {
+            expired |= col("created").lt(older_than);
+        }
+        crate::write(async || db::table("iun_items").filter(expired).delete().await).await
     }
 }

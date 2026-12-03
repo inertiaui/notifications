@@ -8,21 +8,12 @@ use inertiaui_notifications::{
     Broadcast, DEFAULT_PREFIX, InboxMessage, NotificationCenter, Recipient, router,
 };
 use serde_json::{Value, json};
-use sqlx::sqlite::SqlitePoolOptions;
 use std::sync::{Arc, Mutex};
 use tower::ServiceExt;
 use uuid::Uuid;
 
-async fn center() -> NotificationCenter {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect(":memory:")
-        .await
-        .unwrap();
-    let center = NotificationCenter::new(pool);
-    center.migrate().await.unwrap();
-    center
-}
+mod common;
+use common::application;
 
 async fn request(
     app: &Router,
@@ -57,10 +48,10 @@ async fn data(response: Response, status: StatusCode) -> Value {
     serde_json::from_slice(&bytes).unwrap()
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn marking_a_personal_notification_as_read_broadcasts_once_across_retries() {
     let events = Arc::new(Mutex::new(Vec::<Broadcast>::new()));
-    let mut center = center().await.with_broadcaster({
+    let mut center = NotificationCenter::new().with_broadcaster({
         let events = events.clone();
         move |event| events.lock().unwrap().push(event)
     });
@@ -109,9 +100,9 @@ async fn marking_a_personal_notification_as_read_broadcasts_once_across_retries(
     assert!(event.payload["change"]["seenAt"].is_string());
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn php_inbox_fixture_round_trips_through_the_rust_router() {
-    let mut center = center().await;
+    let mut center = NotificationCenter::new();
     let events = Arc::new(Mutex::new(Vec::<Broadcast>::new()));
     let received = events.clone();
     center = center.with_broadcaster(move |event| received.lock().unwrap().push(event));
@@ -187,9 +178,9 @@ async fn php_inbox_fixture_round_trips_through_the_rust_router() {
     assert_eq!(received[0].payload, read);
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn validates_authentication_actions_queries_and_preference_bodies() {
-    let center = center().await;
+    let center = NotificationCenter::new();
     let user = Recipient::new("User", 42);
     let share = center.shared_prop(&user, None).await.unwrap();
     assert_eq!(share["url"], DEFAULT_PREFIX);
@@ -257,9 +248,9 @@ async fn validates_authentication_actions_queries_and_preference_bodies() {
     assert_eq!(r.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn opening_push_marks_only_the_recipient_row_and_handles_inertia_locations() {
-    let center = center().await;
+    let center = NotificationCenter::new();
     let sender = Recipient::new("User", 1);
     let mut reader = sender.clone();
     reader.context = Some("team-B".into());
@@ -316,19 +307,17 @@ async fn opening_push_marks_only_the_recipient_row_and_handles_inertia_locations
     }
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn push_worker_and_signed_device_survive_subsequent_requests_until_an_account_switch() {
     use inertiaui_notifications::push::{PushConfig, Vapid, WORKER_SCRIPT};
     let (public, private) = Vapid::generate_keys().unwrap();
-    let mut center = center()
-        .await
+    let mut center = NotificationCenter::new()
         .with_push(
             PushConfig::new(&public, &private, "mailto:notifications@example.test").unwrap(),
             &[7; 32],
         )
         .unwrap();
     center.config.origin = "https://example.test/".parse().unwrap();
-    center.migrate().await.unwrap();
     let app = router(center.clone());
     let owner = Recipient::new("User", 42);
     let response = request(&app, "GET", None, "/push/worker.js", None, &[]).await;
@@ -423,9 +412,9 @@ async fn push_worker_and_signed_device_survive_subsequent_requests_until_an_acco
     assert_eq!(r, json!({"subscribed":false}));
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn team_routes_use_the_authorized_context_and_push_clicks_use_a_stable_path() {
-    let center = center().await;
+    let center = NotificationCenter::new();
     let mut user = Recipient::new("User", 42);
     user.context = Some("team-a".into());
     let item = center

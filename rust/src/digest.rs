@@ -8,9 +8,9 @@ use std::time::Duration;
 use futures_util::future::{Either, select};
 
 use jiff::Timestamp;
+use laravel::db::{self, Driver, Expr, col, values};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sqlx::{Row, SqliteConnection, SqlitePool};
 use uuid::Uuid;
 
 use crate::preferences::{
@@ -322,18 +322,6 @@ pub struct DigestReport {
     pub failures: Vec<(String, String, String)>,
 }
 
-pub(crate) async fn migrate(pool: &SqlitePool) -> Result<(), sqlx::Error> {
-    sqlx::query("CREATE TABLE IF NOT EXISTS inertia_notification_digests (
-        id INTEGER PRIMARY KEY, owner TEXT NOT NULL, notification_id TEXT NOT NULL, kind TEXT NOT NULL,
-        category TEXT NOT NULL, channel TEXT NOT NULL, data TEXT NOT NULL, unless_read INTEGER NOT NULL,
-        in_inbox INTEGER NOT NULL, digest_at INTEGER NOT NULL, send_at INTEGER NOT NULL, created_at INTEGER NOT NULL,
-        lease TEXT, lease_until INTEGER, UNIQUE(owner,notification_id,channel)
-    )").execute(pool).await?;
-    sqlx::query("CREATE INDEX IF NOT EXISTS inertia_notification_digests_due ON inertia_notification_digests(send_at,owner,channel)")
-        .execute(pool).await?;
-    Ok(())
-}
-
 /// Return the next digest time for `frequency` from `at`, in the recipient's timezone. Instant
 /// returns `at`, hourly the start of the next hour, and daily and weekly the next `digest_time`
 /// (on `digest_weekday` for weekly).
@@ -365,7 +353,6 @@ pub fn next_digest(
 }
 
 pub(crate) async fn reschedule(
-    conn: &mut SqliteConnection,
     owner: &str,
     cfg: &PreferenceConfig,
     before: &StoredPreferences,
@@ -374,15 +361,13 @@ pub(crate) async fn reschedule(
     now: Timestamp,
 ) -> Result<(), PreferenceError> {
     let tz_changed = before.timezone(cfg) != after.timezone(cfg);
-    let rows = sqlx::query(
-        "SELECT DISTINCT category,digest_at FROM inertia_notification_digests WHERE owner=?",
-    )
-    .bind(owner)
-    .fetch_all(&mut *conn)
-    .await?;
-    for row in rows {
-        let category: String = row.try_get("category")?;
-        let original: i64 = row.try_get("digest_at")?;
+    let held = db::table("inertia_notification_digests")
+        .select(["category", "digest_at"])
+        .distinct()
+        .filter(col("owner").eq(owner))
+        .get::<(String, i64)>()
+        .await?;
+    for (category, original) in held {
         let frequency = after.frequency(cfg, &category);
         let reset = tz_changed || before.frequency(cfg, &category) != frequency;
         if !reset && !schedule_changed {
@@ -395,18 +380,59 @@ pub(crate) async fn reschedule(
             previous
         };
         let send_at = after.delivery_time(cfg, digest_at.max(now))?;
-        sqlx::query("UPDATE inertia_notification_digests SET digest_at=?,send_at=? WHERE owner=? AND category=? AND digest_at=?")
-            .bind(digest_at.as_millisecond()).bind(send_at.as_millisecond()).bind(owner).bind(&category).bind(original)
-            .execute(&mut *conn).await?;
+        db::table("inertia_notification_digests")
+            .filter(
+                col("owner").eq(owner)
+                    & col("category").eq(&category)
+                    & col("digest_at").eq(original),
+            )
+            .update(values! {
+                digest_at: digest_at.as_millisecond(),
+                send_at: send_at.as_millisecond(),
+            })
+            .await?;
     }
     Ok(())
 }
 
-/// The queue of deliveries held for digests, notification hours and pauses.
+/// The database's own clock in Unix milliseconds. Claims expire by it, so a worker whose clock is
+/// ahead can't take over another worker's batch.
+fn clock() -> laravel::Result<Expr> {
+    Ok(match db::default_connection()?.driver() {
+        Driver::Sqlite => db::raw!("cast(unixepoch('subsec') * 1000 as integer)"),
+        Driver::Postgres => {
+            db::raw!("cast(floor(extract(epoch from clock_timestamp()) * 1000) as bigint)")
+        }
+        Driver::MySql | Driver::MariaDb => {
+            db::raw!("cast(floor(unix_timestamp(now(3)) * 1000) as signed)")
+        }
+    }
+    .into())
+}
+
+/// A held notification as the claim reads it.
+#[derive(db::FromRow)]
+struct HeldRow {
+    notification_id: String,
+    kind: String,
+    category: String,
+    data: String,
+    unless_read: bool,
+    in_inbox: bool,
+    created_at: i64,
+}
+
+/// The queue of deliveries held for digests, notification hours and pauses, on the application's
+/// default database connection.
 #[derive(Clone, Debug)]
 pub struct DigestQueue {
-    pool: SqlitePool,
     lease_millis: u32,
+}
+
+impl Default for DigestQueue {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 enum BatchDelivery {
@@ -416,10 +442,9 @@ enum BatchDelivery {
 }
 
 impl DigestQueue {
-    /// Create a queue in the pool's database. [`PreferenceStore::migrate`] creates its table.
-    pub fn new(pool: SqlitePool) -> Self {
+    /// Create a queue. The [`migrations`](crate::migrations) create its table.
+    pub fn new() -> Self {
         Self {
-            pool,
             lease_millis: 300_000,
         }
     }
@@ -434,45 +459,61 @@ impl DigestQueue {
         message: Option<&DigestMessage>,
         now: Timestamp,
     ) -> Result<DeliveryDecision, PreferenceError> {
-        let mut tx = crate::begin_write(&self.pool).await?;
-        let stored = PreferenceStore::load(&mut tx, owner).await?;
-        if !stored.allows(cfg, category, channel) {
-            return Ok(DeliveryDecision::Disabled);
-        }
-        let Some((key, definition)) =
-            category.and_then(|key| cfg.category(Some(key)).map(|d| (key, d)))
-        else {
-            return Ok(DeliveryDecision::Send);
-        };
-        let Some(message) = message.filter(|_| cfg.holds_channel(definition, channel)) else {
-            return Ok(DeliveryDecision::Send);
-        };
-        let frequency = stored.frequency(cfg, key);
-        if frequency == Frequency::Instant && !stored.silences(cfg, Some(key), now) {
-            return Ok(DeliveryDecision::Send);
-        }
-        let digest_at = next_digest(cfg, &stored, frequency, now)?;
-        let send_at = stored.delivery_time(cfg, digest_at)?;
-        sqlx::query("INSERT INTO inertia_notification_digests
-            (owner,notification_id,kind,category,channel,data,unless_read,in_inbox,digest_at,send_at,created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(owner,notification_id,channel) DO NOTHING")
-            .bind(owner).bind(&message.id).bind(&message.kind).bind(key).bind(channel)
-            .bind(serde_json::to_string(&message.data)?).bind(message.unless_read).bind(message.in_inbox)
-            .bind(digest_at.as_millisecond()).bind(send_at.as_millisecond()).bind(now.as_millisecond())
-            .execute(&mut *tx).await?;
-        tx.commit().await?;
-        Ok(DeliveryDecision::Held)
+        crate::write(async || {
+            let stored = PreferenceStore::load(owner).await?;
+            if !stored.allows(cfg, category, channel) {
+                return Ok(DeliveryDecision::Disabled);
+            }
+            let Some((key, definition)) =
+                category.and_then(|key| cfg.category(Some(key)).map(|d| (key, d)))
+            else {
+                return Ok(DeliveryDecision::Send);
+            };
+            let Some(message) = message.filter(|_| cfg.holds_channel(definition, channel)) else {
+                return Ok(DeliveryDecision::Send);
+            };
+            let frequency = stored.frequency(cfg, key);
+            if frequency == Frequency::Instant && !stored.silences(cfg, Some(key), now) {
+                return Ok(DeliveryDecision::Send);
+            }
+            let digest_at = next_digest(cfg, &stored, frequency, now)?;
+            let send_at = stored.delivery_time(cfg, digest_at)?;
+            let held = db::table("inertia_notification_digests").filter(
+                col("owner").eq(owner)
+                    & col("notification_id").eq(&message.id)
+                    & col("channel").eq(channel),
+            );
+            if !held.exists().await? {
+                db::table("inertia_notification_digests")
+                    .insert(values! {
+                        owner: owner,
+                        notification_id: message.id.as_str(),
+                        kind: message.kind.as_str(),
+                        category: key,
+                        channel: channel,
+                        data: db::Value::json(&message.data),
+                        unless_read: message.unless_read,
+                        in_inbox: message.in_inbox,
+                        digest_at: digest_at.as_millisecond(),
+                        send_at: send_at.as_millisecond(),
+                        created_at: now.as_millisecond(),
+                    })
+                    .await?;
+            }
+            Ok(DeliveryDecision::Held)
+        })
+        .await
     }
 
     /// Remove outstanding deliveries for a deleted account.
     pub async fn forget(&self, owner: &str) -> Result<u64, PreferenceError> {
-        Ok(
-            sqlx::query("DELETE FROM inertia_notification_digests WHERE owner=?")
-                .bind(owner)
-                .execute(&self.pool)
-                .await?
-                .rows_affected(),
-        )
+        Ok(crate::write(async || {
+            db::table("inertia_notification_digests")
+                .filter(col("owner").eq(owner))
+                .delete()
+                .await
+        })
+        .await?)
     }
 
     /// Dispatch each due recipient/channel batch outside the write transaction. An active worker renews
@@ -489,18 +530,18 @@ impl DigestQueue {
         F: FnMut(DigestBatch) -> Fut,
         Fut: Future<Output = Result<(), String>>,
     {
-        let groups = sqlx::query(
-            "SELECT DISTINCT owner,channel FROM inertia_notification_digests
-            WHERE send_at<=? AND (lease_until IS NULL OR lease_until<=unixepoch('subsec')*1000) ORDER BY owner,channel",
-        )
-        .bind(now.as_millisecond())
-        .fetch_all(&self.pool)
-        .await?;
+        let groups = db::table("inertia_notification_digests")
+            .select(["owner", "channel"])
+            .distinct()
+            .filter(col("send_at").le(now.as_millisecond()))
+            .filter(col("lease_until").is_null() | col("lease_until").le(clock()?))
+            .order_by("owner")
+            .order_by("channel")
+            .get::<(String, String)>()
+            .await?;
         let mut sent = BTreeSet::new();
         let mut failures = vec![];
-        for group in groups {
-            let owner: String = group.try_get("owner")?;
-            let channel: String = group.try_get("channel")?;
+        for (owner, channel) in groups {
             let token = Uuid::new_v4().to_string();
             let Some((stored, rows)) = self.claim(&owner, &channel, &token, cfg, now).await? else {
                 continue;
@@ -509,18 +550,16 @@ impl DigestQueue {
                 let mut messages = vec![];
                 let mut shown = HashSet::new();
                 for row in rows {
-                    let key: String = row.try_get("category")?;
-                    if !stored.allows(cfg, Some(&key), &channel) {
+                    if !stored.allows(cfg, Some(&row.category), &channel) {
                         continue;
                     }
-                    let id: String = row.try_get("notification_id")?;
+                    let id = row.notification_id;
                     let current = inbox.lookup(&owner, &id).await?;
-                    if current.is_none() && row.try_get::<bool, _>("in_inbox")? {
+                    if current.is_none() && row.in_inbox {
                         continue;
                     }
                     if let Some(current) = &current
-                        && (current.superseded
-                            || (current.read && row.try_get::<bool, _>("unless_read")?))
+                        && (current.superseded || (current.read && row.unless_read))
                     {
                         continue;
                     }
@@ -530,16 +569,16 @@ impl DigestQueue {
                     }
                     let (data, collapsed) = match current {
                         Some(v) => (v.message.data(), v.collapsed),
-                        None => (serde_json::from_str(row.try_get("data")?)?, None),
+                        None => (serde_json::from_str(&row.data)?, None),
                     };
                     messages.push(DigestItem {
                         id,
-                        kind: row.try_get("kind")?,
-                        category: key,
+                        kind: row.kind,
+                        category: row.category,
                         channel: channel.clone(),
                         data,
                         collapsed,
-                        created_at: Timestamp::from_millisecond(row.try_get("created_at")?)?,
+                        created_at: Timestamp::from_millisecond(row.created_at)?,
                     });
                 }
                 messages.reverse();
@@ -572,16 +611,15 @@ impl DigestQueue {
                 Ok(BatchDelivery::Failed(error)) => Some(error),
                 Err(error) => Some(error.to_string()),
             };
+            let claimed = db::table("inertia_notification_digests").filter(col("lease").eq(&token));
             if let Some(error) = error {
-                sqlx::query("UPDATE inertia_notification_digests SET lease=NULL,lease_until=NULL WHERE lease=?")
-                    .bind(&token).execute(&self.pool).await?;
+                claimed
+                    .update(values! { lease: None::<String>, lease_until: None::<i64> })
+                    .await?;
                 failures.push((owner, channel, error));
                 continue;
             }
-            sqlx::query("DELETE FROM inertia_notification_digests WHERE lease=?")
-                .bind(&token)
-                .execute(&self.pool)
-                .await?;
+            claimed.delete().await?;
         }
         Ok(DigestReport {
             recipients_sent: sent.len(),
@@ -594,13 +632,18 @@ impl DigestQueue {
     async fn renew(&self, token: &str) -> PreferenceError {
         loop {
             tokio::time::sleep(Duration::from_millis(u64::from(self.lease_millis) / 3)).await;
-            let result=sqlx::query("UPDATE inertia_notification_digests SET lease_until=unixepoch('subsec')*1000+? WHERE lease=?")
-                .bind(self.lease_millis).bind(token).execute(&self.pool).await;
-            match result {
-                Ok(updated) if updated.rows_affected() > 0 => {}
-                Ok(_) => {
-                    return sqlx::Error::Protocol("Digest worker lost its claim".into()).into();
+            let renewed = match clock() {
+                Ok(clock) => {
+                    db::table("inertia_notification_digests")
+                        .filter(col("lease").eq(token))
+                        .update(values! { lease_until: clock + i64::from(self.lease_millis) })
+                        .await
                 }
+                Err(error) => Err(error),
+            };
+            match renewed {
+                Ok(updated) if updated > 0 => {}
+                Ok(_) => return laravel::Error::msg("Digest worker lost its claim").into(),
                 Err(error) => return error.into(),
             }
         }
@@ -613,28 +656,61 @@ impl DigestQueue {
         token: &str,
         cfg: &PreferenceConfig,
         now: Timestamp,
-    ) -> Result<Option<(StoredPreferences, Vec<sqlx::sqlite::SqliteRow>)>, PreferenceError> {
-        let mut tx = crate::begin_write(&self.pool).await?;
-        let stored = PreferenceStore::load(&mut tx, owner).await?;
-        let next = stored.delivery_time(cfg, now)?;
-        let ms = now.as_millisecond();
-        if next > now {
-            sqlx::query("UPDATE inertia_notification_digests SET send_at=? WHERE owner=? AND channel=? AND send_at<=? AND (lease_until IS NULL OR lease_until<=unixepoch('subsec')*1000)")
-                .bind(next.as_millisecond()).bind(owner).bind(channel).bind(ms).execute(&mut *tx).await?;
-            tx.commit().await?;
-            return Ok(None);
-        }
-        let active:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM inertia_notification_digests WHERE owner=? AND channel=? AND lease_until>unixepoch('subsec')*1000)")
-            .bind(owner).bind(channel).fetch_one(&mut *tx).await?;
-        if active {
-            return Ok(None);
-        }
-        sqlx::query("UPDATE inertia_notification_digests SET lease=?,lease_until=unixepoch('subsec')*1000+? WHERE owner=? AND channel=? AND send_at<=?")
-            .bind(token).bind(self.lease_millis).bind(owner).bind(channel).bind(ms).execute(&mut *tx).await?;
-        let rows=sqlx::query("SELECT notification_id,kind,category,data,unless_read,in_inbox,created_at FROM inertia_notification_digests
-            WHERE lease=? ORDER BY created_at DESC,id DESC").bind(token).fetch_all(&mut *tx).await?;
-        tx.commit().await?;
-        Ok((!rows.is_empty()).then_some((stored, rows)))
+    ) -> Result<Option<(StoredPreferences, Vec<HeldRow>)>, PreferenceError> {
+        crate::write(async || {
+            let stored = PreferenceStore::load(owner).await?;
+            let next = stored.delivery_time(cfg, now)?;
+            let ms = now.as_millisecond();
+            let batch = || {
+                db::table("inertia_notification_digests")
+                    .filter(col("owner").eq(owner) & col("channel").eq(channel))
+            };
+            if next > now {
+                batch()
+                    .filter(col("send_at").le(ms))
+                    .filter(col("lease_until").is_null() | col("lease_until").le(clock()?))
+                    .update(values! { send_at: next.as_millisecond() })
+                    .await?;
+                return Ok(None);
+            }
+            if batch()
+                .filter(col("lease_until").gt(clock()?))
+                .exists()
+                .await?
+            {
+                return Ok(None);
+            }
+            batch()
+                .filter(col("send_at").le(ms))
+                .update(values! {
+                    lease: token,
+                    lease_until: clock()? + i64::from(self.lease_millis),
+                })
+                .await?;
+            // Read `data` as text and parse it per batch, so a row that does not parse only holds
+            // back its own recipient.
+            let data = match db::default_connection()?.driver() {
+                Driver::MySql | Driver::MariaDb => db::raw!("cast(data as char)"),
+                Driver::Postgres | Driver::Sqlite => db::raw!("cast(data as text)"),
+            };
+            let rows = db::table("inertia_notification_digests")
+                .select([
+                    "notification_id",
+                    "kind",
+                    "category",
+                    "unless_read",
+                    "in_inbox",
+                    "created_at",
+                ])
+                .add_select([data.alias("data")])
+                .filter(col("lease").eq(token))
+                .order_by(col("created_at").desc())
+                .order_by(col("id").desc())
+                .get::<HeldRow>()
+                .await?;
+            Ok((!rows.is_empty()).then_some((stored, rows)))
+        })
+        .await
     }
 }
 
@@ -643,21 +719,12 @@ mod tests {
     use super::*;
     use crate::preferences::{Category, PreferenceUpdate};
 
-    #[tokio::test]
+    #[laravel::test(app = crate::test_application)]
     async fn a_slow_sender_keeps_its_claim_without_blocking_other_work()
     -> Result<(), PreferenceError> {
-        let pool = sqlx::sqlite::SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await?;
-        let queue = DigestQueue {
-            pool: pool.clone(),
-            lease_millis: 300,
-        };
-        let preferences = PreferenceStore::new(pool.clone());
-        let inbox = InboxStore::new(pool);
-        preferences.migrate().await?;
-        inbox.migrate().await?;
+        let queue = DigestQueue { lease_millis: 300 };
+        let preferences = PreferenceStore::new();
+        let inbox = InboxStore::new();
         let mut cfg = PreferenceConfig::default();
         cfg.categories.insert(
             "reports".into(),

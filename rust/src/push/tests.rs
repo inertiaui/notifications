@@ -34,15 +34,9 @@ fn subscribe(path: &str) -> SubscribeRequest {
     }
 }
 
-async fn service() -> (PushService, Arc<Recorder>) {
-    let pool = sqlx::sqlite::SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect(":memory:")
-        .await
-        .unwrap();
+fn service() -> (PushService, Arc<Recorder>) {
     let recorder = Arc::new(Recorder(Mutex::new(Vec::new())));
-    let push = PushService::with_transport(pool, config(), recorder.clone());
-    push.migrate().await.unwrap();
+    let push = PushService::with_transport(config(), recorder.clone());
     (push, recorder)
 }
 
@@ -82,9 +76,9 @@ fn accepts_only_configured_hosts_and_valid_keys() {
     ));
 }
 
-#[tokio::test]
+#[laravel::test(app = crate::test_application)]
 async fn subscriptions_transfer_rotate_expire_and_refresh_without_resurrecting_devices() {
-    let (push, _) = service().await;
+    let (push, _) = service();
     let hash = push
         .subscribe(
             "first",
@@ -154,9 +148,9 @@ async fn subscriptions_transfer_rotate_expire_and_refresh_without_resurrecting_d
     );
 }
 
-#[tokio::test]
+#[laravel::test(app = crate::test_application)]
 async fn removes_expired_and_gone_devices_keeps_unlisted_and_rotated_subscriptions() {
-    let (push, recorder) = service().await;
+    let (push, recorder) = service();
     let mut expired = subscribe("expired");
     expired.expiration_time = Some(0);
     for req in [expired, subscribe("gone"), subscribe("ok")] {
@@ -169,12 +163,12 @@ async fn removes_expired_and_gone_devices_keeps_unlisted_and_rotated_subscriptio
     assert_eq!(recorder.0.lock().unwrap().len(), 2);
     assert_eq!(push.devices("owner", None).await.unwrap().len(), 1);
 
-    let rotated = PushService::with_transport(push.pool.clone(), config(), recorder.clone());
+    let rotated = PushService::with_transport(config(), recorder.clone());
     let results = rotated.send("owner", &payload).await.unwrap();
     assert!(!results[0].delivered() && !results[0].removed);
     let mut restricted = push.config().clone();
     restricted.hosts.clear();
-    let restricted = PushService::with_transport(push.pool.clone(), restricted, recorder.clone());
+    let restricted = PushService::with_transport(restricted, recorder.clone());
     assert!(
         restricted.send("owner", &payload).await.unwrap()[0]
             .status
@@ -183,16 +177,14 @@ async fn removes_expired_and_gone_devices_keeps_unlisted_and_rotated_subscriptio
     assert_eq!(recorder.0.lock().unwrap().len(), 2);
 }
 
-#[tokio::test]
+#[laravel::test(app = crate::test_application)]
 async fn queue_replays_retain_receipts_until_item_deletion_and_drop_stale_deliveries() {
     use crate::{
         inbox::{InboxMessage, InboxScope, Mutation},
         store::InboxStore,
     };
-    let (push, recorder) = service().await;
-    let inbox = InboxStore::new(push.pool.clone());
-    inbox.migrate().await.unwrap();
-    push.migrate().await.unwrap();
+    let (push, recorder) = service();
+    let inbox = InboxStore::new();
     let message = InboxMessage::new("Hello").push();
     let payload = PushPayload::new("row", "Hello", "https://acme.test/open");
     inbox
@@ -224,11 +216,11 @@ async fn queue_replays_retain_receipts_until_item_deletion_and_drop_stale_delive
     assert_eq!(push.deliver_due(&inbox, 1).await.unwrap().len(), 1);
     assert!(!push.enqueue("owner", "row", &payload, 0).await.unwrap());
     inbox.retract("owner", "row").await.unwrap();
-    let left: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM inertiaui_push_jobs WHERE delivery_id='row'")
-            .fetch_one(&push.pool)
-            .await
-            .unwrap();
+    let left = db::table("inertiaui_push_jobs")
+        .filter(col("delivery_id").eq("row"))
+        .count()
+        .await
+        .unwrap();
     assert_eq!(left, 0);
 
     inbox

@@ -6,7 +6,6 @@ use jiff::Timestamp;
 use ring::{digest, hmac};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use sqlx::SqlitePool;
 use url::Url;
 
 use crate::{
@@ -238,8 +237,8 @@ pub struct Broadcast {
 #[non_exhaustive]
 pub enum CenterError {
     /// A database query failed.
-    #[error(transparent)]
-    Database(#[from] sqlx::Error),
+    #[error("{0}")]
+    Database(laravel::Error),
     /// A preference update failed validation, or preferences could not be stored or applied.
     #[error(transparent)]
     Preferences(#[from] PreferenceError),
@@ -251,7 +250,14 @@ pub enum CenterError {
     Invalid(String),
 }
 
-/// The inbox, preferences, digests and optional Web Push of an application, on one SQLite pool.
+impl From<laravel::Error> for CenterError {
+    fn from(error: laravel::Error) -> Self {
+        Self::Database(error)
+    }
+}
+
+/// The inbox, preferences, digests and optional Web Push of an application, on its default
+/// database connection.
 #[derive(Clone)]
 pub struct NotificationCenter {
     /// The store of notifications, announcements and their read state.
@@ -285,13 +291,21 @@ impl std::fmt::Debug for NotificationCenter {
     }
 }
 
+impl Default for NotificationCenter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl NotificationCenter {
-    /// Create a center on the given SQLite pool, with the default configuration and without push.
-    pub fn new(pool: SqlitePool) -> Self {
+    /// Create a center with the default configuration and without push. Its tables live on the
+    /// application's default database connection, and the [`migrations`](crate::migrations)
+    /// create them.
+    pub fn new() -> Self {
         Self {
-            inbox: InboxStore::new(pool.clone()),
-            preferences: PreferenceStore::new(pool.clone()),
-            digests: DigestQueue::new(pool),
+            inbox: InboxStore::new(),
+            preferences: PreferenceStore::new(),
+            digests: DigestQueue::new(),
             push: None,
             config: CenterConfig::default(),
             device_key: None,
@@ -315,21 +329,15 @@ impl NotificationCenter {
         config: PushConfig,
         cookie_secret: &[u8; 32],
     ) -> Result<Self, CenterError> {
-        self.push = Some(PushService::new(self.inbox.pool.clone(), config)?);
+        self.push = Some(PushService::new(config)?);
         self.device_key = Some(hmac::Key::new(hmac::HMAC_SHA256, cookie_secret));
         self.config.preferences.push_enabled = true;
         Ok(self)
     }
 
-    /// Validate the configuration, then create the inbox, preference and push tables.
-    pub async fn migrate(&self) -> Result<(), CenterError> {
-        self.config.validate()?;
-        self.inbox.migrate().await?;
-        self.preferences.migrate().await?;
-        if let Some(push) = &self.push {
-            push.migrate().await?;
-        }
-        Ok(())
+    /// Check the configuration: the route prefix, the actions, the tabs and the preferences.
+    pub fn validate(&self) -> Result<(), CenterError> {
+        self.config.validate()
     }
 
     /// Send a new notification. For a retried job, generate a UUID once when enqueuing

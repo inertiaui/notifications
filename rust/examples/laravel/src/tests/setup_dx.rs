@@ -1,7 +1,5 @@
 use super::*;
 use inertiaui_notifications::SHARED_PROP;
-use inertiaui_notifications::inbox::InboxScope;
-use inertiaui_notifications::store::InboxStore;
 use inertiaui_notifications::{Announcement, ToastAction};
 use laravel::http::Request;
 use laravel::inertia::Props;
@@ -34,7 +32,7 @@ async fn publish_and_count_announcements_in_the_current_app() -> laravel::Result
     )?;
     let route = InboxRoute(Recipient::new("user", 3)).context("team:1");
     let staff = Viewer(Some(route.clone().audience("staff")));
-    let app = configure(Notifications::sqlite())
+    let app = configure(Notifications::default())
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_env("DB_MAX_CONNECTIONS", "1")
@@ -42,6 +40,7 @@ async fn publish_and_count_announcements_in_the_current_app() -> laravel::Result
             config.section_mut::<CenterConfig>().broadcast_announcements = true;
         })
         .create();
+    app.command("migrate").await.assert_successful();
 
     app.scope(async || -> laravel::Result<()> {
         let broadcasts = laravel::broadcast::fake();
@@ -95,7 +94,7 @@ async fn update_and_retract_keyed_notifications_of_every_user_or_one() -> larave
     let mut team = Recipient::new("user", 2);
     team.broadcast_channel = Some("teams.2".into());
     let second = Viewer(Some(InboxRoute(team)));
-    let app = configure(Notifications::sqlite())
+    let app = configure(Notifications::default())
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_env("DB_MAX_CONNECTIONS", "1")
@@ -103,6 +102,7 @@ async fn update_and_retract_keyed_notifications_of_every_user_or_one() -> larave
             config.section_mut::<CenterConfig>().broadcast_changes = true;
         })
         .create();
+    app.command("migrate").await.assert_successful();
 
     app.scope(async || -> laravel::Result<()> {
         let broadcasts = laravel::broadcast::fake();
@@ -160,40 +160,6 @@ async fn update_and_retract_keyed_notifications_of_every_user_or_one() -> larave
     .await
 }
 
-#[tokio::test]
-async fn default_provider_writes_to_the_registered_notification_pool() -> laravel::Result<()> {
-    let dedicated = sqlx::sqlite::SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await?;
-    let store = InboxStore::new(dedicated.clone());
-    let app = configure(Notifications::default())
-        .for_testing(env!("CARGO_MANIFEST_DIR"))
-        .with_env("DATABASE_URL", "sqlite::memory:")
-        .with_env("DB_MAX_CONNECTIONS", "1")
-        .with_services(move |services| {
-            services.instance(dedicated);
-        })
-        .create();
-
-    let user = Recipient::new("User", 17);
-    app.scope(async || -> laravel::Result<()> {
-        let center = laravel::resolve::<NotificationCenter>().await?;
-        center
-            .notify(
-                &user,
-                "Update",
-                &InboxMessage::new("From the registered pool"),
-            )
-            .await?;
-        Ok(())
-    })
-    .await?;
-    let summary = store.summary(&InboxScope::new(user.owner())).await?;
-    assert_eq!(summary["unread"], 1);
-    Ok(())
-}
-
 struct AppSharedProps;
 
 impl inertia::Middleware for AppSharedProps {
@@ -242,11 +208,12 @@ async fn middleware_keeps_the_applications_shared_inbox_and_asset_version() {
 
 #[tokio::test]
 async fn serialized_inbox_delivery_retries_reuse_the_prepared_id() -> laravel::Result<()> {
-    let app = configure(Notifications::sqlite())
+    let app = configure(Notifications::default())
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_env("DB_MAX_CONNECTIONS", "1")
         .create();
+    app.command("migrate").await.assert_successful();
     let route = InboxRoute(Recipient::new("User", 32));
     let message = InboxMessage::new("Deployment finished");
     let prepared = InboxDelivery::new("Deployment", message.clone());
@@ -269,6 +236,9 @@ async fn serialized_inbox_delivery_retries_reuse_the_prepared_id() -> laravel::R
     .await?;
 
     let center = app.resolve::<NotificationCenter>().await;
-    assert_eq!(center.counts_for(&route.0).await?.unread, 2);
+    let counts = app
+        .scope(async || center.counts_for(&route.0).await)
+        .await?;
+    assert_eq!(counts.unread, 2);
     Ok(())
 }

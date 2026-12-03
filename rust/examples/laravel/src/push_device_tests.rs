@@ -16,11 +16,7 @@ async fn push_device_follows_successful_session_changes_and_preserves_the_respon
 
     let (public, private) = Vapid::generate_keys()?;
     let push = PushConfig::new(&public, &private, "mailto:push@acme.test")?;
-    let pool = sqlx::sqlite::SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect(":memory:")
-        .await?;
-    let center = NotificationCenter::new(pool).with_push(push, &[19; 32])?;
+    let center = NotificationCenter::new().with_push(push, &[19; 32])?;
     let devices = center.push.clone().unwrap();
     let app = configure(Notifications::new(center))
         .for_testing(env!("CARGO_MANIFEST_DIR"))
@@ -56,9 +52,15 @@ async fn push_device_follows_successful_session_changes_and_preserves_the_respon
         .json(&browser)
         .await;
     device.assert_ok().assert_json_path("subscribed", true);
+    let device_count = async |owner: &str| -> laravel::Result<usize> {
+        Ok(app
+            .scope(async || devices.devices(owner, None).await)
+            .await?
+            .len())
+    };
     let first = Recipient::new(User::META.morph, 1).owner();
     let second = Recipient::new(User::META.morph, 2).owner();
-    assert_eq!(devices.devices(&first, None).await?.len(), 1);
+    assert_eq!(device_count(&first).await?, 1);
 
     app.post("/login")
         .with_cookies_from(&device)
@@ -74,7 +76,7 @@ async fn push_device_follows_successful_session_changes_and_preserves_the_respon
     same_user
         .assert_no_content()
         .assert_cookie_missing(DEVICE_COOKIE);
-    assert_eq!(devices.devices(&first, None).await?.len(), 1);
+    assert_eq!(device_count(&first).await?, 1);
 
     let switched = app
         .post("/login")
@@ -85,14 +87,14 @@ async fn push_device_follows_successful_session_changes_and_preserves_the_respon
     switched
         .assert_no_content()
         .assert_cookie_expired(DEVICE_COOKIE);
-    assert!(devices.devices(&first, None).await?.is_empty());
+    assert_eq!(device_count(&first).await?, 0);
     let new_device = app
         .post(subscribe)
         .with_cookies_from(&switched)
         .json(&browser)
         .await;
     new_device.assert_ok();
-    assert_eq!(devices.devices(&second, None).await?.len(), 1);
+    assert_eq!(device_count(&second).await?, 1);
 
     app.post("/test-logout-redirect")
         .with_cookies_from(&new_device)
@@ -100,6 +102,6 @@ async fn push_device_follows_successful_session_changes_and_preserves_the_respon
         .assert_redirect_to("/")
         .assert_cookie("theme", "dark")
         .assert_cookie_expired(DEVICE_COOKIE);
-    assert!(devices.devices(&second, None).await?.is_empty());
+    assert_eq!(device_count(&second).await?, 0);
     Ok(())
 }

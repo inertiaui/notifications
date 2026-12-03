@@ -42,19 +42,19 @@ The repository holds the Laravel PHP package, the Vue and React packages, and th
 
 `composer all` runs the PHP checks and tests, the JavaScript lint, format, unit test and type checks, and the check that the Boost guide matches the docs. `composer build` also builds the packages, the demo app and the docs.
 
-The Rust code is in two Cargo workspaces. `rust/` holds the `inertiaui-notifications` crate, with the Laravel adapter in `rust/src/adapter` behind the default `laravel` feature. `rust/examples/laravel` holds the demo app, which tests the adapter and compiles the docs examples. CI runs these commands in both directories:
+The Rust code is in two Cargo workspaces. `rust/` holds the `inertiaui-notifications` crate, with the Laravel adapter in `rust/src/adapter`. `rust/examples/laravel` holds the demo app, which tests the adapter and compiles the docs examples. CI runs these commands in both directories:
 
 ```sh
 cargo fmt --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
-cargo clippy --locked --all-targets --no-default-features -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
 cargo test --locked --all-features --no-fail-fast
-cargo test --locked --no-default-features --no-fail-fast
 cargo audit
 ```
 
-In `rust/`, `cargo publish --locked --dry-run` builds the crate from the files crates.io receives. `rust/src/push/worker.js` is a copy of `resources/push/worker.js`, so a change to one belongs in both.
+The crate's tests use an in-memory SQLite database. To run them on PostgreSQL, MySQL or MariaDB, set `TEST_DATABASE_URL`, such as `postgres://postgres@127.0.0.1/notifications_test` or `mariadb://root@127.0.0.1/notifications_test`. Each test borrows a copy of that database, so the user needs permission to create databases.
+
+In `rust/`, `cargo publish --locked --dry-run --features database-sqlite` builds the crate from the files crates.io receives. Laravel Rust's database layer needs a driver to compile, so the check enables one. `rust/src/push/worker.js` is a copy of `resources/push/worker.js`, so a change to one belongs in both.
 
 The example's ignored test serves its frontend build. Run `node rust/examples/laravel/frontend/build.mjs` first, then `cargo test --locked --all-features -- --include-ignored` in `rust/examples/laravel`.
 

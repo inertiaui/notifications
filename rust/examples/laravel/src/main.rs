@@ -176,7 +176,7 @@ fn configure(provider: Notifications<User>) -> ApplicationBuilder {
 }
 
 fn main() -> ExitCode {
-    configure(Notifications::sqlite()).run()
+    configure(Notifications::default()).run()
 }
 
 #[cfg(test)]

@@ -15,7 +15,7 @@ cargo run --features demo -- migrate
 cargo run --features demo -- serve --host 127.0.0.1 --port 8000
 ```
 
-Generate the key once. Laravel stores it in the local `.env`. The user migration and notification center share `notifications-demo.sqlite` by default. Set `DATABASE_URL` to choose another SQLite file. The provider runs the center's idempotent migrations when the app boots. With the public Cargo dependencies cached, add `--offline` to build without a network connection.
+Generate the key once. Laravel stores it in the local `.env`. The user migration and notification center share `notifications-demo.sqlite` by default. Set `DATABASE_URL` to choose another SQLite file. The `migrate` command runs the package migrations together with the demo's. With the public Cargo dependencies cached, add `--offline` to build without a network connection.
 
 Open [the demo](http://127.0.0.1:8000), create an account, and send a notification. The redirect shows the toast and opens the full inbox. **Flash a toast and reload** calls `Toast::success("Welcome back").flash()?` before a redirect, so the next full page load shows the toast. Under notification preferences, turn off **Updates** to suppress subsequent demo deliveries. Laravel serves the built JavaScript and CSS from `public/build/`. The frontend resolves the Inertia components `Home` and `Notifications`.
 
@@ -44,13 +44,13 @@ cargo run --features demo -- inertia-notifications:unsnooze
 Add the notifications crate to your application. It is in beta, so the command names its version.
 
 ```sh
-cargo add inertiaui-notifications@0.1.0-beta.2
+cargo add inertiaui-notifications@0.1.0-beta.3
 ```
 
-Cargo resolves a single `laravel-rust` framework for the application and the notifications crate. The crate supports every 0.1 release, so it installs next to crates that pin `laravel-rust` to 0.1.0. Without its default `laravel` feature, it builds without Laravel. Enable this demo's `demo` feature to run its binary.
+Cargo resolves a single `laravel-rust` framework for the application and the notifications crate. The crate supports every 0.1 release, so it installs next to crates that pin `laravel-rust` to 0.1.0. It stores the notifications on the application's default database connection, with the driver the application enables on `laravel-rust`: SQLite, PostgreSQL, MySQL or MariaDB. Enable this demo's `demo` feature to run its binary.
 
 1. Implement `Receives<Inbox>` for the authenticated user. Return `Some(InboxRoute::for_model(self))` for its inbox. Derive tenant context, audience memberships, locale and private channel from trusted application data.
-2. Add `Notifications::<User>::sqlite()` to the application’s providers to use its default SQLite connection. To supply a dedicated `SqlitePool` service use `Notifications::default()`. To supply a center with push credentials use `Notifications::new(center)`. Each form applies configuration from `config.section_mut::<CenterConfig>()` and installs the Laravel broadcaster.
+2. Add `Notifications::<User>::default()` to the application's providers and run `migrate`, which creates the notification tables. To supply a center with push credentials use `Notifications::new(center)`. Both forms apply configuration from `config.section_mut::<CenterConfig>()` and install the Laravel broadcaster.
 3. Wrap `HandleInertiaRequests` with `inertiaui_notifications::middleware::<User>` in the web middleware group. The wrapper shares the inbox, including on partial reloads, and preserves app-defined props. Guests receive a null inbox prop. The lower-level `inertia_with_toasts` wrapper and `shared_inbox` helper are available for custom prop names.
 4. Send through `notification::to(&user).send(notification).await?`. Build the inbox message with `InboxDelivery::new(kind, message)`. Its UUID travels with the queued payload across job retries. For independently dispatched copies of the same event, use `InboxDelivery::with_id` with the same UUID. A synchronous inbox delivery can toast its recipient's active request. For a standalone toast call `Toast::success("Saved").flash()?`.
 5. The provider installs authenticated JSON endpoints and a public Web Push worker route. After a successful login or logout, pass the response through `PushDevice::after_login` or `PushDevice::after_logout` to reconcile the current browser's subscription.

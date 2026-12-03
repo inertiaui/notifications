@@ -3,9 +3,9 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 use jiff::{Timestamp, civil::Time, tz::TimeZone};
+use laravel::db::{self, col, values};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sqlx::{SqliteConnection, SqlitePool};
 
 use crate::digest;
 
@@ -32,14 +32,20 @@ pub enum PreferenceError {
         message: String,
     },
     /// A database query failed.
-    #[error(transparent)]
-    Database(#[from] sqlx::Error),
+    #[error("{0}")]
+    Database(laravel::Error),
     /// Saved settings or message data could not be converted to or from JSON.
     #[error(transparent)]
     StoredData(#[from] serde_json::Error),
     /// A date, time or timezone calculation failed.
     #[error(transparent)]
     Calendar(#[from] jiff::Error),
+}
+
+impl From<laravel::Error> for PreferenceError {
+    fn from(error: laravel::Error) -> Self {
+        Self::Database(error)
+    }
 }
 
 impl PreferenceError {
@@ -807,26 +813,25 @@ fn change_event(
     })
 }
 
-/// The SQLite store of each recipient's saved preferences.
-#[derive(Clone)]
+/// The store of each recipient's saved preferences, on the application's default database
+/// connection.
+#[derive(Clone, Default)]
 pub struct PreferenceStore {
-    pub(crate) pool: SqlitePool,
     events: Option<Arc<dyn Fn(PreferenceEvent) + Send + Sync>>,
 }
 
 impl std::fmt::Debug for PreferenceStore {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("PreferenceStore")
-            .field("pool", &self.pool)
             .field("events", &self.events.is_some())
             .finish()
     }
 }
 
 impl PreferenceStore {
-    /// Create a store that saves preferences in the pool's database.
-    pub fn new(pool: SqlitePool) -> Self {
-        Self { pool, events: None }
+    /// Create a store. The [`migrations`](crate::migrations) create its table.
+    pub fn new() -> Self {
+        Self { events: None }
     }
 
     /// Call `callback` with each effective change after its transaction commits.
@@ -839,27 +844,13 @@ impl PreferenceStore {
         self
     }
 
-    /// Create the preference and digest tables if they do not exist.
-    pub async fn migrate(&self) -> Result<(), PreferenceError> {
-        sqlx::query("CREATE TABLE IF NOT EXISTS inertia_notification_preferences (owner TEXT PRIMARY KEY NOT NULL, settings TEXT NOT NULL)")
-            .execute(&self.pool).await?;
-        digest::migrate(&self.pool).await?;
-        Ok(())
-    }
-
-    pub(crate) async fn load(
-        conn: &mut SqliteConnection,
-        owner: &str,
-    ) -> Result<StoredPreferences, PreferenceError> {
-        let saved: Option<String> = sqlx::query_scalar(
-            "SELECT settings FROM inertia_notification_preferences WHERE owner = ?",
-        )
-        .bind(owner)
-        .fetch_optional(conn)
-        .await?;
+    pub(crate) async fn load(owner: &str) -> laravel::Result<StoredPreferences> {
+        let saved: Option<Value> = db::table("inertia_notification_preferences")
+            .filter(col("owner").eq(owner))
+            .value("settings")
+            .await?;
         let mut stored: StoredPreferences = saved
-            .as_deref()
-            .map(serde_json::from_str)
+            .map(serde_json::from_value)
             .transpose()?
             .unwrap_or_default();
         stored.owner = owner.to_owned();
@@ -868,7 +859,7 @@ impl PreferenceStore {
 
     /// Load the saved preferences of an owner key. An owner who saved nothing gets the defaults.
     pub async fn get(&self, owner: &str) -> Result<StoredPreferences, PreferenceError> {
-        Self::load(&mut *self.pool.acquire().await?, owner).await
+        Ok(Self::load(owner).await?)
     }
 
     async fn change(
@@ -878,17 +869,23 @@ impl PreferenceStore {
         now: Timestamp,
         change: impl FnOnce(&mut StoredPreferences) -> Result<(), PreferenceError>,
     ) -> Result<StoredPreferences, PreferenceError> {
-        let mut tx = crate::begin_write(&self.pool).await?;
-        let before = Self::load(&mut tx, owner).await?;
-        let mut after = before.clone();
-        change(&mut after)?;
-        let saved = serde_json::to_string(&after)?;
-        sqlx::query("INSERT INTO inertia_notification_preferences (owner,settings) VALUES (?,?) ON CONFLICT(owner) DO UPDATE SET settings=excluded.settings")
-            .bind(owner).bind(saved).execute(&mut *tx).await?;
-        let schedule_changed =
-            before.hours != after.hours || before.paused_until != after.paused_until;
-        digest::reschedule(&mut tx, owner, cfg, &before, &after, schedule_changed, now).await?;
-        tx.commit().await?;
+        let (before, after) = crate::write(async || {
+            let before = Self::load(owner).await?;
+            let mut after = before.clone();
+            change(&mut after)?;
+            db::table("inertia_notification_preferences")
+                .upsert(
+                    values! { owner: owner, settings: db::Value::json(&after) },
+                    ["owner"],
+                    ["settings"],
+                )
+                .await?;
+            let schedule_changed =
+                before.hours != after.hours || before.paused_until != after.paused_until;
+            digest::reschedule(owner, cfg, &before, &after, schedule_changed, now).await?;
+            Ok::<_, PreferenceError>((before, after))
+        })
+        .await?;
         if let Some(events) = &self.events
             && let Some(event) = change_event(owner, cfg, &before, &after, now)
         {

@@ -20,13 +20,12 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     ```
 
     ```shell [Laravel Rust]
-    cargo run --manifest-path rust/Cargo.toml --bin inertia-notifications-push -- \
-      vapid mailto:you@your-app.com
+    cargo run -- inertia-notifications:vapid --subject=mailto:you@your-app.com
     ```
 
     :::
 
-    Artisan writes the credentials to `.env` and prompts for the contact address if needed. The Cargo command prints the environment assignments to store with your application secrets. Run it from the notifications monorepo or invoke the built `inertia-notifications-push` executable.
+    Artisan writes the credentials to `.env` and prompts for the contact address if needed. The Laravel Rust command prints the environment assignments to store with your application's secrets.
 
 2. Enable push and configure the URL users should open from a notification.
 
@@ -45,7 +44,6 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     ```
 
     ```rust [Laravel Rust]
-    # let pool = center.inbox.pool.clone();
     # let device_cookie_key = [0u8; 32];
     use inertiaui_notifications::{NotificationCenter, Notifications, push::PushConfig};
     use std::env;
@@ -55,15 +53,14 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
         &env::var("VAPID_SUBJECT")?,
     )?;
     // Load a stable, secret 32-byte device-cookie signing key from application configuration.
-    // Use the same SQLite pool that stores the inbox.
-    let mut center = NotificationCenter::new(pool).with_push(push, &device_cookie_key)?;
+    let mut center = NotificationCenter::new().with_push(push, &device_cookie_key)?;
     center.config.origin = env::var("APP_URL")?.parse()?;
     let provider = Notifications::<User>::new(center);
     ```
 
     :::
 
-3. Create the device tables. Run the package migrations or register the service provider that creates them during boot.
+3. Register the provider and create the device tables. Publish and run the package migrations in Laravel PHP. In Laravel Rust, register the prepared provider and run `cargo run -- migrate`, which runs the package migrations with yours.
 
     ::: code-group
 
@@ -73,7 +70,7 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     ```
 
     ```rust [Laravel Rust]
-    # let provider = inertiaui_notifications::Notifications::<User>::sqlite();
+    # let provider = inertiaui_notifications::Notifications::<User>::default();
     # builder
     // Register the prepared provider on the application builder.
     .with_providers(move |providers| {
@@ -147,8 +144,7 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     ```
 
     ```shell [Laravel Rust]
-    # Export DATABASE_URL, APP_URL and the three VAPID_* values for the command.
-    cargo run --manifest-path rust/Cargo.toml --bin inertia-notifications-push -- check-push
+    cargo run -- inertia-notifications:check-push
     ```
 
     :::
@@ -165,12 +161,12 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
 
     ```shell [Laravel Rust]
     # Use the recipient’s model morph name. The default for User is user.
-    cargo run --manifest-path rust/Cargo.toml --bin inertia-notifications-push -- test-push user 1
+    cargo run -- inertia-notifications:test-push user 1
     ```
 
     :::
 
-8. Run the push worker with the same database, VAPID credentials, and allowed hosts as the web application.
+8. Send the queued pushes. Run a queue worker in Laravel PHP. In Laravel Rust, schedule the `send-pushes` command, which sends up to 100 due pushes per run.
 
     ::: code-group
 
@@ -179,9 +175,12 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     php artisan queue:work
     ```
 
-    ```shell [Laravel Rust]
-    # Schedule this command regularly. Each run processes up to 100 due jobs.
-    cargo run --manifest-path rust/Cargo.toml --bin inertia-notifications-push -- drain 100
+    ```rust [Laravel Rust]
+    # builder
+    // On the application builder:
+    .with_schedule(|schedule, _| {
+        schedule.command("inertia-notifications:send-pushes").every_minute();
+    })
     ```
 
     :::
@@ -376,13 +375,12 @@ php artisan inertia-notifications:vapid --force
 ```
 
 ```shell [Laravel Rust]
-cargo run --manifest-path rust/Cargo.toml --bin inertia-notifications-push -- \
-  vapid mailto:you@your-app.com
+cargo run -- inertia-notifications:vapid --subject=mailto:you@your-app.com
 ```
 
 :::
 
-Reload the application and worker with the same credentials. Artisan replaces the existing entries when you pass `--force`. The standalone executable prints the assignments for your secret configuration.
+Reload the application and worker with the same credentials. Artisan replaces the existing entries when you pass `--force`. The Laravel Rust command prints the assignments for your secret configuration.
 
 The package skips the devices of the previous keys. Each of them gets pushes again once its user opens your application on it, as the page then subscribes the device with the new keys. The `check-push` command counts the devices that still wait for this.
 
@@ -395,12 +393,12 @@ Configure the public identity, delivery lifetime, host allowlist, and fallback i
 | Setting | Laravel PHP | Laravel Rust |
 | --- | --- | --- |
 | Enable delivery | Set `push.enabled` to `true`. | Pass `PushConfig` and the device-cookie secret to `center.with_push(...)`. |
-| VAPID identity | Set `public_key`, `private_key`, and `subject` in the `push` config. The defaults read `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. | `PushConfig::new(public_key, private_key, subject)` validates the pair and subject. The CLI reads the same three environment variables. |
-| Time to live | `push.ttl` defaults to 86,400 seconds. | `PushConfig.ttl` has the same one-day default. Set `PUSH_TTL` for the CLI. |
-| Push services | `push.hosts` lists the allowed services. | `PushConfig.hosts` lists the allowed services. Set `PUSH_HOSTS` to a comma-separated list for the CLI. |
-| Fallback icon | `push.icon` accepts an absolute URL. | Set `PushConfig.icon` and the CLI’s `PUSH_ICON` to an absolute URL. |
-| Subscription storage | `push.table` defaults to `push_subscriptions`. Choose the name before migrating. | The provider creates `inertiaui_push_devices` in the center’s SQLite database. |
-| Worker | `push.connection` and `push.queue` default to the application’s queue connection and queue. | Schedule `inertia-notifications-push drain` against the same SQLite database. |
+| VAPID identity | Set `public_key`, `private_key`, and `subject` in the `push` config. The defaults read `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. | `PushConfig::new(public_key, private_key, subject)` validates the pair and subject. |
+| Time to live | `push.ttl` defaults to 86,400 seconds. | `PushConfig.ttl` has the same one-day default. |
+| Push services | `push.hosts` lists the allowed services. | `PushConfig.hosts` lists the allowed services. |
+| Fallback icon | `push.icon` accepts an absolute URL. | Set `PushConfig.icon` to an absolute URL. |
+| Subscription storage | `push.table` defaults to `push_subscriptions`. Choose the name before migrating. | The package migrations create `inertiaui_push_devices` on the application's default connection. |
+| Worker | `push.connection` and `push.queue` default to the application’s queue connection and queue. | Schedule the `inertia-notifications:send-pushes` command every minute. |
 
 The `hosts` option lists the push services of Chrome, Firefox, Safari, and Edge: `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, and `*.notify.windows.com`.
 
@@ -478,11 +476,10 @@ impl PushTransport for AcceptPush {
     }
 }
 
-// Inject a transport into a migrated center’s test database.
+// Inject a transport into the center of a test that refreshes the database.
 let (public, private) = Vapid::generate_keys()?;
 let config = PushConfig::new(&public, &private, "mailto:push@acme.test")?;
-let push = PushService::with_transport(center.inbox.pool.clone(), config, Arc::new(AcceptPush));
-push.migrate().await?;
+let push = PushService::with_transport(config, Arc::new(AcceptPush));
 center.push = Some(push.clone());
 center.config.preferences.push_enabled = true;
 
@@ -543,7 +540,7 @@ Start with the configuration check and a test push to one recipient, as shown in
 | `test-push` shows "Not sent: The push service [...] is not in the [inertia-notifications.push.hosts] config." | The device subscribed before its push service left the `hosts` option. | Add the host to the `hosts` option again, or let the user turn push on in a browser whose push service the option lists. |
 | `test-push` shows "Not sent" with a connection error, such as `Could not resolve host`. | Your server could not reach the push service. | Allow your server to make outgoing HTTPS requests to the push services of the [`hosts` option](#configuration). |
 | Push services accept the test push, but nothing shows. | The operating system silences the browser, such as with Focus or Do Not Disturb. | Allow notifications for the browser in the system settings. |
-| Pushes arrive late, or only after a deploy. | No queue worker runs the jobs. | Start the configured Laravel queue worker or schedule the Rust push runner against the same database as the application. |
+| Pushes arrive late, or only after a deploy. | No queue worker runs the jobs. | Start the configured queue worker in Laravel PHP, or schedule the `inertia-notifications:send-pushes` command in Laravel Rust. |
 | No notification is pushed. | The message did not request push or did not reach the inbox. | Send the message through the inbox and call `push` on it. |
 | A notification arrives without a push. | It arrived outside the notification hours, during a pause, over its throttle, or after the user read it. | Nothing. See [Notification Hours, Pausing, and Throttling](#notification-hours-pausing-and-throttling). |
 | A category is never pushed to a user. | The user turned the notification center off for the category, or for every category. | Nothing. A push [needs the notification center](#how-it-works). |
