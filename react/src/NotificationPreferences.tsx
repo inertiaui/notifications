@@ -96,7 +96,7 @@ export default function NotificationPreferences({
 
     if (status === 'error') {
         return (
-            <div data-inbox-preferences="">
+            <div data-inbox-preferences="" className={styles.preferencesClass}>
                 <div data-inbox-preferences-error="" className={styles.stateClass}>
                     <p>{t('error')}</p>
                     <button type="button" className={styles.itemSecondaryActionClass} onClick={() => void load()}>
@@ -109,7 +109,7 @@ export default function NotificationPreferences({
 
     if (categories.length === 0) {
         return (
-            <div data-inbox-preferences="">
+            <div data-inbox-preferences="" className={styles.preferencesClass}>
                 {status === 'ready' ? (
                     <div data-inbox-preferences-empty="" className={styles.stateClass}>
                         {renderEmpty ? renderEmpty() : <p>{t('empty')}</p>}
@@ -125,7 +125,7 @@ export default function NotificationPreferences({
     }
 
     return (
-        <div data-inbox-preferences="">
+        <div data-inbox-preferences="" className={styles.preferencesClass}>
             <div className={styles.preferencesTableScrollClass}>
                 <table className={cn(styles.preferencesTableClass, classes.table)}>
                     <caption className="sr-only">{t('title')}</caption>

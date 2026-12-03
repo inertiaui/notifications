@@ -48,6 +48,13 @@ it('turns on notification hours and saves the hours of each day with the timezon
         ->and(NotificationPreferences::timezone(User::demo()))
         ->toBe($page->script('Intl.DateTimeFormat().resolvedOptions().timeZone'));
 
+    // The visually hidden labels of the times stay inside the component, so they can't stretch a scrolling page.
+    expect($page->script(<<<'JS'
+        [...document.querySelectorAll('[data-inbox-preferences] .sr-only')]
+            .filter((label) => !label.offsetParent?.closest('[data-inbox-preferences]'))
+            .length
+        JS))->toBe(0);
+
     $page->assertNoJavaScriptErrors();
 });
 

@@ -262,6 +262,9 @@ export const loadingMoreClass = 'text-iui-inbox-muted-foreground flex justify-ce
 
 // Notification preferences.
 
+/** The component, which contains its visually hidden labels so they can't stretch a scrolling page past its end. */
+export const preferencesClass = 'relative'
+
 /** The container of the table, which scrolls sideways when the table is wider than the component, such as on phones. */
 export const preferencesTableScrollClass = 'overflow-x-auto'
 
