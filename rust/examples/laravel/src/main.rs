@@ -3,7 +3,7 @@ use std::process::ExitCode;
 use inertiaui_notifications::CenterConfig;
 use inertiaui_notifications::preferences::Category;
 use inertiaui_notifications::{
-    Inbox, InboxDelivery, InboxMessage, InboxPage, InboxRoute, Notifications, PushDevice,
+    Inbox, InboxDelivery, InboxMessage, InboxPage, InboxRoute, Notifications, PushDevice, Toast,
     authorize_inbox, middleware,
 };
 use laravel::auth::{Auth, Authenticatable, Authenticated, RememberToken};
@@ -102,6 +102,12 @@ async fn notify(Authenticated(user): Authenticated<User>) -> laravel::Result<Red
     Ok(Redirect::to("/notifications"))
 }
 
+/// Flash a toast, then redirect, so the next full page load shows it.
+async fn toast() -> laravel::Result<Redirect> {
+    Toast::success("Welcome back").flash()?;
+    Ok(Redirect::to("/"))
+}
+
 async fn notifications(inbox: InboxPage<User>) -> inertia::Page {
     inertia::render("Notifications", inbox)
 }
@@ -152,6 +158,7 @@ fn configure(provider: Notifications<User>) -> ApplicationBuilder {
                     routes.post("/login", login);
                     routes.post("/logout", logout);
                     routes.post("/notify", notify);
+                    routes.get("/toast", toast);
                     routes.get("/notifications", notifications);
                 })
                 .channels(|channels| {

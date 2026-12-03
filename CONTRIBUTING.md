@@ -58,6 +58,13 @@ In `rust/`, `cargo publish --locked --dry-run` builds the crate from the files c
 
 The example's ignored test serves its frontend build. Run `node rust/examples/laravel/frontend/build.mjs` first, then `cargo test --locked --all-features -- --include-ignored` in `rust/examples/laravel`.
 
+The browser tests in `rust/examples/laravel/browser` run the Vue components against the demo app in Chromium. After building the frontend, run them from the repository root. Playwright starts the demo with a fresh database, and a run fails when the demo logs a warning or an error:
+
+```bash
+pnpm exec playwright install chromium
+pnpm exec playwright test -c rust/examples/laravel/browser
+```
+
 - **Add tests!** - Your patch won't be accepted if it doesn't have tests.
 
 - **Watch a new test fail** - Break the behavior a new test covers, check that the test fails, then restore it. `rust/scripts/mutations.json` and `rust/scripts/laravel-mutations.json` list one-line breaks of the Rust crate's behavior. Run `python3 -I scripts/check-mutations.py scripts/mutations.json` in `rust/`, and `python3 -I ../../scripts/check-mutations.py ../../scripts/laravel-mutations.json -- --all-features` in `rust/examples/laravel`. Each break must be reported as `KILLED`. Add one to the list for behavior you add.

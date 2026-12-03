@@ -9,7 +9,7 @@ From the notifications monorepo root, with the workspace JavaScript dependencies
 ```sh
 node rust/examples/laravel/frontend/build.mjs
 cd rust/examples/laravel
-export APP_ENV=local APP_URL=http://127.0.0.1:8000
+export APP_ENV=local APP_URL=http://127.0.0.1:8000 QUEUE_CONNECTION=sync
 cargo run --features demo -- key:generate
 cargo run --features demo -- migrate
 cargo run --features demo -- serve --host 127.0.0.1 --port 8000
@@ -17,13 +17,20 @@ cargo run --features demo -- serve --host 127.0.0.1 --port 8000
 
 Generate the key once. Laravel stores it in the local `.env`. The user migration and notification center share `notifications-demo.sqlite` by default. Set `DATABASE_URL` to choose another SQLite file. The provider runs the center's idempotent migrations when the app boots. With the public Cargo dependencies cached, add `--offline` to build without a network connection.
 
-Open [the demo](http://127.0.0.1:8000), create an account, and send a notification. The redirect shows the toast and opens the full inbox. Under notification preferences, turn off **Updates** to suppress subsequent demo deliveries. Laravel serves the built JavaScript and CSS from `public/build/`. The frontend resolves the Inertia components `Home` and `Notifications`.
+Open [the demo](http://127.0.0.1:8000), create an account, and send a notification. The redirect shows the toast and opens the full inbox. **Flash a toast and reload** calls `Toast::success("Welcome back").flash()?` before a redirect, so the next full page load shows the toast. Under notification preferences, turn off **Updates** to suppress subsequent demo deliveries. Laravel serves the built JavaScript and CSS from `public/build/`. The frontend resolves the Inertia components `Home` and `Notifications`.
 
 From this directory, run the session, delivery, flash, scroll, and push-worker integration tests. After building the frontend, include the static asset check as well.
 
 ```sh
 cargo test --features demo
 cargo test --features demo -- --include-ignored
+```
+
+The browser tests sign up, send a notification, and use the toasts, the bell, and the preferences in Chromium. From the monorepo root, after building the frontend, run them with Playwright. It starts the demo on port 8123 with a fresh database.
+
+```sh
+pnpm exec playwright install chromium
+pnpm exec playwright test -c rust/examples/laravel/browser
 ```
 
 The example schedules `inertia-notifications:unsnooze` every minute. Run `schedule:work` in a separate terminal for local scheduling. To process the currently due snoozes once, run the command below.

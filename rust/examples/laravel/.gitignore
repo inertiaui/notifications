@@ -4,3 +4,4 @@
 /notifications-demo.sqlite*
 /database/*.sqlite*
 /.env
+/browser/test-results/

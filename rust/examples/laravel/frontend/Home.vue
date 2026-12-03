@@ -60,6 +60,7 @@ function sendNotification() {
             <div class="flex items-center gap-4">
                 <button class="primary" :disabled="sending" @click="sendNotification">Send notification</button>
                 <Link href="/notifications" class="text-sm font-medium underline">Open inbox</Link>
+                <a href="/toast" class="text-sm font-medium underline">Flash a toast and reload</a>
             </div>
         </section>
         <section class="panel space-y-4">
