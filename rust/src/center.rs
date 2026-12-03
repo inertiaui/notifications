@@ -249,9 +249,6 @@ pub enum CenterError {
     /// The configuration or input is invalid, with a message that says why.
     #[error("{0}")]
     Invalid(String),
-    /// The requested record does not exist. The JSON endpoints answer with a 404.
-    #[error("not found")]
-    NotFound,
 }
 
 /// The inbox, preferences, digests and optional Web Push of an application, on one SQLite pool.

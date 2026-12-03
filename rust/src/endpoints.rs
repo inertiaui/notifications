@@ -64,7 +64,6 @@ impl IntoResponse for ApiError {
 impl From<CenterError> for ApiError {
     fn from(error: CenterError) -> Self {
         match error {
-            CenterError::NotFound => Self::Missing,
             CenterError::Invalid(msg) => Self::Invalid("action".into(), msg),
             CenterError::Preferences(PreferenceError::Invalid { field, message }) => {
                 Self::Invalid(field, message)
