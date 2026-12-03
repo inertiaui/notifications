@@ -427,8 +427,9 @@ impl FlashFromJob {
 }
 
 #[tokio::test]
-async fn controller_toasts_reach_json_headers_and_ignore_the_sync_job() -> laravel::Result<()> {
-    use inertia_notifications::toast::ToastHeader;
+async fn controller_toasts_reach_json_headers_with_the_configured_defaults_and_ignore_the_sync_job()
+-> laravel::Result<()> {
+    use inertia_notifications::toast::{ToastConfig, ToastHeader};
     use inertia_notifications_laravel::Toast;
 
     async fn save() -> laravel::Result<axum::Json<Value>> {
@@ -440,6 +441,9 @@ async fn controller_toasts_reach_json_headers_and_ignore_the_sync_job() -> larav
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_env("DB_MAX_CONNECTIONS", "1")
+        .with_config(|config, _| {
+            config.set(ToastConfig::default().configure_using(|toast| toast.duration(2_000)));
+        })
         .with_routing(|routing, _| {
             routing.web(|routes| {
                 routes.post("/save", save);
@@ -453,6 +457,7 @@ async fn controller_toasts_reach_json_headers_and_ignore_the_sync_job() -> larav
     let toasts = ToastHeader::get(response.headers());
     assert_eq!(toasts.len(), 1);
     assert_eq!(toasts[0]["title"], "Saved");
+    assert_eq!(toasts[0]["duration"], 2_000);
     let page = app
         .get("/")
         .with_cookies_from(&response)
@@ -461,6 +466,32 @@ async fn controller_toasts_reach_json_headers_and_ignore_the_sync_job() -> larav
     page.assert_ok();
     assert!(page.json()["flash"]["inertiaui"]["toasts"].is_null());
     Ok(())
+}
+
+#[tokio::test]
+async fn flashing_an_invalid_toast_returns_an_error() {
+    use inertia_notifications_laravel::{Toast, ToastAction};
+
+    async fn open() -> axum::Json<Value> {
+        let flashed = Toast::success("Export ready")
+            .action(ToastAction::new("Open").post("/exports/7").external())
+            .flash();
+        axum::Json(json!({"invalid": flashed.is_err()}))
+    }
+    let app = configure(Notifications::sqlite())
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_env("DATABASE_URL", "sqlite::memory:")
+        .with_env("DB_MAX_CONNECTIONS", "1")
+        .with_routing(|routing, _| {
+            routing.web(|routes| {
+                routes.post("/open", open);
+            });
+        })
+        .create();
+    app.post("/open")
+        .await
+        .assert_ok()
+        .assert_exact_json(json!({"invalid": true}));
 }
 
 mod inbox_page;

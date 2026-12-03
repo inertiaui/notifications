@@ -91,11 +91,26 @@ async fn inbox_retries_collapse_and_replacements_preserve_delivery_identity() {
             .title,
         "new content"
     );
+    inbox.record("two", "7", "invoice", &keyed).await.unwrap();
     assert_eq!(
         inbox.retract_by_key(Some("one"), "invoice").await.unwrap(),
         1
     );
     assert!(inbox.lookup("one", "5").await.unwrap().is_none());
+    assert!(inbox.lookup("two", "7").await.unwrap().is_some());
+}
+
+#[tokio::test]
+async fn retracting_by_id_deletes_only_the_owners_notification() {
+    let inbox = store().await;
+    let message = InboxMessage::new("Invoice paid");
+    inbox.record("one", "7", "invoice", &message).await.unwrap();
+    inbox.record("two", "7", "invoice", &message).await.unwrap();
+
+    assert!(!inbox.retract("three", "7").await.unwrap());
+    assert!(inbox.retract("one", "7").await.unwrap());
+    assert!(inbox.find_notification("one", "7").await.unwrap().is_none());
+    assert!(inbox.find_notification("two", "7").await.unwrap().is_some());
 }
 
 #[tokio::test]
@@ -342,6 +357,21 @@ async fn inbox_results_snooze_and_counting_the_throttle_once() {
         .mutate(&scope, "a", Mutation::Snooze(at))
         .await
         .unwrap();
+    let listed = |filter: &str| ListOptions {
+        filter: filter.into(),
+        ..ListOptions::default()
+    };
+    let ids = |page: inertia_notifications::inbox::InboxPage| {
+        page.items
+            .iter()
+            .map(|item| item["id"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert!(!ids(inbox.paginate(&scope, &listed("all")).await.unwrap()).contains(&"a".into()));
+    assert_eq!(
+        ids(inbox.paginate(&scope, &listed("snoozed")).await.unwrap()),
+        ["a"]
+    );
     assert_eq!(inbox.unsnooze_due(at).await.unwrap(), 1);
     assert_eq!(inbox.unsnooze_due(at).await.unwrap(), 0);
     let item = inbox.find(&scope, "a").await.unwrap().unwrap();

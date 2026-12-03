@@ -404,6 +404,27 @@ fn digest_mail_uses_current_titles_translations_absolute_links_and_escaped_marku
             .contains("View all notifications: https://example.test/inbox")
     );
     assert!(mail.html.contains("Looks &lt;great&gt;"));
+
+    let mut script = item("script", "reports", "Release");
+    script.data["url"] = json!("javascript:alert(1)");
+    let mail = DigestBatch {
+        items: vec![script],
+        ..batch
+    }
+    .mail(
+        &config(),
+        &StoredPreferences::default(),
+        &InboxScope::new("owner"),
+        &DigestMailOptions {
+            app_name: "Example",
+            origin: &origin,
+            inbox_url: Some("/inbox"),
+            preferences_url: Some("/prefs"),
+        },
+        now,
+    );
+    assert!(mail.text.contains("Release"));
+    assert!(!mail.html.contains("javascript:") && !mail.text.contains("javascript:"));
 }
 
 #[tokio::test]

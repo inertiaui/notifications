@@ -1,0 +1,92 @@
+[
+    {
+        "name": "another team's notifications show in the inbox",
+        "file": "src/store.rs",
+        "old": "q.push(\" AND (i.context IS NULL OR i.context=\")\n            .push_bind(ctx.clone())",
+        "new": "q.push(\" AND (1 OR i.context=\")\n            .push_bind(ctx.clone())"
+    },
+    {
+        "name": "announcements ignore their audience",
+        "file": "src/store.rs",
+        "old": "\" AND (i.audience IS NULL OR i.audience IN",
+        "new": "\" AND (1 OR i.audience IN"
+    },
+    {
+        "name": "turned-off categories stay visible",
+        "file": "src/store.rs",
+        "old": "\" AND (i.category IS NULL OR i.category NOT IN",
+        "new": "\" AND (1 OR i.category NOT IN"
+    },
+    {
+        "name": "snoozed notifications stay in the inbox",
+        "file": "src/store.rs",
+        "old": "\"archived IS NULL AND (snoozed IS NULL OR snoozed<=\"",
+        "new": "\"archived IS NULL AND (1 OR snoozed<=\""
+    },
+    {
+        "name": "retracting by ID ignores the owner",
+        "file": "src/store.rs",
+        "old": "\"DELETE FROM iun_items WHERE owner=? AND id=?\"",
+        "new": "\"DELETE FROM iun_items WHERE (owner=? OR 1) AND id=?\""
+    },
+    {
+        "name": "retracting a key for one owner retracts it for everyone",
+        "file": "src/store.rs",
+        "old": "(? IS NULL OR owner = ?) AND\n             unique_key = ?",
+        "new": "(? IS NULL OR owner = ? OR 1) AND\n             unique_key = ?"
+    },
+    {
+        "name": "unread counts count read notifications",
+        "file": "src/store.rs",
+        "old": "SUM(read IS NULL) unread",
+        "new": "SUM(read IS NOT NULL) unread"
+    },
+    {
+        "name": "a notification collapses after its window closed",
+        "file": "src/store.rs",
+        "old": "i.collapses_until>?",
+        "new": "i.collapses_until<?"
+    },
+    {
+        "name": "pauses are ignored",
+        "file": "src/preferences.rs",
+        "old": ".filter(|until| cfg.pause_enabled && *until > at)",
+        "new": ".filter(|until| false && cfg.pause_enabled && *until > at)"
+    },
+    {
+        "name": "notification hours are ignored",
+        "file": "src/preferences.rs",
+        "old": "!hours.enabled || !hours.has_ranges() || hours.includes(at, &self.timezone(cfg))",
+        "new": "true || !hours.enabled || !hours.has_ranges() || hours.includes(at, &self.timezone(cfg))"
+    },
+    {
+        "name": "locked categories can be turned off",
+        "file": "src/preferences.rs",
+        "old": "        cat.locked\n            || !cfg.has_channel(cat, channel)",
+        "new": "        false\n            || !cfg.has_channel(cat, channel)"
+    },
+    {
+        "name": "digest HTML is not escaped",
+        "file": "src/digest.rs",
+        "old": ".replace('<', \"&lt;\")",
+        "new": ".replace('<', \"<\")"
+    },
+    {
+        "name": "digest links accept any URL",
+        "file": "src/digest.rs",
+        "old": "(matches!(url.scheme(), \"http\" | \"https\") && url.has_host())",
+        "new": "(true)"
+    },
+    {
+        "name": "external and new-tab actions accept other methods",
+        "file": "src/toast.rs",
+        "old": "if (self.external || self.new_tab) && self.method != \"get\"",
+        "new": "if false && (self.external || self.new_tab) && self.method != \"get\""
+    },
+    {
+        "name": "Debug prints the push subscription's auth secret",
+        "file": "src/push/mod.rs",
+        "old": ".field(\"auth\", &crate::Redacted)",
+        "new": ".field(\"auth\", &self.auth)"
+    }
+]

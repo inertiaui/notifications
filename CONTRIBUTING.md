@@ -49,14 +49,18 @@ cargo fmt --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo clippy --locked --all-targets --no-default-features -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
-cargo test --locked --all-features
-cargo test --locked --no-default-features
+cargo test --locked --all-features --no-fail-fast
+cargo test --locked --no-default-features --no-fail-fast
 cargo audit
 ```
 
 The example's ignored test serves its frontend build. Run `node rust/examples/laravel/frontend/build.mjs` first, then `cargo test --locked --all-features -- --include-ignored` in `rust/examples/laravel`.
 
 - **Add tests!** - Your patch won't be accepted if it doesn't have tests.
+
+- **Watch a new test fail** - Break the behavior a new test covers, check that the test fails, then restore it. `rust/scripts/mutations.json` and `rust/scripts/laravel-mutations.json` list one-line breaks of the Rust crates' behavior. Run `python3 -I scripts/check-mutations.py scripts/mutations.json` in `rust/`, and `python3 -I ../../scripts/check-mutations.py ../../scripts/laravel-mutations.json -- --all-features` in `rust/examples/laravel`. Each break must be reported as `KILLED`. Add one to the list for behavior you add.
+
+- **Keep the backends in step** - The PHP, JavaScript and Rust tests read the same fixtures in `tests/Fixtures`, so the Vue and React packages receive the same data from both backends. Change a fixture together with both backends.
 
 - **Document every public Rust item** - The `missing_docs` lint requires a doc comment on every public item, and every public type implements `Debug`. Keep secrets, such as VAPID keys, push endpoints and cookies, out of `Debug` output.
 

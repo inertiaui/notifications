@@ -163,16 +163,16 @@ jobs:
 
             - name: Test the core crate
               working-directory: rust
-              run: cargo test --locked --all-features
+              run: cargo test --locked --all-features --no-fail-fast
 
             # Includes the ignored test that serves the frontend build, and the examples in the docs.
             - name: Test the Laravel adapter and example
               working-directory: rust/examples/laravel
-              run: cargo test --locked --all-features -- --include-ignored
+              run: cargo test --locked --all-features --no-fail-fast -- --include-ignored
 
             - name: Test the Laravel adapter without default features
               working-directory: rust/examples/laravel
-              run: cargo test --locked --no-default-features
+              run: cargo test --locked --no-default-features --no-fail-fast
 
     audit:
         name: Rust Security Audit
