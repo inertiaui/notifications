@@ -107,7 +107,7 @@ fn actions_validate_the_final_configuration_and_preserve_visit_options() {
         .only(["imports"])
         .preserve_scroll(true)
         .preserve_state(false)
-        .keep_open(true)
+        .keep_open()
         .alt_text("Use Imports");
     assert_eq!(
         serde_json::to_value(&action).unwrap(),
@@ -117,23 +117,26 @@ fn actions_validate_the_final_configuration_and_preserve_visit_options() {
             "keepOpen":true, "altText":"Use Imports"
         })
     );
-    assert!(serde_json::to_value(action.clone().open_url_in_new_tab(true)).is_err());
+    assert!(serde_json::to_value(action.clone().open_url_in_new_tab()).is_err());
     assert!(serde_json::to_value(ToastAction::new("Missing")).is_err());
     for visit in ["post", "put", "patch", "delete"] {
-        let action = ToastAction::new("Mutate").external(true);
-        let action = match visit {
+        let with = |action: ToastAction| match visit {
             "post" => action.post("/"),
             "put" => action.put("/"),
             "patch" => action.patch("/"),
             _ => action.delete("/"),
         };
-        assert!(serde_json::to_value(&action).is_err());
         assert_eq!(
-            serde_json::to_value(action.external(false)).unwrap()["method"],
+            serde_json::to_value(with(ToastAction::new("Mutate"))).unwrap()["method"],
             visit
         );
+        assert!(serde_json::to_value(with(ToastAction::new("Mutate").external())).is_err());
+        assert!(serde_json::to_value(with(ToastAction::new("Mutate")).external()).is_err());
+        assert!(
+            serde_json::to_value(with(ToastAction::new("Mutate")).open_url_in_new_tab()).is_err()
+        );
     }
-    let download = action.url("/file").external(true).open_url_in_new_tab(true);
+    let download = action.url("/file").external().open_url_in_new_tab();
     let value = serde_json::to_value(download).unwrap();
     assert!(value.get("data").is_none() && value.get("method").is_none());
     assert_eq!(

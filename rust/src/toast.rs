@@ -446,7 +446,7 @@ impl ToastAction {
         self
     }
 
-    /// Visit the URL with Inertia using GET, or load it in the browser after `external(true)`.
+    /// Visit the URL with Inertia using GET, or load it in the browser after [`ToastAction::external()`].
     /// This clears any data set earlier.
     #[must_use]
     pub fn url(self, href: impl Into<String>) -> Self {
@@ -486,20 +486,20 @@ impl ToastAction {
     /// Load the URL in the browser instead of visiting it with Inertia, such as for a download or
     /// another site. Requires GET.
     #[must_use]
-    pub fn external(mut self, external: bool) -> Self {
-        self.external = external;
+    pub fn external(mut self) -> Self {
+        self.external = true;
         self
     }
     /// Open the URL in a new tab. Requires GET.
     #[must_use]
-    pub fn open_url_in_new_tab(mut self, new_tab: bool) -> Self {
-        self.new_tab = new_tab;
+    pub fn open_url_in_new_tab(mut self) -> Self {
+        self.new_tab = true;
         self
     }
     /// Keep the toast open after the action ran.
     #[must_use]
-    pub fn keep_open(mut self, keep_open: bool) -> Self {
-        self.keep_open = keep_open;
+    pub fn keep_open(mut self) -> Self {
+        self.keep_open = true;
         self
     }
 
