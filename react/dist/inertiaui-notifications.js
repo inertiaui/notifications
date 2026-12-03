@@ -2816,9 +2816,9 @@ var ai = "iui-toast rounded-iui-toast border-iui-toast-border bg-iui-toast-surfa
 `${fi}`, `${fi}`;
 var pi = "rounded-iui-inbox text-iui-inbox-icon hover:bg-iui-inbox-control-hover hover:text-iui-inbox-icon-hover focus-visible:ring-iui-inbox-ring aria-expanded:bg-iui-inbox-control-hover aria-expanded:text-iui-inbox-icon-hover relative inline-flex size-9 items-center justify-center focus-visible:ring-2 focus-visible:outline-hidden", mi = "iui-inbox-panel border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground shadow-xl focus-visible:outline-hidden", hi = "iui-inbox-panel-body flex min-h-0 flex-1 flex-col", gi = "-me-1.5 flex items-center gap-1", _i = "inline-flex", vi = "text-iui-inbox-accent tabular-nums", yi = "min-h-0 flex-1 overflow-y-auto overscroll-contain", bi = "sticky top-0 z-20 flex h-0 justify-center", xi = "divide-iui-inbox-border divide-y", Si = "focus-visible:ring-iui-inbox-ring focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-hidden", Ci = "group/item hover:bg-iui-inbox-control-hover/60 data-[selected=true]:bg-iui-inbox-control-hover/60 has-[[data-inbox-link]:focus-visible]:ring-iui-inbox-ring relative flex flex-wrap gap-3 px-4 py-3 has-[[data-inbox-link]:focus-visible]:ring-2 has-[[data-inbox-link]:focus-visible]:ring-inset", wi = "relative flex shrink-0 self-start", Ti = "bg-iui-inbox-control-hover text-iui-inbox-icon-hover flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-medium", Ei = "text-iui-inbox-foreground text-sm wrap-break-word group-data-[read=false]/item:font-semibold", Di = "after:absolute after:inset-0 focus-visible:outline-hidden", Oi = "text-iui-inbox-muted-foreground mt-1 block text-xs", ki = "text-iui-inbox-muted-foreground mt-1 flex items-center gap-1 text-xs", Ai = "rounded-md focus-visible:ring-iui-inbox-ring inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-60";
 `${Ai}`;
-var ji = `${Ai} border-iui-inbox-border bg-iui-inbox-surface hover:bg-iui-inbox-control-hover border`, Mi = "iui-inbox-controls border-iui-inbox-border z-10 flex shrink-0 items-center gap-0.5 rounded-md opacity-0 group-focus-within/item:opacity-100 group-hover/item:opacity-100 [@media(hover:none)]:opacity-100", Ni = "border-iui-inbox-border flex shrink-0 items-center justify-between gap-3 border-t px-4 py-1.5", Pi = "text-iui-inbox-foreground flex items-center gap-2 text-sm font-medium", Fi = "accent-iui-inbox-accent size-4 cursor-pointer", Ii = "text-iui-inbox-icon hover:bg-iui-inbox-control-hover hover:text-iui-inbox-icon-hover focus-visible:ring-iui-inbox-ring rounded-md p-1.5 focus-visible:ring-2 focus-visible:outline-hidden [@media(hover:hover)]:p-1", Li = "text-iui-inbox-muted-foreground flex flex-col items-center gap-3 px-6 py-12 text-center text-sm", Ri = "text-iui-inbox-icon size-8", zi = "text-iui-inbox-muted-foreground flex justify-center py-3", Bi = "overflow-x-auto", Vi = "w-full border-collapse text-sm", Hi = "text-iui-inbox-muted-foreground px-4 py-2.5 text-start text-xs font-medium", Ui = "text-iui-inbox-muted-foreground w-20 px-2 py-2.5 text-center text-xs font-medium sm:w-24", Wi = "border-iui-inbox-border border-t", Gi = "min-w-36 px-4 py-3 text-start align-top font-normal", Ki = "text-iui-inbox-foreground me-2 font-medium", qi = "px-2 py-3 text-center align-middle";
+var ji = `${Ai} border-iui-inbox-border bg-iui-inbox-surface hover:bg-iui-inbox-control-hover border`, Mi = "iui-inbox-controls border-iui-inbox-border z-10 flex shrink-0 items-center gap-0.5 rounded-md opacity-0 group-focus-within/item:opacity-100 group-hover/item:opacity-100 [@media(hover:none)]:opacity-100", Ni = "border-iui-inbox-border flex shrink-0 items-center justify-between gap-3 border-t px-4 py-1.5", Pi = "text-iui-inbox-foreground flex items-center gap-2 text-sm font-medium", Fi = "accent-iui-inbox-accent size-4 cursor-pointer", Ii = "text-iui-inbox-icon hover:bg-iui-inbox-control-hover hover:text-iui-inbox-icon-hover focus-visible:ring-iui-inbox-ring rounded-md p-1.5 focus-visible:ring-2 focus-visible:outline-hidden [@media(hover:hover)]:p-1", Li = "text-iui-inbox-muted-foreground flex flex-col items-center gap-3 px-6 py-12 text-center text-sm", Ri = "text-iui-inbox-icon size-8", zi = "text-iui-inbox-muted-foreground flex justify-center py-3", Bi = "relative", Vi = "overflow-x-auto", Hi = "w-full border-collapse text-sm", Ui = "text-iui-inbox-muted-foreground px-4 py-2.5 text-start text-xs font-medium", Wi = "text-iui-inbox-muted-foreground w-20 px-2 py-2.5 text-center text-xs font-medium sm:w-24", Gi = "border-iui-inbox-border border-t", Ki = "min-w-36 px-4 py-3 text-start align-top font-normal", qi = "text-iui-inbox-foreground me-2 font-medium", Ji = "px-2 py-3 text-center align-middle";
 // ../js/inertia.ts
-function Ji(e, t, n) {
+function Yi(e, t, n) {
 	return {
 		onFlash: (t) => void e.on("flash", (e) => t(e.detail.flash)),
 		onRequest: (e) => void t.onRequest((t) => ({
@@ -2854,20 +2854,20 @@ function Ji(e, t, n) {
 	};
 }
 // src/notifications.ts
-function Yi(e) {
-	Pr(Ji(C, S, w), e);
+function Xi(e) {
+	Pr(Yi(C, S, w), e);
 }
-function Xi() {
+function Zi() {
 	let e;
 	try {
 		e = T().flash;
 	} catch {}
 	r(() => {
-		Yi(), e && _r(e);
+		Xi(), e && _r(e);
 	}, []);
 }
 // src/parts.tsx
-function Zi({ className: e }) {
+function Qi({ className: e }) {
 	return /* @__PURE__ */ O("svg", {
 		viewBox: "0 0 20 20",
 		fill: "none",
@@ -2886,16 +2886,16 @@ function Zi({ className: e }) {
 		})]
 	});
 }
-var Qi = (t) => typeof t == "function" || typeof t == "object" && !!t && "$$typeof" in t && !e(t);
-function $i(e, t) {
-	return Qi(e) ? /* @__PURE__ */ D(e, {
+var $i = (t) => typeof t == "function" || typeof t == "object" && !!t && "$$typeof" in t && !e(t);
+function ea(e, t) {
+	return $i(e) ? /* @__PURE__ */ D(e, {
 		className: t,
 		"aria-hidden": "true"
 	}) : e;
 }
 function $({ name: e, context: t, icons: n, resolver: r, className: i }) {
 	let a = ye(e, t, n, r);
-	return a === void 0 ? e === "spinner" ? /* @__PURE__ */ D(Zi, { className: i }) : /* @__PURE__ */ D("svg", {
+	return a === void 0 ? e === "spinner" ? /* @__PURE__ */ D(Qi, { className: i }) : /* @__PURE__ */ D("svg", {
 		viewBox: "0 0 20 20",
 		fill: "currentColor",
 		"aria-hidden": "true",
@@ -2905,11 +2905,11 @@ function $({ name: e, context: t, icons: n, resolver: r, className: i }) {
 			clipRule: "evenodd",
 			d: e
 		}, e))
-	}) : $i(a, i);
+	}) : ea(a, i);
 }
 // src/Toaster.tsx
-var ea = [], ta = () => () => {};
-function na({ toast: t, icons: n, resolver: r }) {
+var ta = [], na = () => () => {};
+function ra({ toast: t, icons: n, resolver: r }) {
 	if (t.image !== void 0) return /* @__PURE__ */ D("img", {
 		src: t.image,
 		alt: "",
@@ -2921,7 +2921,7 @@ function na({ toast: t, icons: n, resolver: r }) {
 		part: i,
 		toast: t
 	}, n, r), a = (typeof t.icon == "string" ? i(t.icon, "icon") : void 0) ?? i(t.type, "type");
-	if (a !== void 0) return $i(a, "size-5");
+	if (a !== void 0) return ea(a, "size-5");
 	if (t.type === "loading") return /* @__PURE__ */ D($, {
 		name: "spinner",
 		context: {
@@ -2945,9 +2945,9 @@ function na({ toast: t, icons: n, resolver: r }) {
 		})
 	});
 }
-function ra({ position: e = "bottom-right", name: t, label: n, dismissLabel: i, hotkey: l = Gr, typeLabels: u = {}, visibleToasts: d = 3, expand: f = !1, progress: p = !1, icons: m = {}, iconResolver: h, classes: g = {}, renderToast: _, renderIcon: v, components: y = {}, aboveModals: b = !0 }) {
-	Xi();
-	let x = s(Q.subscribe, Q.getSnapshot, () => ea), S = s(ta, () => !0, () => !1), [C] = o(() => typeof document > "u" ? null : Object.assign(document.createElement("div"), { className: "iui-toaster-host" })), w = a(null), T = a(null), k = a(null), A = a(null), j = a({
+function ia({ position: e = "bottom-right", name: t, label: n, dismissLabel: i, hotkey: l = Gr, typeLabels: u = {}, visibleToasts: d = 3, expand: f = !1, progress: p = !1, icons: m = {}, iconResolver: h, classes: g = {}, renderToast: _, renderIcon: v, components: y = {}, aboveModals: b = !0 }) {
+	Zi();
+	let x = s(Q.subscribe, Q.getSnapshot, () => ta), S = s(na, () => !0, () => !1), [C] = o(() => typeof document > "u" ? null : Object.assign(document.createElement("div"), { className: "iui-toaster-host" })), w = a(null), T = a(null), k = a(null), A = a(null), j = a({
 		name: t,
 		hotkey: l,
 		typeLabels: u,
@@ -2993,7 +2993,7 @@ function ra({ position: e = "bottom-right", name: t, label: n, dismissLabel: i, 
 			e.icon !== !1 && /* @__PURE__ */ D("span", {
 				"aria-hidden": "true",
 				className: G("flex size-5 shrink-0 items-center justify-center", K(si, e.type) ?? si.default, g.icon),
-				children: v ? v(e) : /* @__PURE__ */ D(na, {
+				children: v ? v(e) : /* @__PURE__ */ D(ra, {
 					toast: e,
 					icons: m,
 					resolver: h
@@ -3138,52 +3138,52 @@ function ra({ position: e = "bottom-right", name: t, label: n, dismissLabel: i, 
 	}), C);
 }
 // ../js/notificationCenter.ts
-var ia = [
+var aa = [
 	"all",
 	"unread",
 	"snoozed",
 	"archived"
-], aa = {
+], oa = {
 	all: "empty",
 	unread: "emptyUnread",
 	snoozed: "emptySnoozed",
 	archived: "emptyArchived"
-}, oa = (e) => [...ia, ...Object.keys(e)], sa = (e) => oa(e.tabs).filter((t) => Ne(t, e.allowedActions));
-function ca(e, t, n) {
-	return Object.hasOwn(aa, e) ? Z(t[e]) : Object.hasOwn(n, e) ? n[e].label : e;
+}, sa = (e) => [...aa, ...Object.keys(e)], ca = (e) => sa(e.tabs).filter((t) => Ne(t, e.allowedActions));
+function la(e, t, n) {
+	return Object.hasOwn(oa, e) ? Z(t[e]) : Object.hasOwn(n, e) ? n[e].label : e;
 }
-var la = (e, t) => Z(t[Object.hasOwn(aa, e) ? aa[e] : "empty"]), ua = (e, t, n) => e.map((e) => ({
+var ua = (e, t) => Z(t[Object.hasOwn(oa, e) ? oa[e] : "empty"]), da = (e, t, n) => e.map((e) => ({
 	filter: e,
-	label: ca(e, n, t.tabs),
+	label: la(e, n, t.tabs),
 	selected: t.filter === e,
 	count: e === "unread" ? t.counts.unread : null
-})), da = (e, t) => t.length > 0 ? e.filter((e) => !t.includes(e.id)) : e;
-function fa(e, t) {
+})), fa = (e, t) => t.length > 0 ? e.filter((e) => !t.includes(e.id)) : e;
+function pa(e, t) {
 	return e.status === "idle" || e.status === "loading" && t === 0 ? "loading" : e.status === "error" ? "error" : t === 0 ? "empty" : "items";
 }
-function pa(e, t = e.category) {
+function ma(e, t = e.category) {
 	Ie({
 		...e,
 		category: t
 	}) > 0 && X.markAllAsRead({ category: t });
 }
-var ma = (e) => e.filter === "all" && e.allowedActions.includes("archive");
-function ha(e, t) {
+var ha = (e) => e.filter === "all" && e.allowedActions.includes("archive");
+function ga(e, t) {
 	e.length > 0 && X.archiveAll({ category: t });
 }
-function ga(e, t, n, r) {
+function _a(e, t, n, r) {
 	let i = new URL(e, "http://localhost"), a = i.searchParams;
 	return a.delete("filter"), a.delete("category"), r !== void 0 && a.delete(r), t !== "all" && a.set("filter", t), n !== null && a.set("category", n), `${i.pathname}${i.search}`;
 }
-function _a(e, t, n, r) {
+function va(e, t, n, r) {
 	let i = new URL(e, "http://localhost").searchParams, a = i.get("filter");
 	return {
-		filter: n ?? (a !== null && sa(t).includes(a) ? a : "all"),
+		filter: n ?? (a !== null && ca(t).includes(a) ? a : "all"),
 		category: r === void 0 ? i.get("category") || null : r
 	};
 }
-var va = (e, t, n, r) => Z(e.pausedUntil, { time: ht(t, n, r) }), ya = (e, t, n) => ht(pt(e.preset, new Date(t)), t, n);
-function ba(e, t) {
+var ya = (e, t, n, r) => Z(e.pausedUntil, { time: ht(t, n, r) }), ba = (e, t, n) => ht(pt(e.preset, new Date(t)), t, n);
+function xa(e, t) {
 	let n = !t.includes("snooze") || e === "archived" ? [] : [e === "snoozed" ? {
 		action: "unsnooze",
 		icon: "unsnooze",
@@ -3221,12 +3221,12 @@ function ba(e, t) {
 		...i
 	];
 }
-var xa = (e, t, n = /* @__PURE__ */ new Date()) => e ? e(n) : ut(t, n);
-function Sa(e, t, n) {
+var Sa = (e, t, n = /* @__PURE__ */ new Date()) => e ? e(n) : ut(t, n);
+function Ca(e, t, n) {
 	let r = e.filter((e) => e !== t);
 	return n ? [...r, t] : r;
 }
-function Ca(e, t, { scroller: n, listed: r }) {
+function wa(e, t, { scroller: n, listed: r }) {
 	let i = [], a = (e) => {
 		i = e, t(e);
 	}, o = n ?? window, s = () => n ? n.scrollTop > 0 : e.getBoundingClientRect().top < 0, c = X.onArrival((t) => {
@@ -3250,8 +3250,8 @@ function Ca(e, t, { scroller: n, listed: r }) {
 		}
 	};
 }
-var wa = 1e3, Ta = 250;
-function Ea(e, t, n = e) {
+var Ta = 1e3, Ea = 250;
+function Da(e, t, n = e) {
 	let r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Set(), a = [], o, s = () => {
 		o = void 0;
 		let e = a, n = t().filter((t) => e.includes(t.id));
@@ -3261,11 +3261,11 @@ function Ea(e, t, n = e) {
 	}, l = (e) => {
 		r.delete(e);
 		let t = e.dataset.inboxId;
-		t !== void 0 && e.dataset.seen === "false" && e.isConnected && (u.unobserve(e), i.delete(e), a.push(t), o ??= setTimeout(s, Ta));
+		t !== void 0 && e.dataset.seen === "false" && e.isConnected && (u.unobserve(e), i.delete(e), a.push(t), o ??= setTimeout(s, Ea));
 	}, u = new IntersectionObserver((e) => {
 		for (let t of e) {
 			let e = t.target, n = t.rootBounds !== null && t.intersectionRect.height >= t.rootBounds.height / 2;
-			t.isIntersecting && (t.intersectionRatio >= .5 || n) ? r.set(e, r.get(e) ?? setTimeout(() => l(e), wa)) : c(e);
+			t.isIntersecting && (t.intersectionRatio >= .5 || n) ? r.set(e, r.get(e) ?? setTimeout(() => l(e), Ta)) : c(e);
 		}
 	}, {
 		root: n,
@@ -3287,7 +3287,7 @@ function Ea(e, t, n = e) {
 		f.disconnect(), u.disconnect(), r.forEach((e) => clearTimeout(e)), o !== void 0 && (clearTimeout(o), s());
 	} };
 }
-function Da(e, t) {
+function Oa(e, t) {
 	let n = (e.target instanceof Element ? e.target : null)?.closest("[data-inbox-link], [data-inbox-action]"), r = n?.closest("[data-inbox-item]")?.dataset.inboxId, i = r === void 0 ? void 0 : t.find((e) => e.id === r);
 	if (!n || !i) return;
 	if (!n.hasAttribute("data-inbox-action")) return { item: i };
@@ -3297,7 +3297,7 @@ function Da(e, t) {
 		action: o
 	} : void 0;
 }
-var Oa = 160, ka = [
+var ka = 160, Aa = [
 	"position",
 	"box-sizing",
 	"inset",
@@ -3313,7 +3313,7 @@ var Oa = 160, ka = [
 	"overflow-y",
 	"overscroll-behavior"
 ];
-function Aa(e, t, n) {
+function ja(e, t, n) {
 	let r, i = null, a, o = t.querySelector("[data-inbox-scroller]"), s = o !== null && typeof ResizeObserver == "function" ? new ResizeObserver(() => {
 		o.offsetHeight > 0 && o.querySelector(":scope > [role=\"status\"]") === null && t.style.setProperty("--inbox-list-height", `${o.offsetHeight}px`);
 	}) : void 0;
@@ -3324,7 +3324,7 @@ function Aa(e, t, n) {
 	}, l = () => {
 		if (!t.matches(":popover-open")) return;
 		if (getComputedStyle(t).getPropertyValue("--inbox-layout").trim() === "sheet") {
-			a?.(), a = void 0, ka.forEach((e) => t.style.removeProperty(e)), delete t.dataset.side;
+			a?.(), a = void 0, Aa.forEach((e) => t.style.removeProperty(e)), delete t.dataset.side;
 			return;
 		}
 		let { placement: r } = _(e, t, {
@@ -3350,7 +3350,7 @@ function Aa(e, t, n) {
 				e.some((e) => e.isIntersecting) && n.onEndReached();
 			}, {
 				root: t,
-				rootMargin: `0px 0px ${Oa}px 0px`
+				rootMargin: `0px 0px ${ka}px 0px`
 			}) : void 0), r?.disconnect(), e && r?.observe(e);
 		},
 		place: l,
@@ -3362,7 +3362,7 @@ function Aa(e, t, n) {
 		}
 	};
 }
-var ja = {
+var Ma = {
 	j: "next",
 	arrowdown: "next",
 	k: "previous",
@@ -3372,15 +3372,15 @@ var ja = {
 	h: "snooze",
 	x: "select",
 	enter: "open"
-}, Ma = {
+}, Na = {
 	read: "[data-inbox-toggle-read]",
 	archive: "[data-inbox-toggle-archive]",
 	snooze: "[data-inbox-snooze]",
 	select: "[data-inbox-select]",
 	open: "[data-inbox-link]"
 };
-function Na(e, t) {
-	let n = ja[e.key.toLowerCase()], r = e.target instanceof HTMLElement ? e.target : null;
+function Pa(e, t) {
+	let n = Ma[e.key.toLowerCase()], r = e.target instanceof HTMLElement ? e.target : null;
 	if (!n || !r || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || r.closest("input:not([type=\"checkbox\"]), textarea, select, [contenteditable]:not([contenteditable=\"false\"]), [role=\"tab\"]")) return;
 	let i = [...t.querySelectorAll("[data-inbox-item]")], a = r.closest("[data-inbox-item]"), o = a ? i.indexOf(a) : -1;
 	if ((n === "open" || e.key.startsWith("Arrow")) && r !== a && r !== t) return;
@@ -3389,10 +3389,10 @@ function Na(e, t) {
 		t && (e.preventDefault(), t.focus());
 		return;
 	}
-	let s = a?.querySelector(Ma[n]);
+	let s = a?.querySelector(Na[n]);
 	a && s && (e.preventDefault(), s.click());
 }
-function Pa(e, t = () => e) {
+function Fa(e, t = () => e) {
 	let n, r = (t) => e.querySelector(`[data-inbox-item][data-inbox-id="${CSS.escape(t)}"]`), i = () => Array.from(e.querySelectorAll("[data-inbox-item]"), (e) => e.dataset.inboxId ?? ""), a = () => {
 		let t = document.activeElement, r = t instanceof HTMLElement && e.contains(t) ? t.closest("[data-inbox-item]")?.dataset.inboxId : void 0;
 		n = r === void 0 ? void 0 : {
@@ -3423,17 +3423,17 @@ function Pa(e, t = () => e) {
 		e.removeEventListener("focusin", a), e.removeEventListener("focusout", o), s?.disconnect();
 	};
 }
-function Fa(e, t, n, r, i = !1) {
+function Ia(e, t, n, r, i = !1) {
 	let a = t > 0 ? Z(e.bellNew, {
 		count: Ct(t, n, r),
 		number: t
 	}) : Z(e.bell);
 	return i ? Z(e.bellPaused, { label: a }) : a;
 }
-function Ia(e) {
+function La(e) {
 	return e.trim().split(/\s+/).slice(0, 2).map((e) => Array.from(e)[0]?.toLocaleUpperCase() ?? "").join("");
 }
-function La(e, t, n, r = !1) {
+function Ra(e, t, n, r = !1) {
 	let i = n.indexOf(t), a = {
 		ArrowRight: r ? -1 : 1,
 		ArrowLeft: r ? 1 : -1
@@ -3441,10 +3441,10 @@ function La(e, t, n, r = !1) {
 	return a === void 0 ? e === "Home" ? n[0] : e === "End" ? n.at(-1) : void 0 : n[(i + a + n.length) % n.length];
 }
 // ../js/overlay.ts
-var Ra = () => typeof HTMLElement < "u" && "showPopover" in HTMLElement.prototype, za = null;
-function Ba(e) {
+var za = () => typeof HTMLElement < "u" && "showPopover" in HTMLElement.prototype, Ba = null;
+function Va(e) {
 	let t = null, n = (n) => {
-		n && za !== t ? (za?.hide(), za = t) : !n && za === t && (za = null), e.onOpenChange(n);
+		n && Ba !== t ? (Ba?.hide(), Ba = t) : !n && Ba === t && (Ba = null), e.onOpenChange(n);
 	}, r = (t) => {
 		let n = e.tooltip();
 		if (n) return f(n), v() ? void 0 : u(n, t ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], {
@@ -3458,7 +3458,7 @@ function Ba(e) {
 		transition: r
 	});
 	return {
-		native: Ra(),
+		native: za(),
 		onPointerEnter: (e) => {
 			e.pointerType !== "touch" && i().onMouseEnter();
 		},
@@ -3470,13 +3470,13 @@ function Ba(e) {
 		onFocusOut: (e) => t?.onFocusOut(e),
 		mount: () => t?.mount(),
 		cleanup: () => {
-			t?.cleanup(), za === t && (za = null);
+			t?.cleanup(), Ba === t && (Ba = null);
 		}
 	};
 }
 // src/Tooltip.tsx
-function Va({ text: e, shortcut: t, children: n }) {
-	let [i, s] = o(!1), c = a(null), l = a(null), u = a(null), d = () => u.current ??= Ba({
+function Ha({ text: e, shortcut: t, children: n }) {
+	let [i, s] = o(!1), c = a(null), l = a(null), u = a(null), d = () => u.current ??= Va({
 		reference: () => c.current,
 		tooltip: () => l.current,
 		onOpenChange: s
@@ -3494,7 +3494,7 @@ function Va({ text: e, shortcut: t, children: n }) {
 		children: [n, i && /* @__PURE__ */ O("span", {
 			ref: l,
 			role: "tooltip",
-			popover: Ra() ? "manual" : void 0,
+			popover: za() ? "manual" : void 0,
 			"data-inbox-tooltip": "",
 			className: "bg-iui-inbox-tooltip text-iui-inbox-tooltip-foreground pointer-events-none m-0 flex w-max max-w-xs items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium shadow-md",
 			children: [e, t && /* @__PURE__ */ D("kbd", {
@@ -3505,11 +3505,11 @@ function Va({ text: e, shortcut: t, children: n }) {
 	});
 }
 // src/InboxHeader.tsx
-function Ha({ component: e, state: i, filter: s, category: c, items: l, labels: u, icons: d, iconResolver: f, classes: p, locale: h, maxCount: _ = 99, now: v, panel: y, href: b, open: S = !0, renderHeader: C, renderTab: w }) {
-	let T = n(), k = n(), A = (e) => Z(u[e]), j = sa(i), M = [[null, A("allCategories")], ...Object.entries(i.categoryFilter)], N = M.length > 1, P = Ie({
+function Ua({ component: e, state: i, filter: s, category: c, items: l, labels: u, icons: d, iconResolver: f, classes: p, locale: h, maxCount: _ = 99, now: v, panel: y, href: b, open: S = !0, renderHeader: C, renderTab: w }) {
+	let T = n(), k = n(), A = (e) => Z(u[e]), j = ca(i), M = [[null, A("allCategories")], ...Object.entries(i.categoryFilter)], N = M.length > 1, P = Ie({
 		...i,
 		category: c
-	}), F = ma({
+	}), F = ha({
 		filter: s,
 		allowedActions: i.allowedActions
 	}), I = s === "all" || s === "unread", L = F || i.canPause, R = I || L, z = (t) => ({
@@ -3532,8 +3532,8 @@ function Ha({ component: e, state: i, filter: s, category: c, items: l, labels: 
 	let re = (e) => void X.pause(pt(e.preset)), ie = (e) => {
 		let t = e.currentTarget.closest("[data-inbox-panel], [data-inbox-list]");
 		X.resume(), (B.current ?? t)?.focus();
-	}, ae = () => pa(i, c), oe = () => ha(l, c), se = (e, t) => void X.load(e, t), W = (e) => {
-		let t = g(e.currentTarget), n = La(e.key, s, j, t);
+	}, ae = () => ma(i, c), oe = () => ga(l, c), se = (e, t) => void X.load(e, t), W = (e) => {
+		let t = g(e.currentTarget), n = Ra(e.key, s, j, t);
 		n !== void 0 && y && (e.preventDefault(), se(n, c), document.getElementById(y.tabId(n))?.focus());
 	}, ce = (e) => w ? w(e) : /* @__PURE__ */ O(E, { children: [
 		e.label,
@@ -3544,7 +3544,7 @@ function Ha({ component: e, state: i, filter: s, category: c, items: l, labels: 
 		})
 	] }), le = (e) => j.length > 1 && b && /* @__PURE__ */ D("div", {
 		className: e,
-		children: ua(j, {
+		children: da(j, {
 			...i,
 			filter: s
 		}, u).map((e) => /* @__PURE__ */ D(x, {
@@ -3599,7 +3599,7 @@ function Ha({ component: e, state: i, filter: s, category: c, items: l, labels: 
 						className: "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring rounded-md px-1.5 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:pointer-events-none aria-disabled:opacity-50",
 						onClick: ae,
 						children: A("markAllAsRead")
-					}), L && /* @__PURE__ */ O(E, { children: [/* @__PURE__ */ D(Va, {
+					}), L && /* @__PURE__ */ O(E, { children: [/* @__PURE__ */ D(Ha, {
 						text: A("moreActions"),
 						children: /* @__PURE__ */ D("button", {
 							ref: B,
@@ -3627,7 +3627,7 @@ function Ha({ component: e, state: i, filter: s, category: c, items: l, labels: 
 						ref: ee,
 						role: "menu",
 						"aria-label": A("moreActions"),
-						popover: Ra() ? "auto" : void 0,
+						popover: za() ? "auto" : void 0,
 						"data-inbox-menu": "",
 						className: "border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground rounded-iui-inbox m-0 w-max min-w-48 border p-1 shadow-lg",
 						children: [
@@ -3674,7 +3674,7 @@ function Ha({ component: e, state: i, filter: s, category: c, items: l, labels: 
 										" ",
 										/* @__PURE__ */ D("span", {
 											className: "text-iui-inbox-muted-foreground ms-auto ps-6 tabular-nums",
-											children: ya(e, v, h)
+											children: ba(e, v, h)
 										})
 									]
 								}, e.label))]
@@ -3699,7 +3699,7 @@ function Ha({ component: e, state: i, filter: s, category: c, items: l, labels: 
 					}),
 					/* @__PURE__ */ D("span", {
 						className: "min-w-0 flex-1",
-						children: va(u, i.pausedUntil, v, h)
+						children: ya(u, i.pausedUntil, v, h)
 					}),
 					/* @__PURE__ */ D("button", {
 						type: "button",
@@ -3717,7 +3717,7 @@ function Ha({ component: e, state: i, filter: s, category: c, items: l, labels: 
 			"aria-labelledby": y.titleId,
 			className: "iui-inbox-fade border-iui-inbox-border flex shrink-0 gap-1 overflow-x-auto border-b ps-2.5 pe-8 scrollbar-none",
 			onKeyDown: W,
-			children: ua(j, {
+			children: da(j, {
 				...i,
 				filter: s
 			}, u).map((e) => /* @__PURE__ */ D("button", {
@@ -3755,12 +3755,12 @@ function Ha({ component: e, state: i, filter: s, category: c, items: l, labels: 
 	] });
 }
 // src/NotificationItem.tsx
-var Ua = [
+var Wa = [
 	"snooze",
 	"archive",
 	"mute"
 ];
-function Wa({ item: e, now: r, labels: i = Et(), icons: s = {}, iconResolver: c, classes: l = {}, locale: u, pendingAction: d, snooze: f, allowedActions: p = Ua, selected: m = !1, onSelectedChange: h }) {
+function Ga({ item: e, now: r, labels: i = Et(), icons: s = {}, iconResolver: c, classes: l = {}, locale: u, pendingAction: d, snooze: f, allowedActions: p = Wa, selected: m = !1, onSelectedChange: h }) {
 	let g = e.readAt === null, _ = e.archivedAt !== null, v = Re(e, r), y = Ot(i, e), b = Dt(e), x = (e) => p.includes(e), S = (t) => Z(i.itemControl, {
 		action: Z(t),
 		title: e.title
@@ -3793,7 +3793,7 @@ function Wa({ item: e, now: r, labels: i = Et(), icons: s = {}, iconResolver: c,
 		src: e.actor.avatar,
 		alt: "",
 		className: "size-full object-cover"
-	}) : N === void 0 ? e.actor?.name && (F = Ia(e.actor.name)) : F = $i(N, "size-5");
+	}) : N === void 0 ? e.actor?.name && (F = La(e.actor.name)) : F = ea(N, "size-5");
 	let I = h ? "label" : "span";
 	return /* @__PURE__ */ O("div", {
 		"data-read": String(!g),
@@ -3872,7 +3872,7 @@ function Wa({ item: e, now: r, labels: i = Et(), icons: s = {}, iconResolver: c,
 									src: e.avatar,
 									alt: "",
 									className: "size-full object-cover"
-								}) : e.name && Ia(e.name)
+								}) : e.name && La(e.name)
 							}, t))
 						}), y]
 					}),
@@ -3977,7 +3977,7 @@ function Wa({ item: e, now: r, labels: i = Et(), icons: s = {}, iconResolver: c,
 			/* @__PURE__ */ O("div", {
 				className: Mi,
 				children: [
-					/* @__PURE__ */ D(Va, {
+					/* @__PURE__ */ D(Ha, {
 						text: Z(g ? i.markAsRead : i.markAsUnread),
 						shortcut: "U",
 						children: /* @__PURE__ */ D("button", {
@@ -3996,7 +3996,7 @@ function Wa({ item: e, now: r, labels: i = Et(), icons: s = {}, iconResolver: c,
 							})
 						})
 					}),
-					C && !_ && /* @__PURE__ */ D(Va, {
+					C && !_ && /* @__PURE__ */ D(Ha, {
 						text: Z(v ? i.unsnooze : i.snooze),
 						shortcut: "H",
 						children: /* @__PURE__ */ D("button", {
@@ -4017,7 +4017,7 @@ function Wa({ item: e, now: r, labels: i = Et(), icons: s = {}, iconResolver: c,
 							})
 						})
 					}),
-					e.group !== null && x("mute") && /* @__PURE__ */ D(Va, {
+					e.group !== null && x("mute") && /* @__PURE__ */ D(Ha, {
 						text: Z(e.muted ? i.unmute : i.mute),
 						children: /* @__PURE__ */ D("button", {
 							type: "button",
@@ -4034,7 +4034,7 @@ function Wa({ item: e, now: r, labels: i = Et(), icons: s = {}, iconResolver: c,
 							})
 						})
 					}),
-					x("archive") && /* @__PURE__ */ D(Va, {
+					x("archive") && /* @__PURE__ */ D(Ha, {
 						text: Z(_ ? i.unarchive : i.archive),
 						shortcut: "E",
 						children: /* @__PURE__ */ D("button", {
@@ -4053,7 +4053,7 @@ function Wa({ item: e, now: r, labels: i = Et(), icons: s = {}, iconResolver: c,
 							})
 						})
 					}),
-					x("delete") && /* @__PURE__ */ D(Va, {
+					x("delete") && /* @__PURE__ */ D(Ha, {
 						text: Z(i.delete),
 						children: /* @__PURE__ */ D("button", {
 							type: "button",
@@ -4076,7 +4076,7 @@ function Wa({ item: e, now: r, labels: i = Et(), icons: s = {}, iconResolver: c,
 	});
 }
 // src/ItemGroup.tsx
-function Ga({ group: e, now: t, labels: r, icons: i, iconResolver: a, classes: s, locale: c, pendingActions: l, snooze: u, allowedActions: d, selected: f, select: p, renderItem: m }) {
+function Ka({ group: e, now: t, labels: r, icons: i, iconResolver: a, classes: s, locale: c, pendingActions: l, snooze: u, allowedActions: d, selected: f, select: p, renderItem: m }) {
 	let [h, g] = o(!1), _ = n();
 	h && e.others.length === 0 && g(!1);
 	let v = (e, n) => {
@@ -4103,7 +4103,7 @@ function Ga({ group: e, now: t, labels: r, icons: i, iconResolver: a, classes: s
 			"data-archived": String(e.archivedAt !== null),
 			"data-announcement": e.announcement ? "true" : void 0,
 			className: Si,
-			children: [m ? m(e, t, o) : /* @__PURE__ */ D(Wa, { ...o }), n]
+			children: [m ? m(e, t, o) : /* @__PURE__ */ D(Ga, { ...o }), n]
 		}, e.id);
 	};
 	return v(e.item, e.others.length > 0 && /* @__PURE__ */ O(E, { children: [/* @__PURE__ */ D("button", {
@@ -4122,7 +4122,7 @@ function Ga({ group: e, now: t, labels: r, icons: i, iconResolver: a, classes: s
 	})] }));
 }
 // src/SelectionBar.tsx
-function Ka({ component: e, items: r, selected: i, onSelectedChange: s, filter: c, allowedActions: l, now: u, labels: d, icons: f, iconResolver: p, classes: m, locale: h, snooze: g }) {
+function qa({ component: e, items: r, selected: i, onSelectedChange: s, filter: c, allowedActions: l, now: u, labels: d, icons: f, iconResolver: p, classes: m, locale: h, snooze: g }) {
 	let _ = n(), v = (e) => Z(d[e]), y = r.filter((e) => i.includes(e.id)), b = y.length === r.length, x = a(null), [S, C] = o(null);
 	S !== null && y.length === 0 && C(null), t(() => {
 		S && x.current?.querySelector("button")?.focus();
@@ -4153,7 +4153,7 @@ function Ka({ component: e, items: r, selected: i, onSelectedChange: s, filter: 
 			})]
 		}), /* @__PURE__ */ O("div", {
 			className: gi,
-			children: [ba(c, l).map((t) => /* @__PURE__ */ D("button", {
+			children: [xa(c, l).map((t) => /* @__PURE__ */ D("button", {
 				type: "button",
 				"data-inbox-batch": t.action,
 				"aria-label": v(t.label),
@@ -4161,7 +4161,7 @@ function Ka({ component: e, items: r, selected: i, onSelectedChange: s, filter: 
 				"aria-expanded": t.action === "snooze" ? S !== null : void 0,
 				"aria-controls": t.action === "snooze" && S ? _ : void 0,
 				className: G(Ii, m.control),
-				onClick: () => t.action === "snooze" ? C(S ? null : xa(g, d)) : w(t.action),
+				onClick: () => t.action === "snooze" ? C(S ? null : Sa(g, d)) : w(t.action),
 				children: /* @__PURE__ */ D($, {
 					name: t.icon,
 					context: {
@@ -4218,22 +4218,22 @@ function Ka({ component: e, items: r, selected: i, onSelectedChange: s, filter: 
 	})] });
 }
 // src/NotificationCenter.tsx
-var qa = () => () => {};
-function Ja({ labels: e, badge: t = "count", count: i = "unseen", maxCount: c = 99, href: l, icons: u = {}, iconResolver: d, classes: f = {}, locale: p, renderItem: m, renderEmpty: h, group: g = !0, snooze: _, placement: v = "bottom-end", open: y, onOpenChange: b, onItemClick: S, onAction: w, renderTrigger: k, renderBadge: A, renderHeader: j, renderTab: M, renderLoading: N, renderError: P, renderFooter: F }) {
+var Ja = () => () => {};
+function Ya({ labels: e, badge: t = "count", count: i = "unseen", maxCount: c = 99, href: l, icons: u = {}, iconResolver: d, classes: f = {}, locale: p, renderItem: m, renderEmpty: h, group: g = !0, snooze: _, placement: v = "bottom-end", open: y, onOpenChange: b, onItemClick: S, onAction: w, renderTrigger: k, renderBadge: A, renderHeader: j, renderTab: M, renderLoading: N, renderError: P, renderFooter: F }) {
 	let { props: I } = T(), L = n(), R = {
 		panel: `${L}-panel`,
 		title: `${L}-title`,
 		list: `${L}-list`,
 		tab: (e) => `${L}-tab-${e}`
-	}, z = s(X.subscribe, X.getSnapshot, X.getServerSnapshot), [B, ee] = o(!1), [V] = o(Date.now), te = s(B ? xt.subscribe : qa, xt.getSnapshot, () => V), H = Et(e), ne = (e) => Z(H[e]), U = z.counts[i], re = la(z.filter, H), ie = sa(z), ae = z.categoryFilter, [oe, se] = o([]), W = da(z.items, oe), ce = lt(W, g), le = ie.length > 1, ue = a(null), K = a(null), de = a(null), fe = a(null), q = a(null), pe = a(null), me = a(ie), he = a(ae), ge = a(v), _e = a(b);
+	}, z = s(X.subscribe, X.getSnapshot, X.getServerSnapshot), [B, ee] = o(!1), [V] = o(Date.now), te = s(B ? xt.subscribe : Ja, xt.getSnapshot, () => V), H = Et(e), ne = (e) => Z(H[e]), U = z.counts[i], re = ua(z.filter, H), ie = ca(z), ae = z.categoryFilter, [oe, se] = o([]), W = fa(z.items, oe), ce = lt(W, g), le = ie.length > 1, ue = a(null), K = a(null), de = a(null), fe = a(null), q = a(null), pe = a(null), me = a(ie), he = a(ae), ge = a(v), _e = a(b);
 	r(() => {
-		Yi(), vt(I);
-		let e, t = !1, n = Pa(K.current), r = Ca(fe.current, se, {
+		Xi(), vt(I);
+		let e, t = !1, n = Fa(K.current), r = wa(fe.current, se, {
 			scroller: fe.current,
 			listed: (e) => X.getSnapshot().items.some((t) => t.id === e)
 		});
 		q.current = r;
-		let i = Ea(fe.current, () => X.getSnapshot().items), a = Aa(ue.current, K.current, {
+		let i = Da(fe.current, () => X.getSnapshot().items), a = ja(ue.current, K.current, {
 			onToggle(n) {
 				ee(n), t = n, _e.current?.(n), n ? (e = window.location.href, X.opened(me.current, {
 					markAllAsSeen: !1,
@@ -4271,8 +4271,8 @@ function Ja({ labels: e, badge: t = "count", count: i = "unseen", maxCount: c = 
 	xe !== J && (Se(J), be([]));
 	let Ce = W.some((e) => ye.includes(e.id));
 	r(() => q.current?.release(), [J]);
-	let we = (e, t) => be((n) => Sa(n, e, t)), Te = (e) => {
-		let t = Da(e.nativeEvent, z.items);
+	let we = (e, t) => be((n) => Ca(n, e, t)), Te = (e) => {
+		let t = Oa(e.nativeEvent, z.items);
 		t?.action ? w?.(t.item, t.action, e) : t && S?.(t.item, e);
 	}, Ee = (e) => /* @__PURE__ */ O(E, { children: [/* @__PURE__ */ D("p", {
 		role: "alert",
@@ -4283,7 +4283,7 @@ function Ja({ labels: e, badge: t = "count", count: i = "unseen", maxCount: c = 
 		className: ji,
 		onClick: e,
 		children: ne("retry")
-	})] }), De = fa(z, W.length), Oe;
+	})] }), De = pa(z, W.length), Oe;
 	return Oe = De === "loading" ? /* @__PURE__ */ D("div", {
 		role: "status",
 		className: Li,
@@ -4326,7 +4326,7 @@ function Ja({ labels: e, badge: t = "count", count: i = "unseen", maxCount: c = 
 			role: "list",
 			"data-inbox-selecting": Ce || void 0,
 			className: G(xi, f.list),
-			children: ce.map((e) => /* @__PURE__ */ D(Ga, {
+			children: ce.map((e) => /* @__PURE__ */ D(Ka, {
 				group: e,
 				now: te,
 				labels: H,
@@ -4375,7 +4375,7 @@ function Ja({ labels: e, badge: t = "count", count: i = "unseen", maxCount: c = 
 			"aria-haspopup": "dialog",
 			"aria-expanded": B,
 			"aria-controls": R.panel,
-			"aria-label": Fa(H, U, c, p, z.pausedUntil !== null),
+			"aria-label": Ia(H, U, c, p, z.pausedUntil !== null),
 			"data-inbox-bell": "",
 			"data-paused": z.pausedUntil === null ? void 0 : "true",
 			className: G(pi, f.bell),
@@ -4419,12 +4419,12 @@ function Ja({ labels: e, badge: t = "count", count: i = "unseen", maxCount: c = 
 			tabIndex: -1,
 			"data-inbox-panel": "",
 			className: G(mi, f.panel),
-			onKeyDown: (e) => Na(e.nativeEvent, K.current),
+			onKeyDown: (e) => Pa(e.nativeEvent, K.current),
 			onClickCapture: Te,
 			children: /* @__PURE__ */ O("div", {
 				className: hi,
 				children: [
-					/* @__PURE__ */ D(Ha, {
+					/* @__PURE__ */ D(Ua, {
 						component: "NotificationCenter",
 						state: z,
 						filter: z.filter,
@@ -4468,7 +4468,7 @@ function Ja({ labels: e, badge: t = "count", count: i = "unseen", maxCount: c = 
 							})
 						}), Oe]
 					}),
-					/* @__PURE__ */ D(Ka, {
+					/* @__PURE__ */ D(qa, {
 						component: "NotificationCenter",
 						items: W,
 						selected: ye,
@@ -4498,13 +4498,13 @@ function Ja({ labels: e, badge: t = "count", count: i = "unseen", maxCount: c = 
 	});
 }
 // src/NotificationList.tsx
-function Ya({ data: e, filter: t, labels: n, icons: c = {}, iconResolver: l, classes: u = {}, locale: d, buffer: f = 250, manual: p = !1, preserveUrl: m = !1, renderItem: h, renderEmpty: g, category: _, group: v = !0, snooze: y, maxCount: x = 99, renderHeader: S, renderTab: C, onItemClick: w, onAction: k }) {
-	let A = T(), j = s(X.subscribe, X.getSnapshot, X.getServerSnapshot), [M] = o(Date.now), N = s(xt.subscribe, xt.getSnapshot, () => M), { filter: P, category: F } = _a(A.url, j, t, _), I = Et(n), L = la(P, I), R = a(null), z = A.props[e]?.data, B = i(() => Array.isArray(z) ? z.map(Ge).filter((e) => e !== void 0) : [], [z]), ee = i(() => ct(X, B, P, F), [
+function Xa({ data: e, filter: t, labels: n, icons: c = {}, iconResolver: l, classes: u = {}, locale: d, buffer: f = 250, manual: p = !1, preserveUrl: m = !1, renderItem: h, renderEmpty: g, category: _, group: v = !0, snooze: y, maxCount: x = 99, renderHeader: S, renderTab: C, onItemClick: w, onAction: k }) {
+	let A = T(), j = s(X.subscribe, X.getSnapshot, X.getServerSnapshot), [M] = o(Date.now), N = s(xt.subscribe, xt.getSnapshot, () => M), { filter: P, category: F } = va(A.url, j, t, _), I = Et(n), L = ua(P, I), R = a(null), z = A.props[e]?.data, B = i(() => Array.isArray(z) ? z.map(Ge).filter((e) => e !== void 0) : [], [z]), ee = i(() => ct(X, B, P, F), [
 		B,
 		P,
 		F,
 		j
-	]), [V, te] = o([]), H = da(ee, V), ne = lt(H, v), U = !!A.scrollProps?.[e]?.nextPage, re = a(null), ie = a(H), ae = a({
+	]), [V, te] = o([]), H = fa(ee, V), ne = lt(H, v), U = !!A.scrollProps?.[e]?.nextPage, re = a(null), ie = a(H), ae = a({
 		loaded: B,
 		filter: P,
 		category: F
@@ -4516,17 +4516,17 @@ function Ya({ data: e, filter: t, labels: n, icons: c = {}, iconResolver: l, cla
 			category: F
 		};
 	});
-	let oe = (t, n) => ga(A.url, t, n, A.scrollProps?.[e]?.pageName), se = `${P}|${F}|${j.selectable}`, [W, ce] = o([]), [le, ue] = o(se);
+	let oe = (t, n) => _a(A.url, t, n, A.scrollProps?.[e]?.pageName), se = `${P}|${F}|${j.selectable}`, [W, ce] = o([]), [le, ue] = o(se);
 	le !== se && (ue(se), ce([]));
 	let K = H.some((e) => W.includes(e.id));
 	r(() => re.current?.release(), [se]);
-	let de = (e, t) => ce((n) => Sa(n, e, t));
+	let de = (e, t) => ce((n) => Ca(n, e, t));
 	return r(() => {
-		Yi(), vt(A.props);
-	}, []), r(() => X.remember(B), [B]), r(() => Pa(R.current), []), r(() => {
-		let e = Ca(R.current, te, { listed: (e) => ct(X, ae.current.loaded, ae.current.filter, ae.current.category).some((t) => t.id === e) });
+		Xi(), vt(A.props);
+	}, []), r(() => X.remember(B), [B]), r(() => Fa(R.current), []), r(() => {
+		let e = wa(R.current, te, { listed: (e) => ct(X, ae.current.loaded, ae.current.filter, ae.current.category).some((t) => t.id === e) });
 		re.current = e;
-		let t = Ea(R.current, () => ie.current, null);
+		let t = Da(R.current, () => ie.current, null);
 		return () => {
 			e.destroy(), t.destroy(), re.current = null;
 		};
@@ -4534,13 +4534,13 @@ function Ya({ data: e, filter: t, labels: n, icons: c = {}, iconResolver: l, cla
 		ref: R,
 		"data-inbox-list": "",
 		tabIndex: -1,
-		onKeyDown: (e) => Na(e.nativeEvent, R.current),
+		onKeyDown: (e) => Pa(e.nativeEvent, R.current),
 		onClickCapture: (e) => {
-			let t = Da(e.nativeEvent, H);
+			let t = Oa(e.nativeEvent, H);
 			t?.action ? k?.(t.item, t.action, e) : t && w?.(t.item, e);
 		},
 		children: [
-			/* @__PURE__ */ D(Ha, {
+			/* @__PURE__ */ D(Ua, {
 				component: "NotificationList",
 				state: j,
 				filter: P,
@@ -4606,7 +4606,7 @@ function Ya({ data: e, filter: t, labels: n, icons: c = {}, iconResolver: l, cla
 						children: Z(I.loadMore)
 					})
 				}) : void 0,
-				children: ne.map((e) => /* @__PURE__ */ D(Ga, {
+				children: ne.map((e) => /* @__PURE__ */ D(Ka, {
 					group: e,
 					now: N,
 					labels: I,
@@ -4639,7 +4639,7 @@ function Ya({ data: e, filter: t, labels: n, icons: c = {}, iconResolver: l, cla
 			}),
 			K && /* @__PURE__ */ D("div", {
 				className: "bg-iui-inbox-surface sticky bottom-0 z-20",
-				children: /* @__PURE__ */ D(Ka, {
+				children: /* @__PURE__ */ D(qa, {
 					component: "NotificationList",
 					items: H,
 					selected: W,
@@ -4659,15 +4659,15 @@ function Ya({ data: e, filter: t, labels: n, icons: c = {}, iconResolver: l, cla
 	});
 }
 // src/usePreferences.ts
-var Xa = () => An.load(X.getSnapshot().url);
-function Za() {
+var Za = () => An.load(X.getSnapshot().url);
+function Qa() {
 	let { props: e } = T(), t = s(An.subscribe, An.getSnapshot, () => Jt), n = i(() => nn(t), [t]);
 	return r(() => {
-		Yi(), vt(e), Xa();
+		Xi(), vt(e), Za();
 	}, []), {
 		...t,
 		sections: n,
-		load: Xa,
+		load: Za,
 		set: An.set,
 		setChannel: An.setChannel,
 		setFrequency: An.setFrequency,
@@ -4678,11 +4678,11 @@ function Za() {
 	};
 }
 // src/usePush.ts
-var Qa = () => Nn;
-function $a() {
-	let { props: e } = T(), t = s(Yn.subscribe, Yn.getSnapshot, Qa);
+var $a = () => Nn;
+function eo() {
+	let { props: e } = T(), t = s(Yn.subscribe, Yn.getSnapshot, $a);
 	return r(() => {
-		Yi(), vt(e);
+		Xi(), vt(e);
 	}, []), {
 		...t,
 		deviceState: Pn(t),
@@ -4693,8 +4693,8 @@ function $a() {
 	};
 }
 // src/NotificationPreferences.tsx
-function eo({ labels: e, classes: r = {}, locale: i, renderCategory: a, renderGroup: c, renderChannel: l, renderEmpty: u }) {
-	let { status: d, channels: f, categories: p, sections: m, notificationHours: h, frequencies: g, load: _, setChannel: v, setFrequency: y, setNotificationHours: b, receives: x, frequencyApplies: S, isDisabled: C } = Za(), w = $a(), [T, k] = o(null), A = kn(e), j = (e) => Z(A[e]), M = jn(f, p, g, A), N = f.some((e) => e.push) ? Fn(w) : null, [P] = o(Date.now), F = s(xt.subscribe, xt.getSnapshot, () => P), I = Xn(w.devices, A, F, i), L = n(), R = N !== null;
+function to({ labels: e, classes: r = {}, locale: i, renderCategory: a, renderGroup: c, renderChannel: l, renderEmpty: u }) {
+	let { status: d, channels: f, categories: p, sections: m, notificationHours: h, frequencies: g, load: _, setChannel: v, setFrequency: y, setNotificationHours: b, receives: x, frequencyApplies: S, isDisabled: C } = Qa(), w = eo(), [T, k] = o(null), A = kn(e), j = (e) => Z(A[e]), M = jn(f, p, g, A), N = f.some((e) => e.push) ? Fn(w) : null, [P] = o(Date.now), F = s(xt.subscribe, xt.getSnapshot, () => P), I = Xn(w.devices, A, F, i), L = n(), R = N !== null;
 	t(() => {
 		R && Yn.loadDevices();
 	}, [R]);
@@ -4704,6 +4704,7 @@ function eo({ labels: e, classes: r = {}, locale: i, renderCategory: a, renderGr
 	};
 	return d === "error" ? /* @__PURE__ */ D("div", {
 		"data-inbox-preferences": "",
+		className: Bi,
 		children: /* @__PURE__ */ O("div", {
 			"data-inbox-preferences-error": "",
 			className: Li,
@@ -4716,6 +4717,7 @@ function eo({ labels: e, classes: r = {}, locale: i, renderCategory: a, renderGr
 		})
 	}) : p.length === 0 ? /* @__PURE__ */ D("div", {
 		"data-inbox-preferences": "",
+		className: Bi,
 		children: d === "ready" ? /* @__PURE__ */ D("div", {
 			"data-inbox-preferences-empty": "",
 			className: Li,
@@ -4737,11 +4739,12 @@ function eo({ labels: e, classes: r = {}, locale: i, renderCategory: a, renderGr
 		})
 	}) : /* @__PURE__ */ O("div", {
 		"data-inbox-preferences": "",
+		className: Bi,
 		children: [
 			/* @__PURE__ */ D("div", {
-				className: Bi,
+				className: Vi,
 				children: /* @__PURE__ */ O("table", {
-					className: G(Vi, r.table),
+					className: G(Hi, r.table),
 					children: [
 						/* @__PURE__ */ D("caption", {
 							className: "sr-only",
@@ -4750,12 +4753,12 @@ function eo({ labels: e, classes: r = {}, locale: i, renderCategory: a, renderGr
 						/* @__PURE__ */ D("thead", { children: /* @__PURE__ */ O("tr", { children: [
 							/* @__PURE__ */ D("th", {
 								scope: "col",
-								className: G(Hi, r.head),
+								className: G(Ui, r.head),
 								children: j("category")
 							}),
 							f.map((e) => /* @__PURE__ */ D("th", {
 								scope: "col",
-								className: G(Ui, r.head),
+								className: G(Wi, r.head),
 								children: l ? l(e) : e.label
 							}, e.key)),
 							M.hasFrequencies && /* @__PURE__ */ D("th", {
@@ -4821,14 +4824,14 @@ function eo({ labels: e, classes: r = {}, locale: i, renderCategory: a, renderGr
 								})
 							}), e.categories.map((e) => /* @__PURE__ */ O("tr", {
 								"data-inbox-preference-category": e.key,
-								className: G(Wi, r.row),
+								className: G(Gi, r.row),
 								children: [
 									/* @__PURE__ */ D("th", {
 										scope: "row",
-										className: Gi,
+										className: Ki,
 										children: a ? a(e) : /* @__PURE__ */ O(E, { children: [
 											/* @__PURE__ */ D("span", {
-												className: G(Ki, r.label),
+												className: G(qi, r.label),
 												children: e.label
 											}),
 											e.locked && /* @__PURE__ */ D("span", {
@@ -4842,7 +4845,7 @@ function eo({ labels: e, classes: r = {}, locale: i, renderCategory: a, renderGr
 										] })
 									}),
 									f.map((t) => /* @__PURE__ */ D("td", {
-										className: qi,
+										className: Ji,
 										children: e.channels[t.key] !== void 0 && /* @__PURE__ */ D("button", {
 											type: "button",
 											role: "switch",
@@ -5101,10 +5104,10 @@ function eo({ labels: e, classes: r = {}, locale: i, renderCategory: a, renderGr
 	});
 }
 // src/useNotifications.ts
-function to() {
+function no() {
 	let { props: e } = T(), t = s(X.subscribe, X.getSnapshot, X.getServerSnapshot);
 	return r(() => {
-		Yi(), vt(e);
+		Xi(), vt(e);
 	}, []), {
 		...t,
 		..._t,
@@ -5112,10 +5115,10 @@ function to() {
 	};
 }
 // src/useToasts.ts
-var no = [], ro = (e, t, n) => n ? Rr(e, t, n.nativeEvent) : Lr(e, t);
-function io(e) {
-	Xi();
-	let t = s(Q.subscribe, Q.getSnapshot, () => no);
+var ro = [], io = (e, t, n) => n ? Rr(e, t, n.nativeEvent) : Lr(e, t);
+function ao(e) {
+	Zi();
+	let t = s(Q.subscribe, Q.getSnapshot, () => ro);
 	s(Q.subscribe, sr, () => 0);
 	let n = i(() => t.filter((t) => t.toaster === e), [t, e]), [a] = o(lr);
 	return r(() => Q.attach(e), [e]), r(() => a.release, []), {
@@ -5126,9 +5129,9 @@ function io(e) {
 		pause: a.pause,
 		resume: a.resume,
 		timer: Q.timer,
-		runAction: ro
+		runAction: io
 	};
 }
 // src/iconResolver.ts
-var ao = ve, oo = J;
-export { Sr as DEFAULT_ERROR_MESSAGES, Tt as DEFAULT_INBOX_LABELS, Dn as DEFAULT_PREFERENCES_LABELS, Ja as NotificationCenter, Wa as NotificationItem, Ya as NotificationList, eo as NotificationPreferences, ra as Toaster, lt as groupItems, X as inboxStore, Yi as initNotifications, Re as isSnoozed, pt as pauseEnd, ht as pauseTime, An as preferencesStore, St as relativeTime, Ht as requestNotificationPermission, oo as resolveIcon, ao as setIconResolver, Se as setTranslations, ut as snoozeOptions, Wr as toast, Te as trans, to as useNotifications, Za as usePreferences, $a as usePush, io as useToasts };
+var oo = ve, so = J;
+export { Sr as DEFAULT_ERROR_MESSAGES, Tt as DEFAULT_INBOX_LABELS, Dn as DEFAULT_PREFERENCES_LABELS, Ya as NotificationCenter, Ga as NotificationItem, Xa as NotificationList, to as NotificationPreferences, ia as Toaster, lt as groupItems, X as inboxStore, Xi as initNotifications, Re as isSnoozed, pt as pauseEnd, ht as pauseTime, An as preferencesStore, St as relativeTime, Ht as requestNotificationPermission, so as resolveIcon, oo as setIconResolver, Se as setTranslations, ut as snoozeOptions, Wr as toast, Te as trans, no as useNotifications, Qa as usePreferences, eo as usePush, ao as useToasts };

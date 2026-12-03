@@ -133,7 +133,7 @@ const changeTime = (day: PreferenceWeekday, index: number, field: 'start' | 'end
 </script>
 
 <template>
-    <div data-inbox-preferences>
+    <div data-inbox-preferences :class="styles.preferencesClass">
         <div v-if="status === 'error'" data-inbox-preferences-error :class="styles.stateClass">
             <p>{{ t('error') }}</p>
             <button type="button" :class="styles.itemSecondaryActionClass" @click="load">{{ t('retry') }}</button>

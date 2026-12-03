@@ -2810,19 +2810,19 @@ var Oi = "iui-toast rounded-iui-toast border-iui-toast-border bg-iui-toast-surfa
 	warning: "text-iui-toast-warning",
 	error: "text-iui-toast-error",
 	loading: "text-iui-toast-loading"
-}, Mi = "bg-iui-toast-default size-2 rounded-full", Ni = "size-5 rounded-full object-cover", Pi = "size-5 motion-safe:animate-spin", Fi = "text-sm font-medium wrap-break-word", Ii = "bg-iui-toast-control-hover text-iui-toast-muted-foreground ms-1.5 inline-block rounded-full px-1.5 text-xs font-medium tabular-nums", Li = "text-iui-toast-muted-foreground mt-1 text-sm wrap-break-word", Ri = "mt-3 flex flex-wrap gap-2", zi = "rounded-iui-toast focus-visible:ring-iui-toast-ring inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-60", Bi = `${zi} border-iui-toast-action text-iui-toast-action hover:bg-iui-toast-action/10 border`, Vi = `${zi} border-iui-toast-border hover:bg-iui-toast-control-hover border`, Hi = "size-3.5 motion-safe:animate-spin", Ui = "rounded-iui-toast text-iui-toast-icon hover:bg-iui-toast-control-hover hover:text-iui-toast-icon-hover focus-visible:ring-iui-toast-ring -m-1 shrink-0 p-1 focus-visible:ring-2 focus-visible:outline-hidden", Wi = "iui-toast-progress", Gi = "bg-iui-toast-control-hover mt-2 h-1.5 overflow-hidden rounded-full", Ki = "h-full rounded-full bg-current transition-[width] duration-300 motion-reduce:transition-none", qi = "rounded-iui-inbox text-iui-inbox-icon hover:bg-iui-inbox-control-hover hover:text-iui-inbox-icon-hover focus-visible:ring-iui-inbox-ring aria-expanded:bg-iui-inbox-control-hover aria-expanded:text-iui-inbox-icon-hover relative inline-flex size-9 items-center justify-center focus-visible:ring-2 focus-visible:outline-hidden", Ji = "bg-iui-inbox-badge text-iui-inbox-badge-foreground absolute -inset-e-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[0.6875rem] leading-none font-semibold tabular-nums", Yi = "bg-iui-inbox-badge absolute inset-e-1.5 top-1.5 size-2 rounded-full forced-color-adjust-none forced-colors:bg-[Highlight]", Xi = "iui-inbox-panel border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground shadow-xl focus-visible:outline-hidden", Zi = "iui-inbox-panel-body flex min-h-0 flex-1 flex-col", Qi = "flex items-center justify-between gap-3 px-4 pt-3 pb-1", $i = "border-iui-inbox-border flex flex-wrap-reverse items-stretch border-b pe-4", ea = "iui-inbox-fade border-iui-inbox-border -mb-px flex min-w-0 flex-auto gap-1 overflow-x-auto border-b ps-2.5 pe-8 scrollbar-none", ta = "-me-1.5 flex shrink-0 items-center gap-1 py-2 ps-2.5", na = "text-base font-semibold", ra = "-me-1.5 flex items-center gap-1", ia = "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring rounded-md px-1.5 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:pointer-events-none aria-disabled:opacity-50", aa = "border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground rounded-iui-inbox m-0 w-max min-w-48 border p-1 shadow-lg", oa = "hover:bg-iui-inbox-control-hover focus-visible:bg-iui-inbox-control-hover flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm outline-hidden aria-disabled:pointer-events-none aria-disabled:opacity-50", sa = `${oa} ps-8`, ca = "text-iui-inbox-muted-foreground flex items-center gap-2 px-2 pt-1.5 pb-1 text-xs font-medium", la = "text-iui-inbox-icon size-4 shrink-0", ua = "bg-iui-inbox-border -mx-1 my-1 h-px", da = "text-iui-inbox-muted-foreground ms-auto ps-6 tabular-nums", fa = "inline-flex", pa = "bg-iui-inbox-tooltip text-iui-inbox-tooltip-foreground pointer-events-none m-0 flex w-max max-w-xs items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium shadow-md", ma = "inline-block h-4 min-w-4 content-center rounded border border-current/30 px-1 text-center font-sans text-[0.625rem] leading-none opacity-80 [text-box:trim-both_cap_alphabetic]", ha = "bg-iui-inbox-control-hover text-iui-inbox-foreground mx-4 mt-1 mb-2 flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-xs", ga = "text-iui-inbox-icon size-4 shrink-0", _a = "text-iui-inbox-foreground hover:bg-iui-inbox-surface focus-visible:ring-iui-inbox-ring -my-1 -me-1.5 shrink-0 rounded-md px-2 py-1 font-semibold focus-visible:ring-2 focus-visible:outline-hidden", va = "iui-inbox-fade border-iui-inbox-border flex shrink-0 gap-1 overflow-x-auto border-b ps-2.5 pe-8 scrollbar-none", ya = "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring aria-selected:border-iui-inbox-accent aria-selected:text-iui-inbox-accent aria-[current=page]:border-iui-inbox-accent aria-[current=page]:text-iui-inbox-accent -mb-px inline-flex items-center gap-1.5 rounded-t-md border-b-2 border-transparent px-1.5 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset", ba = "iui-inbox-fade border-iui-inbox-border flex shrink-0 gap-1.5 overflow-x-auto border-b ps-4 pe-8 py-2 scrollbar-none", xa = "border-iui-inbox-border text-iui-inbox-muted-foreground hover:bg-iui-inbox-control-hover hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring aria-pressed:border-iui-inbox-accent aria-pressed:bg-iui-inbox-accent-subtle aria-pressed:text-iui-inbox-accent aria-[current=page]:border-iui-inbox-accent aria-[current=page]:bg-iui-inbox-accent-subtle aria-[current=page]:text-iui-inbox-accent inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden", Sa = "text-iui-inbox-accent tabular-nums", Ca = "bg-iui-inbox-accent-subtle text-iui-inbox-accent rounded-full px-1.5 text-xs/5 tabular-nums", wa = "min-h-0 flex-1 overflow-y-auto overscroll-contain", Ta = "sticky top-0 z-20 flex h-0 justify-center", Ea = "border-iui-inbox-accent bg-iui-inbox-surface text-iui-inbox-accent focus-visible:ring-iui-inbox-ring mt-2 h-fit rounded-full border px-3 py-1 text-xs font-medium shadow-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden", Da = "divide-iui-inbox-border divide-y", Oa = "focus-visible:ring-iui-inbox-ring focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-hidden", ka = "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring ms-15 -mt-2 mb-2.5 rounded-md px-1 py-0.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden", Aa = "divide-iui-inbox-border border-iui-inbox-border ms-12 divide-y border-s", ja = "group/item hover:bg-iui-inbox-control-hover/60 data-[selected=true]:bg-iui-inbox-control-hover/60 has-[[data-inbox-link]:focus-visible]:ring-iui-inbox-ring relative flex flex-wrap gap-3 px-4 py-3 has-[[data-inbox-link]:focus-visible]:ring-2 has-[[data-inbox-link]:focus-visible]:ring-inset", Ma = "relative flex shrink-0 self-start", Na = "bg-iui-inbox-unread ring-iui-inbox-surface absolute end-0 top-0 size-2.5 rounded-full ring-2 forced-color-adjust-none forced-colors:bg-[Highlight]", Pa = "bg-iui-inbox-control-hover text-iui-inbox-icon-hover flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-medium", Fa = "text-iui-inbox-foreground text-sm wrap-break-word group-data-[read=false]/item:font-semibold", Ia = "after:absolute after:inset-0 focus-visible:outline-hidden", La = "text-iui-inbox-muted-foreground mt-0.5 line-clamp-3 text-sm wrap-break-word", Ra = "border-iui-inbox-border mt-2 max-h-40 rounded-md border object-cover", za = "text-iui-inbox-muted-foreground mt-1 block text-xs", Ba = "text-iui-inbox-muted-foreground mt-1 flex items-center gap-1 text-xs", Va = "text-iui-inbox-muted-foreground mt-1 flex items-center gap-1 text-xs", Ha = "text-iui-inbox-muted-foreground font-normal", Ua = "relative z-10 mt-2 flex flex-wrap gap-2", Wa = "text-iui-inbox-muted-foreground mt-1.5 flex items-center gap-1.5 text-xs", Ga = "isolate flex", Ka = "bg-iui-inbox-control-hover text-iui-inbox-icon-hover ring-iui-inbox-surface relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[0.625rem] font-medium ring-2 not-first:-ms-0.5", qa = "text-iui-inbox-muted-foreground mt-2 flex items-center gap-1.5 text-xs font-medium", Ja = "rounded-md focus-visible:ring-iui-inbox-ring inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-60", Ya = `${Ja} border-iui-inbox-accent text-iui-inbox-accent hover:bg-iui-inbox-accent-subtle border`, Xa = `${Ja} border-iui-inbox-border bg-iui-inbox-surface hover:bg-iui-inbox-control-hover border`, Za = "iui-inbox-controls border-iui-inbox-border z-10 flex shrink-0 items-center gap-0.5 rounded-md opacity-0 group-focus-within/item:opacity-100 group-hover/item:opacity-100 [@media(hover:none)]:opacity-100", Qa = "bg-iui-inbox-control-hover absolute inset-0 flex items-center justify-center rounded-full opacity-0 group-hover/item:opacity-100 group-data-[selected=true]/item:opacity-100 in-data-inbox-selecting:opacity-100 has-focus-visible:opacity-100 motion-safe:transition-opacity", $a = "accent-iui-inbox-accent size-4 cursor-pointer", eo = "border-iui-inbox-border flex shrink-0 items-center justify-between gap-3 border-t px-4 py-1.5", to = "bg-iui-inbox-surface sticky bottom-0 z-20", no = "text-iui-inbox-foreground flex items-center gap-2 text-sm font-medium", ro = "accent-iui-inbox-accent size-4 cursor-pointer", io = "flex shrink-0 flex-wrap gap-2 px-4 pt-1 pb-2", ao = "text-iui-inbox-icon hover:bg-iui-inbox-control-hover hover:text-iui-inbox-icon-hover focus-visible:ring-iui-inbox-ring rounded-md p-1.5 focus-visible:ring-2 focus-visible:outline-hidden [@media(hover:hover)]:p-1", oo = "text-iui-inbox-muted-foreground flex flex-col items-center gap-3 px-6 py-12 text-center text-sm", so = "text-iui-inbox-icon size-8", co = "text-iui-inbox-muted-foreground flex justify-center py-3", lo = "overflow-x-auto", uo = "w-full border-collapse text-sm", fo = "text-iui-inbox-muted-foreground px-4 py-2.5 text-start text-xs font-medium", po = "text-iui-inbox-muted-foreground w-20 px-2 py-2.5 text-center text-xs font-medium sm:w-24", mo = "border-iui-inbox-border border-t", ho = "bg-iui-inbox-control-hover/50 px-4 pt-4 pb-2 text-start font-normal", go = "text-iui-inbox-foreground font-semibold", _o = "min-w-36 px-4 py-3 text-start align-top font-normal", vo = "text-iui-inbox-foreground font-medium", yo = "text-iui-inbox-foreground me-2 font-medium", bo = "bg-iui-inbox-control-hover text-iui-inbox-muted-foreground inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", xo = "text-iui-inbox-muted-foreground mt-0.5 block", So = "px-2 py-3 text-center align-middle", Co = "text-iui-inbox-muted-foreground w-40 px-4 py-2.5 text-start text-xs font-medium", wo = "px-4 py-3 text-start align-middle", To = "border-iui-inbox-border border-t px-4 py-3 text-sm", Eo = "min-w-0 grow", Do = "flex flex-wrap items-start justify-between gap-x-6 gap-y-3", Oo = "min-w-0 grow basis-64", ko = "bg-iui-inbox-control-hover text-iui-inbox-foreground mt-2 rounded-md px-3 py-2", Ao = "shrink-0 whitespace-nowrap", jo = "mt-4", Mo = "text-iui-inbox-muted-foreground text-xs font-medium", No = "divide-iui-inbox-border border-iui-inbox-border mt-2 divide-y rounded-md border", Po = "flex items-center justify-between gap-4 px-3 py-2", Fo = "border-iui-inbox-border border-t px-4 py-3 text-sm", Io = "flex items-start gap-3", Lo = "mt-3 flex flex-col gap-3 sm:gap-2", Ro = "flex flex-wrap items-start gap-x-4 gap-y-2", zo = "text-iui-inbox-foreground flex h-8 w-36 shrink-0 items-center gap-3 font-medium", Bo = "flex min-w-0 grow basis-60 flex-col items-start gap-2", Vo = "flex flex-wrap items-center gap-x-3 gap-y-2", Ho = "text-iui-inbox-muted-foreground flex h-8 items-center", Uo = "text-iui-inbox-muted-foreground -ms-2 hover:bg-iui-inbox-control-hover hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring rounded-md px-2 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-iui-inbox-muted-foreground", Wo = "text-iui-inbox-muted-foreground flex items-center gap-2 text-xs font-medium", Go = "rounded-iui-inbox border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50", Ko = "rounded-iui-inbox border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring min-w-full border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50", qo = "group/switch bg-iui-inbox-icon aria-checked:bg-iui-inbox-accent focus-visible:ring-iui-inbox-ring focus-visible:ring-offset-iui-inbox-surface relative inline-flex h-5 w-9 shrink-0 items-center rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-50 forced-colors:border motion-safe:transition-colors", Jo = "bg-iui-inbox-surface ms-0.5 size-4 rounded-full shadow-sm forced-color-adjust-none group-aria-checked/switch:translate-x-4 forced-colors:bg-[ButtonText] forced-colors:group-aria-checked/switch:bg-[Highlight] motion-safe:transition-transform rtl:group-aria-checked/switch:-translate-x-4", Yo = "border-iui-inbox-border text-iui-inbox-accent hover:bg-iui-inbox-control-hover focus-visible:ring-iui-inbox-ring block border-t px-4 py-2.5 text-center text-sm font-medium focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset", Xo = {
+}, Mi = "bg-iui-toast-default size-2 rounded-full", Ni = "size-5 rounded-full object-cover", Pi = "size-5 motion-safe:animate-spin", Fi = "text-sm font-medium wrap-break-word", Ii = "bg-iui-toast-control-hover text-iui-toast-muted-foreground ms-1.5 inline-block rounded-full px-1.5 text-xs font-medium tabular-nums", Li = "text-iui-toast-muted-foreground mt-1 text-sm wrap-break-word", Ri = "mt-3 flex flex-wrap gap-2", zi = "rounded-iui-toast focus-visible:ring-iui-toast-ring inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-60", Bi = `${zi} border-iui-toast-action text-iui-toast-action hover:bg-iui-toast-action/10 border`, Vi = `${zi} border-iui-toast-border hover:bg-iui-toast-control-hover border`, Hi = "size-3.5 motion-safe:animate-spin", Ui = "rounded-iui-toast text-iui-toast-icon hover:bg-iui-toast-control-hover hover:text-iui-toast-icon-hover focus-visible:ring-iui-toast-ring -m-1 shrink-0 p-1 focus-visible:ring-2 focus-visible:outline-hidden", Wi = "iui-toast-progress", Gi = "bg-iui-toast-control-hover mt-2 h-1.5 overflow-hidden rounded-full", Ki = "h-full rounded-full bg-current transition-[width] duration-300 motion-reduce:transition-none", qi = "rounded-iui-inbox text-iui-inbox-icon hover:bg-iui-inbox-control-hover hover:text-iui-inbox-icon-hover focus-visible:ring-iui-inbox-ring aria-expanded:bg-iui-inbox-control-hover aria-expanded:text-iui-inbox-icon-hover relative inline-flex size-9 items-center justify-center focus-visible:ring-2 focus-visible:outline-hidden", Ji = "bg-iui-inbox-badge text-iui-inbox-badge-foreground absolute -inset-e-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[0.6875rem] leading-none font-semibold tabular-nums", Yi = "bg-iui-inbox-badge absolute inset-e-1.5 top-1.5 size-2 rounded-full forced-color-adjust-none forced-colors:bg-[Highlight]", Xi = "iui-inbox-panel border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground shadow-xl focus-visible:outline-hidden", Zi = "iui-inbox-panel-body flex min-h-0 flex-1 flex-col", Qi = "flex items-center justify-between gap-3 px-4 pt-3 pb-1", $i = "border-iui-inbox-border flex flex-wrap-reverse items-stretch border-b pe-4", ea = "iui-inbox-fade border-iui-inbox-border -mb-px flex min-w-0 flex-auto gap-1 overflow-x-auto border-b ps-2.5 pe-8 scrollbar-none", ta = "-me-1.5 flex shrink-0 items-center gap-1 py-2 ps-2.5", na = "text-base font-semibold", ra = "-me-1.5 flex items-center gap-1", ia = "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring rounded-md px-1.5 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:pointer-events-none aria-disabled:opacity-50", aa = "border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground rounded-iui-inbox m-0 w-max min-w-48 border p-1 shadow-lg", oa = "hover:bg-iui-inbox-control-hover focus-visible:bg-iui-inbox-control-hover flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm outline-hidden aria-disabled:pointer-events-none aria-disabled:opacity-50", sa = `${oa} ps-8`, ca = "text-iui-inbox-muted-foreground flex items-center gap-2 px-2 pt-1.5 pb-1 text-xs font-medium", la = "text-iui-inbox-icon size-4 shrink-0", ua = "bg-iui-inbox-border -mx-1 my-1 h-px", da = "text-iui-inbox-muted-foreground ms-auto ps-6 tabular-nums", fa = "inline-flex", pa = "bg-iui-inbox-tooltip text-iui-inbox-tooltip-foreground pointer-events-none m-0 flex w-max max-w-xs items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium shadow-md", ma = "inline-block h-4 min-w-4 content-center rounded border border-current/30 px-1 text-center font-sans text-[0.625rem] leading-none opacity-80 [text-box:trim-both_cap_alphabetic]", ha = "bg-iui-inbox-control-hover text-iui-inbox-foreground mx-4 mt-1 mb-2 flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-xs", ga = "text-iui-inbox-icon size-4 shrink-0", _a = "text-iui-inbox-foreground hover:bg-iui-inbox-surface focus-visible:ring-iui-inbox-ring -my-1 -me-1.5 shrink-0 rounded-md px-2 py-1 font-semibold focus-visible:ring-2 focus-visible:outline-hidden", va = "iui-inbox-fade border-iui-inbox-border flex shrink-0 gap-1 overflow-x-auto border-b ps-2.5 pe-8 scrollbar-none", ya = "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring aria-selected:border-iui-inbox-accent aria-selected:text-iui-inbox-accent aria-[current=page]:border-iui-inbox-accent aria-[current=page]:text-iui-inbox-accent -mb-px inline-flex items-center gap-1.5 rounded-t-md border-b-2 border-transparent px-1.5 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset", ba = "iui-inbox-fade border-iui-inbox-border flex shrink-0 gap-1.5 overflow-x-auto border-b ps-4 pe-8 py-2 scrollbar-none", xa = "border-iui-inbox-border text-iui-inbox-muted-foreground hover:bg-iui-inbox-control-hover hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring aria-pressed:border-iui-inbox-accent aria-pressed:bg-iui-inbox-accent-subtle aria-pressed:text-iui-inbox-accent aria-[current=page]:border-iui-inbox-accent aria-[current=page]:bg-iui-inbox-accent-subtle aria-[current=page]:text-iui-inbox-accent inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden", Sa = "text-iui-inbox-accent tabular-nums", Ca = "bg-iui-inbox-accent-subtle text-iui-inbox-accent rounded-full px-1.5 text-xs/5 tabular-nums", wa = "min-h-0 flex-1 overflow-y-auto overscroll-contain", Ta = "sticky top-0 z-20 flex h-0 justify-center", Ea = "border-iui-inbox-accent bg-iui-inbox-surface text-iui-inbox-accent focus-visible:ring-iui-inbox-ring mt-2 h-fit rounded-full border px-3 py-1 text-xs font-medium shadow-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden", Da = "divide-iui-inbox-border divide-y", Oa = "focus-visible:ring-iui-inbox-ring focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-hidden", ka = "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring ms-15 -mt-2 mb-2.5 rounded-md px-1 py-0.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden", Aa = "divide-iui-inbox-border border-iui-inbox-border ms-12 divide-y border-s", ja = "group/item hover:bg-iui-inbox-control-hover/60 data-[selected=true]:bg-iui-inbox-control-hover/60 has-[[data-inbox-link]:focus-visible]:ring-iui-inbox-ring relative flex flex-wrap gap-3 px-4 py-3 has-[[data-inbox-link]:focus-visible]:ring-2 has-[[data-inbox-link]:focus-visible]:ring-inset", Ma = "relative flex shrink-0 self-start", Na = "bg-iui-inbox-unread ring-iui-inbox-surface absolute end-0 top-0 size-2.5 rounded-full ring-2 forced-color-adjust-none forced-colors:bg-[Highlight]", Pa = "bg-iui-inbox-control-hover text-iui-inbox-icon-hover flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-medium", Fa = "text-iui-inbox-foreground text-sm wrap-break-word group-data-[read=false]/item:font-semibold", Ia = "after:absolute after:inset-0 focus-visible:outline-hidden", La = "text-iui-inbox-muted-foreground mt-0.5 line-clamp-3 text-sm wrap-break-word", Ra = "border-iui-inbox-border mt-2 max-h-40 rounded-md border object-cover", za = "text-iui-inbox-muted-foreground mt-1 block text-xs", Ba = "text-iui-inbox-muted-foreground mt-1 flex items-center gap-1 text-xs", Va = "text-iui-inbox-muted-foreground mt-1 flex items-center gap-1 text-xs", Ha = "text-iui-inbox-muted-foreground font-normal", Ua = "relative z-10 mt-2 flex flex-wrap gap-2", Wa = "text-iui-inbox-muted-foreground mt-1.5 flex items-center gap-1.5 text-xs", Ga = "isolate flex", Ka = "bg-iui-inbox-control-hover text-iui-inbox-icon-hover ring-iui-inbox-surface relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[0.625rem] font-medium ring-2 not-first:-ms-0.5", qa = "text-iui-inbox-muted-foreground mt-2 flex items-center gap-1.5 text-xs font-medium", Ja = "rounded-md focus-visible:ring-iui-inbox-ring inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-60", Ya = `${Ja} border-iui-inbox-accent text-iui-inbox-accent hover:bg-iui-inbox-accent-subtle border`, Xa = `${Ja} border-iui-inbox-border bg-iui-inbox-surface hover:bg-iui-inbox-control-hover border`, Za = "iui-inbox-controls border-iui-inbox-border z-10 flex shrink-0 items-center gap-0.5 rounded-md opacity-0 group-focus-within/item:opacity-100 group-hover/item:opacity-100 [@media(hover:none)]:opacity-100", Qa = "bg-iui-inbox-control-hover absolute inset-0 flex items-center justify-center rounded-full opacity-0 group-hover/item:opacity-100 group-data-[selected=true]/item:opacity-100 in-data-inbox-selecting:opacity-100 has-focus-visible:opacity-100 motion-safe:transition-opacity", $a = "accent-iui-inbox-accent size-4 cursor-pointer", eo = "border-iui-inbox-border flex shrink-0 items-center justify-between gap-3 border-t px-4 py-1.5", to = "bg-iui-inbox-surface sticky bottom-0 z-20", no = "text-iui-inbox-foreground flex items-center gap-2 text-sm font-medium", ro = "accent-iui-inbox-accent size-4 cursor-pointer", io = "flex shrink-0 flex-wrap gap-2 px-4 pt-1 pb-2", ao = "text-iui-inbox-icon hover:bg-iui-inbox-control-hover hover:text-iui-inbox-icon-hover focus-visible:ring-iui-inbox-ring rounded-md p-1.5 focus-visible:ring-2 focus-visible:outline-hidden [@media(hover:hover)]:p-1", oo = "text-iui-inbox-muted-foreground flex flex-col items-center gap-3 px-6 py-12 text-center text-sm", so = "text-iui-inbox-icon size-8", co = "text-iui-inbox-muted-foreground flex justify-center py-3", lo = "relative", uo = "overflow-x-auto", fo = "w-full border-collapse text-sm", po = "text-iui-inbox-muted-foreground px-4 py-2.5 text-start text-xs font-medium", mo = "text-iui-inbox-muted-foreground w-20 px-2 py-2.5 text-center text-xs font-medium sm:w-24", ho = "border-iui-inbox-border border-t", go = "bg-iui-inbox-control-hover/50 px-4 pt-4 pb-2 text-start font-normal", _o = "text-iui-inbox-foreground font-semibold", vo = "min-w-36 px-4 py-3 text-start align-top font-normal", yo = "text-iui-inbox-foreground font-medium", bo = "text-iui-inbox-foreground me-2 font-medium", xo = "bg-iui-inbox-control-hover text-iui-inbox-muted-foreground inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", So = "text-iui-inbox-muted-foreground mt-0.5 block", Co = "px-2 py-3 text-center align-middle", wo = "text-iui-inbox-muted-foreground w-40 px-4 py-2.5 text-start text-xs font-medium", To = "px-4 py-3 text-start align-middle", Eo = "border-iui-inbox-border border-t px-4 py-3 text-sm", Do = "min-w-0 grow", Oo = "flex flex-wrap items-start justify-between gap-x-6 gap-y-3", ko = "min-w-0 grow basis-64", Ao = "bg-iui-inbox-control-hover text-iui-inbox-foreground mt-2 rounded-md px-3 py-2", jo = "shrink-0 whitespace-nowrap", Mo = "mt-4", No = "text-iui-inbox-muted-foreground text-xs font-medium", Po = "divide-iui-inbox-border border-iui-inbox-border mt-2 divide-y rounded-md border", Fo = "flex items-center justify-between gap-4 px-3 py-2", Io = "border-iui-inbox-border border-t px-4 py-3 text-sm", Lo = "flex items-start gap-3", Ro = "mt-3 flex flex-col gap-3 sm:gap-2", zo = "flex flex-wrap items-start gap-x-4 gap-y-2", Bo = "text-iui-inbox-foreground flex h-8 w-36 shrink-0 items-center gap-3 font-medium", Vo = "flex min-w-0 grow basis-60 flex-col items-start gap-2", Ho = "flex flex-wrap items-center gap-x-3 gap-y-2", Uo = "text-iui-inbox-muted-foreground flex h-8 items-center", Wo = "text-iui-inbox-muted-foreground -ms-2 hover:bg-iui-inbox-control-hover hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring rounded-md px-2 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-iui-inbox-muted-foreground", Go = "text-iui-inbox-muted-foreground flex items-center gap-2 text-xs font-medium", Ko = "rounded-iui-inbox border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50", qo = "rounded-iui-inbox border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring min-w-full border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50", Jo = "group/switch bg-iui-inbox-icon aria-checked:bg-iui-inbox-accent focus-visible:ring-iui-inbox-ring focus-visible:ring-offset-iui-inbox-surface relative inline-flex h-5 w-9 shrink-0 items-center rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-50 forced-colors:border motion-safe:transition-colors", Yo = "bg-iui-inbox-surface ms-0.5 size-4 rounded-full shadow-sm forced-color-adjust-none group-aria-checked/switch:translate-x-4 forced-colors:bg-[ButtonText] forced-colors:group-aria-checked/switch:bg-[Highlight] motion-safe:transition-transform rtl:group-aria-checked/switch:-translate-x-4", Xo = "border-iui-inbox-border text-iui-inbox-accent hover:bg-iui-inbox-control-hover focus-visible:ring-iui-inbox-ring block border-t px-4 py-2.5 text-center text-sm font-medium focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset", Zo = {
 	key: 1,
 	viewBox: "0 0 20 20",
 	fill: "none",
 	stroke: "currentColor",
 	"stroke-width": "2",
 	"aria-hidden": "true"
-}, Zo = ["d"], Qo = {
+}, Qo = ["d"], $o = {
 	key: 2,
 	viewBox: "0 0 20 20",
 	fill: "currentColor",
 	"aria-hidden": "true"
-}, $o = ["d"], $ = /* @__PURE__ */ u({
+}, es = ["d"], $ = /* @__PURE__ */ u({
 	__name: "Icon",
 	props: {
 		name: {},
@@ -2838,7 +2838,7 @@ var Oi = "iui-toast rounded-iui-toast border-iui-toast-border bg-iui-toast-surfa
 		return (t, n) => s.value ? (S(), r(E(s.value), {
 			key: 0,
 			"aria-hidden": "true"
-		})) : i.name === "spinner" ? (S(), a("svg", Xo, [n[0] ||= o("circle", {
+		})) : i.name === "spinner" ? (S(), a("svg", Zo, [n[0] ||= o("circle", {
 			cx: "10",
 			cy: "10",
 			r: "7",
@@ -2846,16 +2846,16 @@ var Oi = "iui-toast rounded-iui-toast border-iui-toast-border bg-iui-toast-surfa
 		}, null, -1), o("path", {
 			d: A(Fe),
 			"stroke-linecap": "round"
-		}, null, 8, Zo)])) : (S(), a("svg", Qo, [(S(!0), a(e, null, w(A(Me)(A(ze), i.name), (e) => (S(), a("path", {
+		}, null, 8, Qo)])) : (S(), a("svg", $o, [(S(!0), a(e, null, w(A(Me)(A(ze), i.name), (e) => (S(), a("path", {
 			key: e,
 			"fill-rule": "evenodd",
 			"clip-rule": "evenodd",
 			d: e
-		}, null, 8, $o))), 128))]));
+		}, null, 8, es))), 128))]));
 	}
 });
 // ../js/inertia.ts
-function es(e, t, n) {
+function ts(e, t, n) {
 	return {
 		onFlash: (t) => void e.on("flash", (e) => t(e.detail.flash)),
 		onRequest: (e) => void t.onRequest((t) => ({
@@ -2891,25 +2891,25 @@ function es(e, t, n) {
 	};
 }
 // src/notifications.ts
-function ts(e) {
-	ri(es(R, L, z), e);
+function ns(e) {
+	ri(ts(R, L, z), e);
 }
 // src/Toaster.vue?vue&type=script&setup=true&lang.ts
-var ns = ["aria-label", "data-toaster"], rs = ["data-position"], is = [
+var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 	"data-toast-id",
 	"data-type",
 	"data-state",
 	"data-dismissible",
 	"aria-busy"
-], as = ["src"], os = {
+], os = ["src"], ss = {
 	key: 3,
 	viewBox: "0 0 20 20",
 	fill: "currentColor",
 	class: "size-5"
-}, ss = ["d"], cs = { class: "min-w-0 flex-1" }, ls = {
+}, cs = ["d"], ls = { class: "min-w-0 flex-1" }, us = {
 	key: 0,
 	class: "sr-only"
-}, us = ["aria-label", "aria-valuenow"], ds = ["aria-label", "onClick"], fs = /* @__PURE__ */ u({
+}, ds = ["aria-label", "aria-valuenow"], fs = ["aria-label", "onClick"], ps = /* @__PURE__ */ u({
 	__name: "Toaster",
 	props: {
 		position: { default: "bottom-right" },
@@ -2953,7 +2953,7 @@ var ns = ["aria-label", "data-toaster"], rs = ["data-position"], is = [
 			return (typeof e.icon == "string" ? t(e.icon, "icon") : void 0) ?? t(e.type, "type");
 		}, L = (e) => Q.dismiss(e.id, "user"), R = (e, t, n) => si(e.id, t, n);
 		return y(() => {
-			ts(), F = Q.subscribe(() => f.value = Q.getSnapshot()), Br(d.flash), f.value = Q.getSnapshot();
+			ns(), F = Q.subscribe(() => f.value = Q.getSnapshot()), Br(d.flash), f.value = Q.getSnapshot();
 			let e = document.createElement("div");
 			e.className = "iui-toaster-host", document.body.append(e), m.value = e;
 		}), N(g, (e) => {
@@ -3024,7 +3024,7 @@ var ns = ["aria-label", "data-toaster"], rs = ["data-position"], is = [
 					src: t.image,
 					alt: "",
 					class: h(Ni)
-				}, null, 10, as)) : I(t) ? (S(), r(E(I(t)), {
+				}, null, 10, os)) : I(t) ? (S(), r(E(I(t)), {
 					key: 1,
 					class: "size-5"
 				})) : t.type === "loading" ? (S(), r($, {
@@ -3043,17 +3043,17 @@ var ns = ["aria-label", "data-toaster"], rs = ["data-position"], is = [
 					"icons",
 					"resolver",
 					"class"
-				])) : A(Me)(A(Ne), t.type) ? (S(), a("svg", os, [o("path", {
+				])) : A(Me)(A(Ne), t.type) ? (S(), a("svg", ss, [o("path", {
 					"fill-rule": "evenodd",
 					"clip-rule": "evenodd",
 					d: A(Me)(A(Ne), t.type)
-				}, null, 8, ss)])) : (S(), a("span", {
+				}, null, 8, cs)])) : (S(), a("span", {
 					key: 4,
 					class: h(Mi)
 				}, null, 2))])], 2)),
-				o("div", cs, [
+				o("div", ls, [
 					o("p", { class: h(A(q)(Fi, u.classes.title)) }, [
-						A(Ci)(t.type, u.typeLabels) ? (S(), a("span", ls, O(A(Ci)(t.type, u.typeLabels)) + ": ", 1)) : i("", !0),
+						A(Ci)(t.type, u.typeLabels) ? (S(), a("span", us, O(A(Ci)(t.type, u.typeLabels)) + ": ", 1)) : i("", !0),
 						c(O(t.title), 1),
 						t.count > 1 ? (S(), a("span", {
 							key: 1,
@@ -3078,7 +3078,7 @@ var ns = ["aria-label", "data-toaster"], rs = ["data-position"], is = [
 					}, [o("div", {
 						class: h(A(q)(Ki, A(Me)(ji, t.type) ?? ji.default)),
 						style: _({ width: `${t.progress * 100}%` })
-					}, null, 6)], 10, us)),
+					}, null, 6)], 10, ds)),
 					t.actions.length > 0 ? (S(), a("div", {
 						key: 2,
 						class: h(A(q)(Ri, u.classes.actions))
@@ -3144,13 +3144,13 @@ var ns = ["aria-label", "data-toaster"], rs = ["data-position"], is = [
 					"context",
 					"icons",
 					"resolver"
-				])], 10, ds)) : i("", !0)
+				])], 10, fs)) : i("", !0)
 			], void 0, 1)], 2), u.progress && t.duration !== null ? (S(), a("div", {
 				key: 0,
 				"data-toast-progress": "",
 				"aria-hidden": "true",
 				class: h(A(q)(Wi, A(Me)(ji, t.type) ?? ji.default, u.classes.progress))
-			}, null, 2)) : i("", !0)], 10, is))), 128))], 8, rs))), 128)),
+			}, null, 2)) : i("", !0)], 10, as))), 128))], 8, is))), 128)),
 			o("div", {
 				ref_key: "polite",
 				ref: k,
@@ -3166,54 +3166,54 @@ var ns = ["aria-label", "data-toaster"], rs = ["data-position"], is = [
 				"aria-atomic": "true",
 				class: "sr-only"
 			}, null, 512)
-		], 8, ns)], 8, ["to"])) : i("", !0);
+		], 8, rs)], 8, ["to"])) : i("", !0);
 	}
-}), ps = [
+}), ms = [
 	"all",
 	"unread",
 	"snoozed",
 	"archived"
-], ms = {
+], hs = {
 	all: "empty",
 	unread: "emptyUnread",
 	snoozed: "emptySnoozed",
 	archived: "emptyArchived"
-}, hs = (e) => [...ps, ...Object.keys(e)], gs = (e) => hs(e.tabs).filter((t) => nt(t, e.allowedActions));
-function _s(e, t, n) {
-	return Object.hasOwn(ms, e) ? Z(t[e]) : Object.hasOwn(n, e) ? n[e].label : e;
+}, gs = (e) => [...ms, ...Object.keys(e)], _s = (e) => gs(e.tabs).filter((t) => nt(t, e.allowedActions));
+function vs(e, t, n) {
+	return Object.hasOwn(hs, e) ? Z(t[e]) : Object.hasOwn(n, e) ? n[e].label : e;
 }
-var vs = (e, t) => Z(t[Object.hasOwn(ms, e) ? ms[e] : "empty"]), ys = (e, t, n) => e.map((e) => ({
+var ys = (e, t) => Z(t[Object.hasOwn(hs, e) ? hs[e] : "empty"]), bs = (e, t, n) => e.map((e) => ({
 	filter: e,
-	label: _s(e, n, t.tabs),
+	label: vs(e, n, t.tabs),
 	selected: t.filter === e,
 	count: e === "unread" ? t.counts.unread : null
-})), bs = (e, t) => t.length > 0 ? e.filter((e) => !t.includes(e.id)) : e;
-function xs(e, t) {
+})), xs = (e, t) => t.length > 0 ? e.filter((e) => !t.includes(e.id)) : e;
+function Ss(e, t) {
 	return e.status === "idle" || e.status === "loading" && t === 0 ? "loading" : e.status === "error" ? "error" : t === 0 ? "empty" : "items";
 }
-function Ss(e, t = e.category) {
+function Cs(e, t = e.category) {
 	at({
 		...e,
 		category: t
 	}) > 0 && X.markAllAsRead({ category: t });
 }
-var Cs = (e) => e.filter === "all" && e.allowedActions.includes("archive");
-function ws(e, t) {
+var ws = (e) => e.filter === "all" && e.allowedActions.includes("archive");
+function Ts(e, t) {
 	e.length > 0 && X.archiveAll({ category: t });
 }
-function Ts(e, t, n, r) {
+function Es(e, t, n, r) {
 	let i = new URL(e, "http://localhost"), a = i.searchParams;
 	return a.delete("filter"), a.delete("category"), r !== void 0 && a.delete(r), t !== "all" && a.set("filter", t), n !== null && a.set("category", n), `${i.pathname}${i.search}`;
 }
-function Es(e, t, n, r) {
+function Ds(e, t, n, r) {
 	let i = new URL(e, "http://localhost").searchParams, a = i.get("filter");
 	return {
-		filter: n ?? (a !== null && gs(t).includes(a) ? a : "all"),
+		filter: n ?? (a !== null && _s(t).includes(a) ? a : "all"),
 		category: r === void 0 ? i.get("category") || null : r
 	};
 }
-var Ds = (e, t, n, r) => Z(e.pausedUntil, { time: Rt(t, n, r) }), Os = (e, t, n) => Rt(It(e.preset, new Date(t)), t, n);
-function ks(e, t) {
+var Os = (e, t, n, r) => Z(e.pausedUntil, { time: Rt(t, n, r) }), ks = (e, t, n) => Rt(It(e.preset, new Date(t)), t, n);
+function As(e, t) {
 	let n = !t.includes("snooze") || e === "archived" ? [] : [e === "snoozed" ? {
 		action: "unsnooze",
 		icon: "unsnooze",
@@ -3251,12 +3251,12 @@ function ks(e, t) {
 		...i
 	];
 }
-var As = (e, t, n = /* @__PURE__ */ new Date()) => e ? e(n) : Nt(t, n);
-function js(e, t, n) {
+var js = (e, t, n = /* @__PURE__ */ new Date()) => e ? e(n) : Nt(t, n);
+function Ms(e, t, n) {
 	let r = e.filter((e) => e !== t);
 	return n ? [...r, t] : r;
 }
-function Ms(e, t, { scroller: n, listed: r }) {
+function Ns(e, t, { scroller: n, listed: r }) {
 	let i = [], a = (e) => {
 		i = e, t(e);
 	}, o = n ?? window, s = () => n ? n.scrollTop > 0 : e.getBoundingClientRect().top < 0, c = X.onArrival((t) => {
@@ -3280,8 +3280,8 @@ function Ms(e, t, { scroller: n, listed: r }) {
 		}
 	};
 }
-var Ns = 1e3, Ps = 250;
-function Fs(e, t, n = e) {
+var Ps = 1e3, Fs = 250;
+function Is(e, t, n = e) {
 	let r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Set(), a = [], o, s = () => {
 		o = void 0;
 		let e = a, n = t().filter((t) => e.includes(t.id));
@@ -3291,11 +3291,11 @@ function Fs(e, t, n = e) {
 	}, l = (e) => {
 		r.delete(e);
 		let t = e.dataset.inboxId;
-		t !== void 0 && e.dataset.seen === "false" && e.isConnected && (u.unobserve(e), i.delete(e), a.push(t), o ??= setTimeout(s, Ps));
+		t !== void 0 && e.dataset.seen === "false" && e.isConnected && (u.unobserve(e), i.delete(e), a.push(t), o ??= setTimeout(s, Fs));
 	}, u = new IntersectionObserver((e) => {
 		for (let t of e) {
 			let e = t.target, n = t.rootBounds !== null && t.intersectionRect.height >= t.rootBounds.height / 2;
-			t.isIntersecting && (t.intersectionRatio >= .5 || n) ? r.set(e, r.get(e) ?? setTimeout(() => l(e), Ns)) : c(e);
+			t.isIntersecting && (t.intersectionRatio >= .5 || n) ? r.set(e, r.get(e) ?? setTimeout(() => l(e), Ps)) : c(e);
 		}
 	}, {
 		root: n,
@@ -3317,7 +3317,7 @@ function Fs(e, t, n = e) {
 		f.disconnect(), u.disconnect(), r.forEach((e) => clearTimeout(e)), o !== void 0 && (clearTimeout(o), s());
 	} };
 }
-function Is(e, t) {
+function Ls(e, t) {
 	let n = (e.target instanceof Element ? e.target : null)?.closest("[data-inbox-link], [data-inbox-action]"), r = n?.closest("[data-inbox-item]")?.dataset.inboxId, i = r === void 0 ? void 0 : t.find((e) => e.id === r);
 	if (!n || !i) return;
 	if (!n.hasAttribute("data-inbox-action")) return { item: i };
@@ -3327,7 +3327,7 @@ function Is(e, t) {
 		action: o
 	} : void 0;
 }
-var Ls = 160, Rs = [
+var Rs = 160, zs = [
 	"position",
 	"box-sizing",
 	"inset",
@@ -3343,7 +3343,7 @@ var Ls = 160, Rs = [
 	"overflow-y",
 	"overscroll-behavior"
 ];
-function zs(e, t, n) {
+function Bs(e, t, n) {
 	let r, i = null, a, o = t.querySelector("[data-inbox-scroller]"), s = o !== null && typeof ResizeObserver == "function" ? new ResizeObserver(() => {
 		o.offsetHeight > 0 && o.querySelector(":scope > [role=\"status\"]") === null && t.style.setProperty("--inbox-list-height", `${o.offsetHeight}px`);
 	}) : void 0;
@@ -3354,7 +3354,7 @@ function zs(e, t, n) {
 	}, l = () => {
 		if (!t.matches(":popover-open")) return;
 		if (getComputedStyle(t).getPropertyValue("--inbox-layout").trim() === "sheet") {
-			a?.(), a = void 0, Rs.forEach((e) => t.style.removeProperty(e)), delete t.dataset.side;
+			a?.(), a = void 0, zs.forEach((e) => t.style.removeProperty(e)), delete t.dataset.side;
 			return;
 		}
 		let { placement: r } = oe(e, t, {
@@ -3380,7 +3380,7 @@ function zs(e, t, n) {
 				e.some((e) => e.isIntersecting) && n.onEndReached();
 			}, {
 				root: t,
-				rootMargin: `0px 0px ${Ls}px 0px`
+				rootMargin: `0px 0px ${Rs}px 0px`
 			}) : void 0), r?.disconnect(), e && r?.observe(e);
 		},
 		place: l,
@@ -3392,7 +3392,7 @@ function zs(e, t, n) {
 		}
 	};
 }
-var Bs = {
+var Vs = {
 	j: "next",
 	arrowdown: "next",
 	k: "previous",
@@ -3402,15 +3402,15 @@ var Bs = {
 	h: "snooze",
 	x: "select",
 	enter: "open"
-}, Vs = {
+}, Hs = {
 	read: "[data-inbox-toggle-read]",
 	archive: "[data-inbox-toggle-archive]",
 	snooze: "[data-inbox-snooze]",
 	select: "[data-inbox-select]",
 	open: "[data-inbox-link]"
 };
-function Hs(e, t) {
-	let n = Bs[e.key.toLowerCase()], r = e.target instanceof HTMLElement ? e.target : null;
+function Us(e, t) {
+	let n = Vs[e.key.toLowerCase()], r = e.target instanceof HTMLElement ? e.target : null;
 	if (!n || !r || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || r.closest("input:not([type=\"checkbox\"]), textarea, select, [contenteditable]:not([contenteditable=\"false\"]), [role=\"tab\"]")) return;
 	let i = [...t.querySelectorAll("[data-inbox-item]")], a = r.closest("[data-inbox-item]"), o = a ? i.indexOf(a) : -1;
 	if ((n === "open" || e.key.startsWith("Arrow")) && r !== a && r !== t) return;
@@ -3419,10 +3419,10 @@ function Hs(e, t) {
 		t && (e.preventDefault(), t.focus());
 		return;
 	}
-	let s = a?.querySelector(Vs[n]);
+	let s = a?.querySelector(Hs[n]);
 	a && s && (e.preventDefault(), s.click());
 }
-function Us(e, t = () => e) {
+function Ws(e, t = () => e) {
 	let n, r = (t) => e.querySelector(`[data-inbox-item][data-inbox-id="${CSS.escape(t)}"]`), i = () => Array.from(e.querySelectorAll("[data-inbox-item]"), (e) => e.dataset.inboxId ?? ""), a = () => {
 		let t = document.activeElement, r = t instanceof HTMLElement && e.contains(t) ? t.closest("[data-inbox-item]")?.dataset.inboxId : void 0;
 		n = r === void 0 ? void 0 : {
@@ -3453,17 +3453,17 @@ function Us(e, t = () => e) {
 		e.removeEventListener("focusin", a), e.removeEventListener("focusout", o), s?.disconnect();
 	};
 }
-function Ws(e, t, n, r, i = !1) {
+function Gs(e, t, n, r, i = !1) {
 	let a = t > 0 ? Z(e.bellNew, {
 		count: Kt(t, n, r),
 		number: t
 	}) : Z(e.bell);
 	return i ? Z(e.bellPaused, { label: a }) : a;
 }
-function Gs(e) {
+function Ks(e) {
 	return e.trim().split(/\s+/).slice(0, 2).map((e) => Array.from(e)[0]?.toLocaleUpperCase() ?? "").join("");
 }
-function Ks(e, t, n, r = !1) {
+function qs(e, t, n, r = !1) {
 	let i = n.indexOf(t), a = {
 		ArrowRight: r ? -1 : 1,
 		ArrowLeft: r ? 1 : -1
@@ -3471,10 +3471,10 @@ function Ks(e, t, n, r = !1) {
 	return a === void 0 ? e === "Home" ? n[0] : e === "End" ? n.at(-1) : void 0 : n[(i + a + n.length) % n.length];
 }
 // ../js/overlay.ts
-var qs = () => typeof HTMLElement < "u" && "showPopover" in HTMLElement.prototype, Js = null;
-function Ys(e) {
+var Js = () => typeof HTMLElement < "u" && "showPopover" in HTMLElement.prototype, Ys = null;
+function Xs(e) {
 	let t = null, n = (n) => {
-		n && Js !== t ? (Js?.hide(), Js = t) : !n && Js === t && (Js = null), e.onOpenChange(n);
+		n && Ys !== t ? (Ys?.hide(), Ys = t) : !n && Ys === t && (Ys = null), e.onOpenChange(n);
 	}, r = (t) => {
 		let n = e.tooltip();
 		if (n) return te(n), se() ? void 0 : V(n, t ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], {
@@ -3488,7 +3488,7 @@ function Ys(e) {
 		transition: r
 	});
 	return {
-		native: qs(),
+		native: Js(),
 		onPointerEnter: (e) => {
 			e.pointerType !== "touch" && i().onMouseEnter();
 		},
@@ -3500,19 +3500,19 @@ function Ys(e) {
 		onFocusOut: (e) => t?.onFocusOut(e),
 		mount: () => t?.mount(),
 		cleanup: () => {
-			t?.cleanup(), Js === t && (Js = null);
+			t?.cleanup(), Ys === t && (Ys = null);
 		}
 	};
 }
 // src/Tooltip.vue?vue&type=script&setup=true&lang.ts
-var Xs = ["popover"], Zs = /* @__PURE__ */ u({
+var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 	__name: "Tooltip",
 	props: {
 		text: {},
 		shortcut: {}
 	},
 	setup(e) {
-		let t = C(!1), n = C(), r = C(), o = Ys({
+		let t = C(!1), n = C(), r = C(), o = Xs({
 			reference: () => n.value ?? null,
 			tooltip: () => r.value ?? null,
 			onOpenChange: (e) => t.value = e
@@ -3539,28 +3539,28 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 		}, [c(O(e.text) + " ", 1), e.shortcut ? (S(), a("kbd", {
 			key: 0,
 			class: h(ma)
-		}, O(e.shortcut), 3)) : i("", !0)], 10, Xs)) : i("", !0)], 34));
+		}, O(e.shortcut), 3)) : i("", !0)], 10, Zs)) : i("", !0)], 34));
 	}
-}), Qs = ["id"], $s = ["aria-disabled"], ec = [
+}), $s = ["id"], ec = ["aria-disabled"], tc = [
 	"aria-label",
 	"aria-expanded",
 	"aria-controls"
-], tc = [
+], nc = [
 	"id",
 	"aria-label",
 	"popover"
-], nc = ["aria-disabled"], rc = ["aria-labelledby"], ic = ["id"], ac = ["onClick"], oc = { "aria-live": "polite" }, sc = { class: "min-w-0 flex-1" }, cc = ["aria-labelledby"], lc = [
+], rc = ["aria-disabled"], ic = ["aria-labelledby"], ac = ["id"], oc = ["onClick"], sc = { "aria-live": "polite" }, cc = { class: "min-w-0 flex-1" }, lc = ["aria-labelledby"], uc = [
 	"id",
 	"aria-selected",
 	"aria-controls",
 	"tabindex",
 	"data-inbox-tab",
 	"onClick"
-], uc = ["aria-label"], dc = [
+], dc = ["aria-label"], fc = [
 	"data-inbox-category",
 	"aria-pressed",
 	"onClick"
-], fc = /* @__PURE__ */ u({
+], pc = /* @__PURE__ */ u({
 	__name: "InboxHeader",
 	props: {
 		component: {},
@@ -3589,13 +3589,13 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 		}
 	},
 	setup(t) {
-		let s = t, u = j(), f = j(), _ = (e) => Z(s.labels[e]), y = n(() => gs(s.state)), b = n(() => ys(y.value, {
+		let s = t, u = j(), f = j(), _ = (e) => Z(s.labels[e]), y = n(() => _s(s.state)), b = n(() => bs(y.value, {
 			...s.state,
 			filter: s.filter
 		}, s.labels)), x = n(() => Object.entries(s.state.categoryFilter)), E = n(() => at({
 			...s.state,
 			category: s.category
-		})), D = n(() => Cs({
+		})), D = n(() => ws({
 			filter: s.filter,
 			allowedActions: s.state.allowedActions
 		})), k = n(() => s.filter === "all" || s.filter === "unread"), M = n(() => D.value || s.state.canPause), F = n(() => k.value || M.value), L = (e) => ({
@@ -3617,8 +3617,8 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 		let H = (e) => void X.pause(It(e.preset)), te = (e) => {
 			let t = e.currentTarget.closest("[data-inbox-panel], [data-inbox-list]");
 			X.resume(), (R.value ?? t)?.focus();
-		}, ne = () => Ss(s.state, s.category), ie = () => ws(s.items, s.category), oe = (e, t) => void X.load(e, t), se = (e) => {
-			let t = ae(e.currentTarget), n = Ks(e.key, s.filter, y.value, t);
+		}, ne = () => Cs(s.state, s.category), ie = () => Ts(s.items, s.category), oe = (e, t) => void X.load(e, t), se = (e) => {
+			let t = ae(e.currentTarget), n = qs(e.key, s.filter, y.value, t);
 			n !== void 0 && s.panel && (e.preventDefault(), oe(n, s.category), document.getElementById(s.panel.tabId(n))?.focus());
 		}, U = n(() => ({
 			...s.panel && {
@@ -3648,7 +3648,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 					key: 0,
 					id: t.panel.titleId,
 					class: h(na)
-				}, O(t.panel.title), 11, Qs)) : i("", !0),
+				}, O(t.panel.title), 11, $s)) : i("", !0),
 				t.href && y.value.length > 1 ? (S(), a("div", {
 					key: 1,
 					class: h(ea)
@@ -3680,7 +3680,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 					"aria-disabled": E.value === 0 || void 0,
 					class: h(ia),
 					onClick: ne
-				}, O(_("markAllAsRead")), 11, $s)) : i("", !0), M.value ? (S(), a(e, { key: 1 }, [l(Zs, { text: _("moreActions") }, {
+				}, O(_("markAllAsRead")), 11, ec)) : i("", !0), M.value ? (S(), a(e, { key: 1 }, [l(Qs, { text: _("moreActions") }, {
 					default: P(() => [o("button", {
 						ref_key: "menuButton",
 						ref: R,
@@ -3705,7 +3705,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 						"context",
 						"icons",
 						"resolver"
-					])], 42, ec)]),
+					])], 42, tc)]),
 					_: 1
 				}, 8, ["text"]), B.value ? (S(), a("div", {
 					key: 0,
@@ -3737,7 +3737,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 						"icons",
 						"resolver",
 						"class"
-					]), c(" " + O(_("archiveAll")), 1)], 10, nc)) : i("", !0),
+					]), c(" " + O(_("archiveAll")), 1)], 10, rc)) : i("", !0),
 					D.value && t.state.canPause ? (S(), a("div", {
 						key: 1,
 						role: "separator",
@@ -3761,17 +3761,17 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 						"icons",
 						"resolver",
 						"class"
-					]), c(" " + O(_("pause")), 1)], 10, ic), (S(!0), a(e, null, w(ee.value, (e) => (S(), a("button", {
+					]), c(" " + O(_("pause")), 1)], 10, ac), (S(!0), a(e, null, w(ee.value, (e) => (S(), a("button", {
 						key: e.label,
 						type: "button",
 						role: "menuitem",
 						"data-inbox-pause-option": "",
 						class: h(sa),
 						onClick: (t) => H(e)
-					}, [c(O(e.label) + " ", 1), o("span", { class: h(da) }, O(A(Os)(e, t.now, t.locale)), 3)], 10, ac))), 128))], 8, rc)) : i("", !0)
-				], 10, tc)) : i("", !0)], 64)) : i("", !0)], 2)) : i("", !0)
+					}, [c(O(e.label) + " ", 1), o("span", { class: h(da) }, O(A(ks)(e, t.now, t.locale)), 3)], 10, oc))), 128))], 8, ic)) : i("", !0)
+				], 10, nc)) : i("", !0)], 64)) : i("", !0)], 2)) : i("", !0)
 			], 2)) : i("", !0)]),
-			o("div", oc, [t.state.pausedUntil === null ? i("", !0) : (S(), a("p", {
+			o("div", sc, [t.state.pausedUntil === null ? i("", !0) : (S(), a("p", {
 				key: 0,
 				"data-inbox-paused": "",
 				class: h(ha)
@@ -3788,7 +3788,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 					"resolver",
 					"class"
 				]),
-				o("span", sc, O(A(Ds)(t.labels, t.state.pausedUntil, t.now, t.locale)), 1),
+				o("span", cc, O(A(Os)(t.labels, t.state.pausedUntil, t.now, t.locale)), 1),
 				o("button", {
 					type: "button",
 					"data-inbox-resume": "",
@@ -3836,7 +3836,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			}, [T(n.$slots, "tab", p({ ref_for: !0 }, e), () => [c(O(e.label) + " ", 1), e.count !== null && e.count > 0 ? (S(), a("span", {
 				key: 0,
 				class: h(Ca)
-			}, O(A(Kt)(e.count, t.maxCount, t.locale)), 3)) : i("", !0)])], 10, lc))), 128))], 42, cc)) : i("", !0)], 64)) : i("", !0),
+			}, O(A(Kt)(e.count, t.maxCount, t.locale)), 3)) : i("", !0)])], 10, uc))), 128))], 42, lc)) : i("", !0)], 64)) : i("", !0),
 			x.value.length > 0 ? (S(), a("div", {
 				key: 1,
 				role: "group",
@@ -3869,24 +3869,24 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			}, [c(O(o) + " ", 1), n !== null && t.state.categoryCounts[n] ? (S(), a("span", {
 				key: 0,
 				class: h(Sa)
-			}, O(A(Kt)(t.state.categoryCounts[n], t.maxCount, t.locale)), 3)) : i("", !0)], 10, dc))], 64))), 128))], 10, uc)) : i("", !0)
+			}, O(A(Kt)(t.state.categoryCounts[n], t.maxCount, t.locale)), 3)) : i("", !0)], 10, fc))], 64))), 128))], 10, dc)) : i("", !0)
 		], 64));
 	}
-}), pc = [
+}), mc = [
 	"data-read",
 	"data-archived",
 	"data-selected"
-], mc = ["src"], hc = ["checked", "aria-label"], gc = { class: "min-w-0 flex-1" }, _c = {
+], hc = ["src"], gc = ["checked", "aria-label"], _c = { class: "min-w-0 flex-1" }, vc = {
 	key: 0,
 	class: "sr-only"
-}, vc = {
+}, yc = {
 	key: 1,
 	class: "sr-only"
-}, yc = ["href"], bc = ["src"], xc = ["src"], Sc = ["datetime", "title"], Cc = ["id", "aria-label"], wc = ["onClick"], Tc = ["aria-label"], Ec = [
+}, bc = ["href"], xc = ["src"], Sc = ["src"], Cc = ["datetime", "title"], wc = ["id", "aria-label"], Tc = ["onClick"], Ec = ["aria-label"], Dc = [
 	"aria-label",
 	"aria-expanded",
 	"aria-controls"
-], Dc = ["aria-label"], Oc = ["aria-label"], kc = ["aria-label"], Ac = /* @__PURE__ */ u({
+], Oc = ["aria-label"], kc = ["aria-label"], Ac = ["aria-label"], jc = /* @__PURE__ */ u({
 	__name: "NotificationItem",
 	props: {
 		item: {},
@@ -3958,10 +3958,10 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 						src: t.item.actor.avatar,
 						alt: "",
 						class: "size-full object-cover"
-					}, null, 8, mc)) : p.value ? (S(), r(E(p.value), {
+					}, null, 8, hc)) : p.value ? (S(), r(E(p.value), {
 						key: 1,
 						class: "size-5"
-					})) : t.item.actor?.name ? (S(), a(e, { key: 2 }, [c(O(A(Gs)(t.item.actor.name)), 1)], 64)) : (S(), r($, {
+					})) : t.item.actor?.name ? (S(), a(e, { key: 2 }, [c(O(A(Ks)(t.item.actor.name)), 1)], 64)) : (S(), r($, {
 						key: 3,
 						name: t.item.announcement ? "announcement" : "notification",
 						context: u("media"),
@@ -3985,7 +3985,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 						"aria-label": A(Z)(t.labels.select, { title: t.item.title }),
 						class: h($a),
 						onChange: s[0] ||= (e) => t.onSelectedChange(e.target.checked)
-					}, null, 42, hc)], 2)) : i("", !0),
+					}, null, 42, gc)], 2)) : i("", !0),
 					d.value ? (S(), a("span", {
 						key: 1,
 						"aria-hidden": "true",
@@ -3994,17 +3994,17 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 				]),
 				_: 1
 			}, 8, ["class"])),
-			o("div", gc, [
+			o("div", _c, [
 				o("p", { class: h(A(q)(Fa, t.classes.title)) }, [
-					d.value ? (S(), a("span", _c, O(A(Z)(t.labels.unreadState)) + ": ", 1)) : i("", !0),
-					t.item.announcement ? (S(), a("span", vc, O(A(Z)(t.labels.announcement)) + ": ", 1)) : i("", !0),
+					d.value ? (S(), a("span", vc, O(A(Z)(t.labels.unreadState)) + ": ", 1)) : i("", !0),
+					t.item.announcement ? (S(), a("span", yc, O(A(Z)(t.labels.announcement)) + ": ", 1)) : i("", !0),
 					t.item.url ? (S(), a("a", {
 						key: 2,
 						"data-inbox-link": "",
 						href: t.item.url,
 						class: h(Ia),
 						onClick: s[1] ||= (e) => A(X).open(t.item, e)
-					}, O(t.item.title), 11, yc)) : (S(), a(e, { key: 3 }, [c(O(t.item.title), 1)], 64))
+					}, O(t.item.title), 11, bc)) : (S(), a(e, { key: 3 }, [c(O(t.item.title), 1)], 64))
 				], 2),
 				t.item.body ? (S(), a("p", {
 					key: 0,
@@ -4015,7 +4015,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 					src: t.item.image,
 					alt: "",
 					class: h(Ra)
-				}, null, 10, bc)) : i("", !0),
+				}, null, 10, xc)) : i("", !0),
 				y.value ? (S(), a("p", {
 					key: 2,
 					"data-inbox-actors": "",
@@ -4032,7 +4032,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 					src: t.avatar,
 					alt: "",
 					class: "size-full object-cover"
-				}, null, 8, xc)) : t.name ? (S(), a(e, { key: 1 }, [c(O(A(Gs)(t.name)), 1)], 64)) : i("", !0)], 6))), 128))], 2), c(" " + O(y.value), 1)], 2)) : i("", !0),
+				}, null, 8, Sc)) : t.name ? (S(), a(e, { key: 1 }, [c(O(A(Ks)(t.name)), 1)], 64)) : i("", !0)], 6))), 128))], 2), c(" " + O(y.value), 1)], 2)) : i("", !0),
 				v.value && t.item.snoozedUntil ? (S(), a("p", {
 					key: 3,
 					"data-inbox-snoozed-until": "",
@@ -4054,7 +4054,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 					title: g.value,
 					"data-allow-mismatch": "",
 					class: h(A(q)(za, t.classes.time))
-				}, O(A(Gt)(t.item.createdAt, t.now, t.locale)), 11, Sc)),
+				}, O(A(Gt)(t.item.createdAt, t.now, t.locale)), 11, Cc)),
 				t.item.muted ? (S(), a("p", {
 					key: 5,
 					"data-inbox-muted": "",
@@ -4142,10 +4142,10 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 					"data-inbox-snooze-option": "",
 					class: h(A(q)(Xa, t.classes.action)),
 					onClick: (t) => V(e.until)
-				}, [c(O(e.label) + " ", 1), o("span", { class: h(Ha) }, O(A(Pt)(e.until, t.now, t.locale)), 3)], 10, wc))), 128))], 10, Cc)) : i("", !0)
+				}, [c(O(e.label) + " ", 1), o("span", { class: h(Ha) }, O(A(Pt)(e.until, t.now, t.locale)), 3)], 10, Tc))), 128))], 10, wc)) : i("", !0)
 			]),
 			o("div", { class: h(Za) }, [
-				l(Zs, {
+				l(Qs, {
 					text: A(Z)(d.value ? t.labels.markAsRead : t.labels.markAsUnread),
 					shortcut: "U"
 				}, {
@@ -4167,10 +4167,10 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 						"context",
 						"icons",
 						"resolver"
-					])], 10, Tc)]),
+					])], 10, Ec)]),
 					_: 1
 				}, 8, ["text"]),
-				I.value && !f.value ? (S(), r(Zs, {
+				I.value && !f.value ? (S(), r(Qs, {
 					key: 0,
 					text: A(Z)(v.value ? t.labels.unsnooze : t.labels.snooze),
 					shortcut: "H"
@@ -4195,10 +4195,10 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 						"context",
 						"icons",
 						"resolver"
-					])], 10, Ec)]),
+					])], 10, Dc)]),
 					_: 1
 				}, 8, ["text"])) : i("", !0),
-				t.item.group !== null && M("mute") ? (S(), r(Zs, {
+				t.item.group !== null && M("mute") ? (S(), r(Qs, {
 					key: 1,
 					text: A(Z)(t.item.muted ? t.labels.unmute : t.labels.mute)
 				}, {
@@ -4219,10 +4219,10 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 						"context",
 						"icons",
 						"resolver"
-					])], 10, Dc)]),
+					])], 10, Oc)]),
 					_: 1
 				}, 8, ["text"])) : i("", !0),
-				M("archive") ? (S(), r(Zs, {
+				M("archive") ? (S(), r(Qs, {
 					key: 2,
 					text: A(Z)(f.value ? t.labels.unarchive : t.labels.archive),
 					shortcut: "E"
@@ -4245,10 +4245,10 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 						"context",
 						"icons",
 						"resolver"
-					])], 10, Oc)]),
+					])], 10, kc)]),
 					_: 1
 				}, 8, ["text"])) : i("", !0),
-				M("delete") ? (S(), r(Zs, {
+				M("delete") ? (S(), r(Qs, {
 					key: 3,
 					text: A(Z)(t.labels.delete)
 				}, {
@@ -4268,25 +4268,25 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 						"context",
 						"icons",
 						"resolver"
-					])], 10, kc)]),
+					])], 10, Ac)]),
 					_: 1
 				}, 8, ["text"])) : i("", !0)
 			], 2)
-		], 10, pc));
+		], 10, mc));
 	}
-}), jc = [
+}), Mc = [
 	"data-inbox-id",
 	"data-read",
 	"data-seen",
 	"data-archived",
 	"data-announcement"
-], Mc = ["aria-expanded", "aria-controls"], Nc = ["id"], Pc = [
+], Nc = ["aria-expanded", "aria-controls"], Pc = ["id"], Fc = [
 	"data-inbox-id",
 	"data-read",
 	"data-seen",
 	"data-archived",
 	"data-announcement"
-], Fc = /* @__PURE__ */ u({
+], Ic = /* @__PURE__ */ u({
 	__name: "ItemGroup",
 	props: {
 		group: {},
@@ -4329,14 +4329,14 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			"data-archived": String(n.group.item.archivedAt !== null),
 			"data-announcement": n.group.item.announcement ? "true" : void 0,
 			class: h(Oa)
-		}, [T(t.$slots, "item", g(d(r(n.group.item))), () => [l(Ac, g(d(r(n.group.item))), null, 16)]), n.group.others.length > 0 ? (S(), a(e, { key: 0 }, [o("button", {
+		}, [T(t.$slots, "item", g(d(r(n.group.item))), () => [l(jc, g(d(r(n.group.item))), null, 16)]), n.group.others.length > 0 ? (S(), a(e, { key: 0 }, [o("button", {
 			type: "button",
 			"data-inbox-group-toggle": "",
 			"aria-expanded": s.value ? "true" : "false",
 			"aria-controls": s.value ? A(c) : void 0,
 			class: h(ka),
 			onClick: u[0] ||= (e) => s.value = !s.value
-		}, O(s.value ? A(Z)(n.labels.showLess) : A(Z)(n.labels.showMore, { count: n.group.others.length })), 11, Mc), s.value ? (S(), a("ul", {
+		}, O(s.value ? A(Z)(n.labels.showLess) : A(Z)(n.labels.showMore, { count: n.group.others.length })), 11, Nc), s.value ? (S(), a("ul", {
 			key: 0,
 			id: A(c),
 			role: "list",
@@ -4351,20 +4351,20 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			"data-archived": String(e.archivedAt !== null),
 			"data-announcement": e.announcement ? "true" : void 0,
 			class: h(Oa)
-		}, [T(t.$slots, "item", p({ ref_for: !0 }, r(e)), () => [l(Ac, p({ ref_for: !0 }, r(e)), null, 16)])], 10, Pc))), 128))], 10, Nc)) : i("", !0)], 64)) : i("", !0)], 10, jc));
+		}, [T(t.$slots, "item", p({ ref_for: !0 }, r(e)), () => [l(jc, p({ ref_for: !0 }, r(e)), null, 16)])], 10, Fc))), 128))], 10, Pc)) : i("", !0)], 64)) : i("", !0)], 10, Mc));
 	}
-}), Ic = ["aria-label"], Lc = [
+}), Lc = ["aria-label"], Rc = [
 	"checked",
 	"indeterminate",
 	"aria-label"
-], Rc = { "aria-live": "polite" }, zc = [
+], zc = { "aria-live": "polite" }, Bc = [
 	"data-inbox-batch",
 	"aria-label",
 	"title",
 	"aria-expanded",
 	"aria-controls",
 	"onClick"
-], Bc = ["aria-label", "title"], Vc = ["id", "aria-label"], Hc = ["onClick"], Uc = /* @__PURE__ */ u({
+], Vc = ["aria-label", "title"], Hc = ["id", "aria-label"], Uc = ["onClick"], Wc = /* @__PURE__ */ u({
 	__name: "SelectionBar",
 	props: /*@__PURE__*/ f({
 		component: {},
@@ -4384,7 +4384,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 	}),
 	emits: ["update:selected"],
 	setup(t) {
-		let r = t, s = M(t, "selected"), u = j(), d = (e) => Z(r.labels[e]), f = n(() => r.items.filter((e) => s.value.includes(e.id))), p = n(() => f.value.length === r.items.length), g = n(() => ks(r.filter, r.allowedActions)), _ = D(null), v = C();
+		let r = t, s = M(t, "selected"), u = j(), d = (e) => Z(r.labels[e]), f = n(() => r.items.filter((e) => s.value.includes(e.id))), p = n(() => f.value.length === r.items.length), g = n(() => As(r.filter, r.allowedActions)), _ = D(null), v = C();
 		N(() => f.value.length === 0, (e) => {
 			e && (_.value = null);
 		});
@@ -4392,7 +4392,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			let n = f.value;
 			s.value = [], X.batch(e, n, t);
 		}, b = async () => {
-			_.value = _.value ? null : As(r.snooze, r.labels), _.value && (await m(), v.value?.querySelector("button")?.focus());
+			_.value = _.value ? null : js(r.snooze, r.labels), _.value && (await m(), v.value?.querySelector("button")?.focus());
 		}, x = (e) => {
 			_.value = null, y("snooze", e);
 		};
@@ -4410,7 +4410,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			"aria-label": d("selectAll"),
 			class: h(ro),
 			onChange: r[0] ||= (e) => s.value = p.value ? [] : t.items.map((e) => e.id)
-		}, null, 42, Lc), o("span", Rc, O(A(Z)(t.labels.selected, { count: f.value.length })), 1)], 2), o("div", { class: h(ra) }, [(S(!0), a(e, null, w(g.value, (e) => (S(), a("button", {
+		}, null, 42, Rc), o("span", zc, O(A(Z)(t.labels.selected, { count: f.value.length })), 1)], 2), o("div", { class: h(ra) }, [(S(!0), a(e, null, w(g.value, (e) => (S(), a("button", {
 			key: e.action,
 			type: "button",
 			"data-inbox-batch": e.action,
@@ -4435,7 +4435,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			"context",
 			"icons",
 			"resolver"
-		])], 10, zc))), 128)), o("button", {
+		])], 10, Bc))), 128)), o("button", {
 			type: "button",
 			"data-inbox-clear-selection": "",
 			"aria-label": d("clearSelection"),
@@ -4455,7 +4455,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			"context",
 			"icons",
 			"resolver"
-		])], 10, Bc)], 2)], 10, Ic)) : i("", !0), _.value ? (S(), a("div", {
+		])], 10, Vc)], 2)], 10, Lc)) : i("", !0), _.value ? (S(), a("div", {
 			key: 1,
 			id: A(u),
 			ref_key: "choicesElement",
@@ -4470,23 +4470,23 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			"data-inbox-batch-snooze-option": "",
 			class: h(A(q)(Xa, t.classes.action)),
 			onClick: (t) => x(e.until)
-		}, [c(O(e.label) + " ", 1), o("span", { class: h(Ha) }, O(A(Pt)(e.until, t.now, t.locale)), 3)], 10, Hc))), 128))], 10, Vc)) : i("", !0)], 64));
+		}, [c(O(e.label) + " ", 1), o("span", { class: h(Ha) }, O(A(Pt)(e.until, t.now, t.locale)), 3)], 10, Uc))), 128))], 10, Hc)) : i("", !0)], 64));
 	}
-}), Wc = {
+}), Gc = {
 	"data-inbox": "",
 	class: "inline-flex"
-}, Gc = [
+}, Kc = [
 	"popovertarget",
 	"aria-expanded",
 	"aria-controls",
 	"aria-label",
 	"data-paused"
-], Kc = ["id", "aria-labelledby"], qc = [
+], qc = ["id", "aria-labelledby"], Jc = [
 	"id",
 	"role",
 	"aria-labelledby",
 	"aria-busy"
-], Jc = { class: "sr-only" }, Yc = { role: "alert" }, Xc = ["data-inbox-selecting"], Zc = { role: "alert" }, Qc = /* @__PURE__ */ u({
+], Yc = { class: "sr-only" }, Xc = { role: "alert" }, Zc = ["data-inbox-selecting"], Qc = { role: "alert" }, $c = /* @__PURE__ */ u({
 	__name: "NotificationCenter",
 	props: /*@__PURE__*/ f({
 		labels: { default: () => ({}) },
@@ -4524,14 +4524,14 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			title: `${x}-title`,
 			list: `${x}-list`,
 			tab: (e) => `${x}-tab-${e}`
-		}, k = D(X.getServerSnapshot()), F = C(Date.now()), L = n(() => Yt(f.labels)), z = (e) => Z(L.value[e]), ee = n(() => k.value.counts[f.count]), V = n(() => vs(k.value.filter, L.value)), H = n(() => gs(k.value)), te = D([]), ne = n(() => bs(k.value.items, te.value)), re = n(() => xs(k.value, ne.value.length)), ie = n(() => Mt(ne.value, f.group)), ae = C(), oe = C(), se = C(), U = C(), ce, le, ue = [], de, W;
+		}, k = D(X.getServerSnapshot()), F = C(Date.now()), L = n(() => Yt(f.labels)), z = (e) => Z(L.value[e]), ee = n(() => k.value.counts[f.count]), V = n(() => ys(k.value.filter, L.value)), H = n(() => _s(k.value)), te = D([]), ne = n(() => xs(k.value.items, te.value)), re = n(() => Ss(k.value, ne.value.length)), ie = n(() => Mt(ne.value, f.group)), ae = C(), oe = C(), se = C(), U = C(), ce, le, ue = [], de, W;
 		y(() => {
-			ts(), ue.push(X.subscribe(() => k.value = X.getSnapshot())), Vt(b.props), k.value = X.getSnapshot(), ue.push(Us(oe.value)), le = Ms(U.value, (e) => te.value = e, {
+			ns(), ue.push(X.subscribe(() => k.value = X.getSnapshot())), Vt(b.props), k.value = X.getSnapshot(), ue.push(Ws(oe.value)), le = Ns(U.value, (e) => te.value = e, {
 				scroller: U.value,
 				listed: (e) => X.getSnapshot().items.some((t) => t.id === e)
 			}), ue.push(() => le?.destroy());
-			let e = Fs(U.value, () => X.getSnapshot().items);
-			ue.push(() => e.destroy()), ce = zs(ae.value, oe.value, {
+			let e = Is(U.value, () => X.getSnapshot().items);
+			ue.push(() => e.destroy()), ce = Bs(ae.value, oe.value, {
 				onToggle(e) {
 					m.value = e, de?.(), de = void 0, e ? (W = window.location.href, de = Wt.subscribe(() => F.value = Wt.getSnapshot()), F.value = Wt.getSnapshot(), X.opened(H.value, {
 						markAllAsSeen: !1,
@@ -4555,7 +4555,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 		}), v(() => {
 			m.value && X.closed({ markAllAsSeen: !1 }), ue.forEach((e) => e()), de?.(), ce?.destroy();
 		});
-		let fe = (e) => Hs(e, oe.value), pe = () => ce?.close(), me = n(() => ({
+		let fe = (e) => Us(e, oe.value), pe = () => ce?.close(), me = n(() => ({
 			titleId: E.title,
 			title: z("title"),
 			tabId: E.tab,
@@ -4566,12 +4566,12 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			K.value = [], le?.release();
 		});
 		let ge = (e, t) => {
-			K.value = js(K.value, e, t);
+			K.value = Ms(K.value, e, t);
 		}, _e = (e) => {
-			let t = Is(e, k.value.items);
+			let t = Ls(e, k.value.items);
 			t?.action ? _("action", t.item, t.action, e) : t && _("itemClick", t.item, e);
 		};
-		return (t, n) => (S(), a("div", Wc, [o("button", {
+		return (t, n) => (S(), a("div", Gc, [o("button", {
 			ref_key: "trigger",
 			ref: ae,
 			type: "button",
@@ -4579,7 +4579,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			"aria-haspopup": "dialog",
 			"aria-expanded": m.value ? "true" : "false",
 			"aria-controls": E.panel,
-			"aria-label": A(Ws)(L.value, ee.value, f.maxCount, f.locale, k.value.pausedUntil !== null),
+			"aria-label": A(Gs)(L.value, ee.value, f.maxCount, f.locale, k.value.pausedUntil !== null),
 			"data-inbox-bell": "",
 			"data-paused": k.value.pausedUntil === null ? void 0 : "true",
 			class: h(A(q)(qi, f.classes.bell))
@@ -4613,7 +4613,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			"data-inbox-badge": "",
 			"aria-hidden": "true",
 			class: h(A(q)(Yi, f.classes.badge))
-		}, null, 2))], void 0, 0) : i("", !0)])], 10, Gc), o("div", {
+		}, null, 2))], void 0, 0) : i("", !0)])], 10, Kc), o("div", {
 			id: E.panel,
 			ref_key: "panel",
 			ref: oe,
@@ -4626,7 +4626,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			onKeydown: fe,
 			onClickCapture: _e
 		}, [o("div", { class: h(Zi) }, [
-			l(fc, {
+			l(pc, {
 				component: "NotificationCenter",
 				state: k.value,
 				filter: k.value.filter,
@@ -4699,14 +4699,14 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 				"icons",
 				"resolver",
 				"class"
-			]), o("span", Jc, O(z("loading")), 1)])], 2)) : re.value === "error" ? (S(), a("div", {
+			]), o("span", Yc, O(z("loading")), 1)])], 2)) : re.value === "error" ? (S(), a("div", {
 				key: 1,
 				"data-inbox-error": "",
 				class: h(oo)
 			}, [T(t.$slots, "error", {
 				more: !1,
 				retry: () => void A(X).load()
-			}, () => [o("p", Yc, O(z("error")), 1), o("button", {
+			}, () => [o("p", Xc, O(z("error")), 1), o("button", {
 				type: "button",
 				"data-inbox-retry": "",
 				class: h(Xa),
@@ -4734,7 +4734,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 				role: "list",
 				"data-inbox-selecting": he.value || void 0,
 				class: h(A(q)(Da, f.classes.list))
-			}, [(S(!0), a(e, null, w(ie.value, (e) => (S(), r(Fc, {
+			}, [(S(!0), a(e, null, w(ie.value, (e) => (S(), r(Ic, {
 				key: e.key,
 				group: e,
 				now: F.value,
@@ -4765,14 +4765,14 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 				"allowed-actions",
 				"selected",
 				"select"
-			]))), 128))], 10, Xc), k.value.hasMore && k.value.moreFailed ? (S(), a("div", {
+			]))), 128))], 10, Zc), k.value.hasMore && k.value.moreFailed ? (S(), a("div", {
 				key: 0,
 				"data-inbox-more-failed": "",
 				class: h(oo)
 			}, [T(t.$slots, "error", {
 				more: !0,
 				retry: () => void A(X).loadMore({ retry: !0 })
-			}, () => [o("p", Zc, O(z("error")), 1), o("button", {
+			}, () => [o("p", Qc, O(z("error")), 1), o("button", {
 				type: "button",
 				"data-inbox-retry": "",
 				class: h(Xa),
@@ -4797,8 +4797,8 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 				"icons",
 				"resolver",
 				"class"
-			])) : i("", !0)], 2)) : i("", !0)], 64))], 10, qc),
-			l(Uc, {
+			])) : i("", !0)], 2)) : i("", !0)], 64))], 10, Jc),
+			l(Wc, {
 				selected: K.value,
 				"onUpdate:selected": n[3] ||= (e) => K.value = e,
 				component: "NotificationCenter",
@@ -4831,14 +4831,14 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			}, () => [l(A(I), {
 				href: f.href,
 				"data-inbox-view-all": "",
-				class: h(Yo)
+				class: h(Xo)
 			}, {
 				default: P(() => [c(O(z("viewAll")), 1)]),
 				_: 1
 			}, 8, ["href", "class"])], void 0, 0) : i("", !0)
-		], 2)], 42, Kc)]));
+		], 2)], 42, qc)]));
 	}
-}), $c = { class: "sr-only" }, el = ["aria-busy", "onClick"], tl = /* @__PURE__ */ u({
+}), el = { class: "sr-only" }, tl = ["aria-busy", "onClick"], nl = /* @__PURE__ */ u({
 	__name: "NotificationList",
 	props: {
 		data: {},
@@ -4873,32 +4873,32 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 	},
 	emits: ["itemClick", "action"],
 	setup(t, { emit: c }) {
-		let u = t, f = c, m = B(), _ = D(X.getServerSnapshot()), b = C(Date.now()), x = n(() => Yt(u.labels)), E = n(() => Es(m.url, _.value, u.filter, u.category)), k = n(() => vs(E.value.filter, x.value)), j = C(), M = n(() => {
+		let u = t, f = c, m = B(), _ = D(X.getServerSnapshot()), b = C(Date.now()), x = n(() => Yt(u.labels)), E = n(() => Ds(m.url, _.value, u.filter, u.category)), k = n(() => ys(E.value.filter, x.value)), j = C(), M = n(() => {
 			let e = m.props[u.data];
 			return Array.isArray(e?.data) ? e.data.map(mt).filter((e) => e !== void 0) : [];
-		}), I = () => jt(X, M.value, E.value.filter, E.value.category), L = D([]), R = n(() => (_.value, bs(I(), L.value))), z = n(() => Mt(R.value, u.group)), ee = n(() => !!m.scrollProps?.[u.data]?.nextPage), V = (e, t) => Ts(m.url, e, t, m.scrollProps?.[u.data]?.pageName), H = D([]), te = n(() => R.value.some((e) => H.value.includes(e.id))), ne = (e, t) => {
-			H.value = js(H.value, e, t);
+		}), I = () => jt(X, M.value, E.value.filter, E.value.category), L = D([]), R = n(() => (_.value, xs(I(), L.value))), z = n(() => Mt(R.value, u.group)), ee = n(() => !!m.scrollProps?.[u.data]?.nextPage), V = (e, t) => Es(m.url, e, t, m.scrollProps?.[u.data]?.pageName), H = D([]), te = n(() => R.value.some((e) => H.value.includes(e.id))), ne = (e, t) => {
+			H.value = Ms(H.value, e, t);
 		}, re, ie = [];
 		N(() => `${E.value.filter}|${E.value.category}|${_.value.selectable}`, () => {
 			H.value = [], re?.release();
 		});
 		let ae = (e) => {
-			let t = Is(e, R.value);
+			let t = Ls(e, R.value);
 			t?.action ? f("action", t.item, t.action, e) : t && f("itemClick", t.item, e);
 		};
 		return y(() => {
-			ts(), ie.push(X.subscribe(() => _.value = X.getSnapshot())), ie.push(Wt.subscribe(() => b.value = Wt.getSnapshot())), Vt(m.props), X.remember(M.value), ie.push(N(M, (e) => X.remember(e))), _.value = X.getSnapshot(), b.value = Wt.getSnapshot(), ie.push(Us(j.value)), re = Ms(j.value, (e) => L.value = e, { listed: (e) => I().some((t) => t.id === e) }), ie.push(() => re?.destroy());
-			let e = Fs(j.value, () => R.value, null);
+			ns(), ie.push(X.subscribe(() => _.value = X.getSnapshot())), ie.push(Wt.subscribe(() => b.value = Wt.getSnapshot())), Vt(m.props), X.remember(M.value), ie.push(N(M, (e) => X.remember(e))), _.value = X.getSnapshot(), b.value = Wt.getSnapshot(), ie.push(Ws(j.value)), re = Ns(j.value, (e) => L.value = e, { listed: (e) => I().some((t) => t.id === e) }), ie.push(() => re?.destroy());
+			let e = Is(j.value, () => R.value, null);
 			ie.push(() => e.destroy());
 		}), v(() => ie.forEach((e) => e())), (t, n) => (S(), a("div", {
 			ref_key: "root",
 			ref: j,
 			"data-inbox-list": "",
 			tabindex: "-1",
-			onKeydown: n[2] ||= (e) => A(Hs)(e, j.value),
+			onKeydown: n[2] ||= (e) => A(Us)(e, j.value),
 			onClickCapture: ae
 		}, [
-			l(fc, {
+			l(pc, {
 				component: "NotificationList",
 				state: _.value,
 				filter: E.value.filter,
@@ -4970,8 +4970,8 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 					"icons",
 					"resolver",
 					"class"
-				]), o("span", $c, O(A(Z)(x.value.loading)), 1)], 2)]),
-				default: P(() => [(S(!0), a(e, null, w(z.value, (e) => (S(), r(Fc, {
+				]), o("span", el, O(A(Z)(x.value.loading)), 1)], 2)]),
+				default: P(() => [(S(!0), a(e, null, w(z.value, (e) => (S(), r(Ic, {
 					key: e.key,
 					group: e,
 					now: b.value,
@@ -5015,7 +5015,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 					"aria-busy": n || void 0,
 					class: h(Xa),
 					onClick: e
-				}, O(A(Z)(x.value.loadMore)), 11, el)], 2)) : i("", !0)]),
+				}, O(A(Z)(x.value.loadMore)), 11, tl)], 2)) : i("", !0)]),
 				key: "0"
 			} : void 0]), 1032, [
 				"data",
@@ -5049,7 +5049,7 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 			te.value ? (S(), a("div", {
 				key: 1,
 				class: h(to)
-			}, [l(Uc, {
+			}, [l(Wc, {
 				selected: H.value,
 				"onUpdate:selected": n[1] ||= (e) => H.value = e,
 				component: "NotificationList",
@@ -5080,10 +5080,10 @@ var Xs = ["popover"], Zs = /* @__PURE__ */ u({
 	}
 });
 // src/usePreferences.ts
-function nl() {
+function rl() {
 	let e = B(), t = D(vn), r, i = () => $n.load(X.getSnapshot().url);
 	y(() => {
-		ts(), r = $n.subscribe(() => t.value = $n.getSnapshot()), Vt(e.props), t.value = $n.getSnapshot(), i();
+		ns(), r = $n.subscribe(() => t.value = $n.getSnapshot()), Vt(e.props), t.value = $n.getSnapshot(), i();
 	}), v(() => r?.());
 	let a = (e) => n(() => t.value[e]);
 	return {
@@ -5105,10 +5105,10 @@ function nl() {
 	};
 }
 // src/usePush.ts
-function rl() {
+function il() {
 	let e = B(), t = D(nr), r;
 	y(() => {
-		ts(), r = vr.subscribe(() => t.value = vr.getSnapshot()), Vt(e.props), t.value = vr.getSnapshot();
+		ns(), r = vr.subscribe(() => t.value = vr.getSnapshot()), Vt(e.props), t.value = vr.getSnapshot();
 	}), v(() => r?.());
 	let i = (e) => n(() => t.value[e]);
 	return {
@@ -5128,7 +5128,7 @@ function rl() {
 	};
 }
 // src/NotificationPreferences.vue?vue&type=script&setup=true&lang.ts
-var il = { "data-inbox-preferences": "" }, al = { class: "sr-only" }, ol = { class: "sr-only" }, sl = {
+var al = { class: "sr-only" }, ol = { class: "sr-only" }, sl = {
 	key: 0,
 	"data-inbox-preferences-global": ""
 }, cl = [
@@ -5180,7 +5180,7 @@ var il = { "data-inbox-preferences": "" }, al = { class: "sr-only" }, ol = { cla
 		locale: { default: void 0 }
 	},
 	setup(t) {
-		let s = t, { status: u, channels: d, categories: f, sections: p, notificationHours: m, frequencies: g, load: _, setChannel: b, setFrequency: x, setNotificationHours: C, receives: E, frequencyApplies: k, isDisabled: M } = nl(), P = rl(), F = n(() => Qn(s.labels)), I = n(() => er(d.value, f.value, g.value, F.value)), L = (e) => Z(F.value[e]), R = n(() => d.value.some((e) => e.push) ? ir({
+		let s = t, { status: u, channels: d, categories: f, sections: p, notificationHours: m, frequencies: g, load: _, setChannel: b, setFrequency: x, setNotificationHours: C, receives: E, frequencyApplies: k, isDisabled: M } = rl(), P = il(), F = n(() => Qn(s.labels)), I = n(() => er(d.value, f.value, g.value, F.value)), L = (e) => Z(F.value[e]), R = n(() => d.value.some((e) => e.push) ? ir({
 			available: P.available.value,
 			supported: P.supported.value,
 			permission: P.permission.value,
@@ -5208,7 +5208,10 @@ var il = { "data-inbox-preferences": "" }, al = { class: "sr-only" }, ol = { cla
 			field: n,
 			time: r.target.value
 		});
-		return (t, n) => (S(), a("div", il, [
+		return (t, n) => (S(), a("div", {
+			"data-inbox-preferences": "",
+			class: h(lo)
+		}, [
 			A(u) === "error" ? (S(), a("div", {
 				key: 0,
 				"data-inbox-preferences-error": "",
@@ -5234,33 +5237,33 @@ var il = { "data-inbox-preferences": "" }, al = { class: "sr-only" }, ol = { cla
 				class: h(oo)
 			}, [T(t.$slots, "empty", {}, () => [o("p", null, O(L("empty")), 1)])], 2)) : (S(), a("div", {
 				key: 3,
-				class: h(lo)
-			}, [o("table", { class: h(A(q)(uo, s.classes.table)) }, [
+				class: h(uo)
+			}, [o("table", { class: h(A(q)(fo, s.classes.table)) }, [
 				o("caption", ol, O(L("title")), 1),
 				o("thead", null, [o("tr", null, [
 					o("th", {
 						scope: "col",
-						class: h(A(q)(fo, s.classes.head))
+						class: h(A(q)(po, s.classes.head))
 					}, O(L("category")), 3),
 					(S(!0), a(e, null, w(A(d), (e) => (S(), a("th", {
 						key: e.key,
 						scope: "col",
-						class: h(A(q)(po, s.classes.head))
+						class: h(A(q)(mo, s.classes.head))
 					}, [T(t.$slots, "channel", { channel: e }, () => [c(O(e.label), 1)])], 2))), 128)),
 					I.value.hasFrequencies ? (S(), a("th", {
 						key: 0,
 						scope: "col",
-						class: h(A(q)(Co, s.classes.head))
+						class: h(A(q)(wo, s.classes.head))
 					}, O(L("frequency")), 3)) : i("", !0)
 				])]),
-				I.value.hasGlobalSwitches ? (S(), a("tbody", sl, [o("tr", { class: h(A(q)(mo, s.classes.row)) }, [
+				I.value.hasGlobalSwitches ? (S(), a("tbody", sl, [o("tr", { class: h(A(q)(ho, s.classes.row)) }, [
 					o("th", {
 						scope: "row",
-						class: h(_o)
-					}, [o("span", { class: h(A(q)(vo, s.classes.label)) }, O(L("global")), 3), o("span", { class: h(A(q)(xo, s.classes.description)) }, O(L("globalDescription")), 3)], 2),
+						class: h(vo)
+					}, [o("span", { class: h(A(q)(yo, s.classes.label)) }, O(L("global")), 3), o("span", { class: h(A(q)(So, s.classes.description)) }, O(L("globalDescription")), 3)], 2),
 					(S(!0), a(e, null, w(A(d), (e) => (S(), a("td", {
 						key: e.key,
-						class: h(So)
+						class: h(Co)
 					}, [e.globalSwitch ? (S(), a("button", {
 						key: 0,
 						type: "button",
@@ -5271,11 +5274,11 @@ var il = { "data-inbox-preferences": "" }, al = { class: "sr-only" }, ol = { cla
 							channel: e.label
 						}),
 						"data-inbox-preference-channel": e.key,
-						class: h(A(q)(qo, s.classes.switch)),
+						class: h(A(q)(Jo, s.classes.switch)),
 						onClick: (t) => A(b)(e.key, !e.enabled)
 					}, [o("span", {
 						"aria-hidden": "true",
-						class: h(Jo)
+						class: h(Yo)
 					}, null, 2)], 10, cl)) : i("", !0)], 2))), 128)),
 					I.value.hasFrequencies ? (S(), a("td", ll)) : i("", !0)
 				], 2)])) : i("", !0),
@@ -5284,36 +5287,36 @@ var il = { "data-inbox-preferences": "" }, al = { class: "sr-only" }, ol = { cla
 					"data-inbox-preference-group": n.group?.key
 				}, [n.group ? (S(), a("tr", {
 					key: 0,
-					class: h(mo)
+					class: h(ho)
 				}, [o("th", {
 					scope: "rowgroup",
 					colspan: I.value.columns,
-					class: h(A(q)(ho, s.classes.group))
-				}, [T(t.$slots, "group", { group: n.group }, () => [o("span", { class: h(go) }, O(n.group.label), 3), n.group.description ? (S(), a("span", {
+					class: h(A(q)(go, s.classes.group))
+				}, [T(t.$slots, "group", { group: n.group }, () => [o("span", { class: h(_o) }, O(n.group.label), 3), n.group.description ? (S(), a("span", {
 					key: 0,
-					class: h(A(q)(xo, s.classes.description))
+					class: h(A(q)(So, s.classes.description))
 				}, O(n.group.description), 3)) : i("", !0)])], 10, dl)], 2)) : i("", !0), (S(!0), a(e, null, w(n.categories, (n) => (S(), a("tr", {
 					key: n.key,
 					"data-inbox-preference-category": n.key,
-					class: h(A(q)(mo, s.classes.row))
+					class: h(A(q)(ho, s.classes.row))
 				}, [
 					o("th", {
 						scope: "row",
-						class: h(_o)
+						class: h(vo)
 					}, [T(t.$slots, "category", { category: n }, () => [
-						o("span", { class: h(A(q)(yo, s.classes.label)) }, O(n.label), 3),
+						o("span", { class: h(A(q)(bo, s.classes.label)) }, O(n.label), 3),
 						n.locked ? (S(), a("span", {
 							key: 0,
-							class: h(A(q)(bo, s.classes.badge))
+							class: h(A(q)(xo, s.classes.badge))
 						}, O(L("locked")), 3)) : i("", !0),
 						n.description ? (S(), a("span", {
 							key: 1,
-							class: h(A(q)(xo, s.classes.description))
+							class: h(A(q)(So, s.classes.description))
 						}, O(n.description), 3)) : i("", !0)
 					])], 2),
 					(S(!0), a(e, null, w(A(d), (e) => (S(), a("td", {
 						key: e.key,
-						class: h(So)
+						class: h(Co)
 					}, [n.channels[e.key] === void 0 ? i("", !0) : (S(), a("button", {
 						key: 0,
 						type: "button",
@@ -5325,22 +5328,22 @@ var il = { "data-inbox-preferences": "" }, al = { class: "sr-only" }, ol = { cla
 							channel: e.label
 						}),
 						"data-inbox-preference": `${n.key}.${e.key}`,
-						class: h(A(q)(qo, s.classes.switch)),
+						class: h(A(q)(Jo, s.classes.switch)),
 						onClick: (t) => A(tr)(n, e, A(d))
 					}, [o("span", {
 						"aria-hidden": "true",
-						class: h(Jo)
+						class: h(Yo)
 					}, null, 2)], 10, pl))], 2))), 128)),
 					I.value.hasFrequencies ? (S(), a("td", {
 						key: 0,
-						class: h(wo)
+						class: h(To)
 					}, [n.frequency === null ? i("", !0) : (S(), a("select", {
 						key: 0,
 						value: n.frequency,
 						disabled: !A(k)(n, A(d)),
 						"aria-label": A(Z)(F.value.frequencyLabel, { category: n.label }),
 						"data-inbox-preference-frequency": n.key,
-						class: h(A(q)(Ko, s.classes.select)),
+						class: h(A(q)(qo, s.classes.select)),
 						onChange: (e) => H(n, e)
 					}, [(S(!0), a(e, null, w(I.value.frequencyOptions, (e) => (S(), a("option", {
 						key: e.value,
@@ -5353,19 +5356,19 @@ var il = { "data-inbox-preferences": "" }, al = { class: "sr-only" }, ol = { cla
 				"data-inbox-push-device": "",
 				"data-state": R.value.state,
 				"aria-busy": R.value.state === "busy" ? "true" : void 0,
-				class: h(To)
-			}, [o("div", { class: h(Do) }, [o("div", { class: h(Oo) }, [o("span", { class: h(A(q)(vo, s.classes.label)) }, O(L("pushDevice")), 3), o("div", _l, [R.value.hint ? (S(), a("p", {
+				class: h(Eo)
+			}, [o("div", { class: h(Oo) }, [o("div", { class: h(ko) }, [o("span", { class: h(A(q)(yo, s.classes.label)) }, O(L("pushDevice")), 3), o("div", _l, [R.value.hint ? (S(), a("p", {
 				key: 0,
-				class: h(A(q)(ko, s.classes.description))
+				class: h(A(q)(Ao, s.classes.description))
 			}, O(L(R.value.text)), 3)) : (S(), a("span", {
 				key: 1,
-				class: h(A(q)(xo, s.classes.description))
+				class: h(A(q)(So, s.classes.description))
 			}, O(L(R.value.text)), 3))])], 2), R.value.button ? (S(), a("button", {
 				key: 0,
 				type: "button",
 				"aria-disabled": R.value.state === "busy" || void 0,
 				"data-inbox-push-device-button": "",
-				class: h(A(q)(R.value.button.primary ? Ya : Xa, Ao)),
+				class: h(A(q)(R.value.button.primary ? Ya : Xa, jo)),
 				onClick: n[1] ||= (e) => A(br)(R.value)
 			}, [R.value.state === "busy" ? (S(), r($, {
 				key: 0,
@@ -5378,88 +5381,88 @@ var il = { "data-inbox-preferences": "" }, al = { class: "sr-only" }, ol = { cla
 			}, null, 8, ["class"])) : i("", !0), c(" " + O(L(R.value.button.label)), 1)], 10, vl)) : i("", !0)], 2), B.value.length > 0 ? (S(), a("div", {
 				key: 0,
 				"data-inbox-push-other-devices": "",
-				class: h(jo)
+				class: h(Mo)
 			}, [o("p", {
 				id: A(ee),
-				class: h(Mo)
+				class: h(No)
 			}, O(L("pushDevices")), 11, yl), o("ul", {
 				"aria-labelledby": A(ee),
-				class: h(No)
+				class: h(Po)
 			}, [(S(!0), a(e, null, w(B.value, (e) => (S(), a("li", {
 				key: e.id,
 				"data-inbox-push-other-device": "",
-				class: h(Po)
-			}, [o("div", { class: h(Eo) }, [o("span", { class: h(A(q)(vo, s.classes.label)) }, O(e.name), 3), o("span", { class: h(A(q)(xo, s.classes.description)) }, O(e.active), 3)], 2), o("button", {
+				class: h(Fo)
+			}, [o("div", { class: h(Do) }, [o("span", { class: h(A(q)(yo, s.classes.label)) }, O(e.name), 3), o("span", { class: h(A(q)(So, s.classes.description)) }, O(e.active), 3)], 2), o("button", {
 				type: "button",
 				"aria-label": e.removeLabel,
 				"data-inbox-push-other-device-remove": "",
-				class: h(A(q)(Xa, Ao)),
+				class: h(A(q)(Xa, jo)),
 				onClick: (t) => A(P).removeDevice(e.id)
 			}, O(L("pushDeviceRemove")), 11, xl)], 2))), 128))], 10, bl)], 2)) : i("", !0)], 10, gl)) : i("", !0),
 			A(m) !== null && A(u) !== "error" && A(f).length > 0 ? (S(), a("div", {
 				key: 5,
 				"data-inbox-preferences-notification-hours": "",
-				class: h(Fo)
-			}, [o("div", { class: h(Io) }, [o("button", {
+				class: h(Io)
+			}, [o("div", { class: h(Lo) }, [o("button", {
 				type: "button",
 				role: "switch",
 				"aria-checked": A(m).enabled ? "true" : "false",
 				"aria-label": L("notificationHours"),
 				"data-inbox-notification-hours": "",
-				class: h(A(q)(qo, s.classes.switch)),
+				class: h(A(q)(Jo, s.classes.switch)),
 				onClick: n[2] ||= (e) => A(C)({ enabled: !A(m).enabled })
 			}, [o("span", {
 				"aria-hidden": "true",
-				class: h(Jo)
-			}, null, 2)], 10, Sl), o("div", null, [o("span", { class: h(A(q)(vo, s.classes.label)) }, O(L("notificationHours")), 3), o("span", { class: h(A(q)(xo, s.classes.description)) }, O(L("notificationHoursDescription")), 3)])], 2), o("div", { class: h(Lo) }, [(S(!0), a(e, null, w(ne.value, (t) => (S(), a("div", {
+				class: h(Yo)
+			}, null, 2)], 10, Sl), o("div", null, [o("span", { class: h(A(q)(yo, s.classes.label)) }, O(L("notificationHours")), 3), o("span", { class: h(A(q)(So, s.classes.description)) }, O(L("notificationHoursDescription")), 3)])], 2), o("div", { class: h(Ro) }, [(S(!0), a(e, null, w(ne.value, (t) => (S(), a("div", {
 				key: t.day,
 				role: "group",
 				"aria-label": t.name,
 				"data-inbox-notification-hours-day": t.day,
-				class: h(Ro),
+				class: h(zo),
 				onFocusout: re
-			}, [o("div", { class: h(zo) }, [o("button", {
+			}, [o("div", { class: h(Bo) }, [o("button", {
 				type: "button",
 				role: "switch",
 				"aria-checked": t.ranges.length > 0 ? "true" : "false",
 				"aria-disabled": t.locked || void 0,
 				"aria-label": A(Z)(F.value.notificationHoursDay, { day: t.name }),
 				"data-inbox-notification-hours-day-switch": "",
-				class: h(A(q)(qo, s.classes.switch)),
+				class: h(A(q)(Jo, s.classes.switch)),
 				onClick: (e) => ie({
 					kind: "toggle",
 					day: t.day
 				})
 			}, [o("span", {
 				"aria-hidden": "true",
-				class: h(Jo)
+				class: h(Yo)
 			}, null, 2)], 10, wl), o("span", null, O(t.name), 1)], 2), t.ranges.length > 0 ? (S(), a("div", {
 				key: 0,
-				class: h(Bo)
+				class: h(Vo)
 			}, [(S(!0), a(e, null, w(t.ranges, ([e, n], r) => (S(), a("div", {
 				key: r,
-				class: h(Vo)
+				class: h(Ho)
 			}, [
-				o("label", { class: h(Wo) }, [o("span", Tl, O(L("notificationHoursStart")), 1), o("input", {
+				o("label", { class: h(Go) }, [o("span", Tl, O(L("notificationHoursStart")), 1), o("input", {
 					type: "time",
 					required: "",
 					value: e,
 					disabled: !A(m).enabled,
 					"data-inbox-notification-hours-start": "",
-					class: h(A(q)(Go, s.classes.time)),
+					class: h(A(q)(Ko, s.classes.time)),
 					onChange: (e) => ae(t.day, r, "start", e)
 				}, null, 42, El)], 2),
 				o("span", {
 					"aria-hidden": "true",
-					class: h(Wo)
+					class: h(Go)
 				}, "–", 2),
-				o("label", { class: h(Wo) }, [o("span", Dl, O(L("notificationHoursEnd")), 1), o("input", {
+				o("label", { class: h(Go) }, [o("span", Dl, O(L("notificationHoursEnd")), 1), o("input", {
 					type: "time",
 					required: "",
 					value: n,
 					disabled: !A(m).enabled,
 					"data-inbox-notification-hours-end": "",
-					class: h(A(q)(Go, s.classes.time)),
+					class: h(A(q)(Ko, s.classes.time)),
 					onChange: (e) => ae(t.day, r, "end", e)
 				}, null, 42, Ol)], 2),
 				t.ranges.length > 1 ? (S(), a("button", {
@@ -5472,7 +5475,7 @@ var il = { "data-inbox-preferences": "" }, al = { class: "sr-only" }, ol = { cla
 						day: t.name
 					}),
 					"data-inbox-notification-hours-remove": "",
-					class: h(Uo),
+					class: h(Wo),
 					onClick: (e) => ie({
 						kind: "remove",
 						day: t.day,
@@ -5485,7 +5488,7 @@ var il = { "data-inbox-preferences": "" }, al = { class: "sr-only" }, ol = { cla
 					disabled: !t.canAdd,
 					"aria-label": A(Z)(F.value.notificationHoursAddLabel, { day: t.name }),
 					"data-inbox-notification-hours-add": "",
-					class: h(Uo),
+					class: h(Wo),
 					onClick: (e) => ie({
 						kind: "add",
 						day: t.day
@@ -5493,16 +5496,16 @@ var il = { "data-inbox-preferences": "" }, al = { class: "sr-only" }, ol = { cla
 				}, O(L("notificationHoursAdd")), 11, Al)) : i("", !0)
 			], 2))), 128))], 2)) : (S(), a("p", {
 				key: 1,
-				class: h(Ho)
+				class: h(Uo)
 			}, O(L("notificationHoursOff")), 3))], 42, Cl))), 128))], 2)], 2)) : i("", !0)
-		]));
+		], 2));
 	}
 });
 // src/useNotifications.ts
 function Ml() {
 	let e = B(), t = D(X.getServerSnapshot()), r;
 	y(() => {
-		ts(), r = X.subscribe(() => t.value = X.getSnapshot()), Vt(e.props), t.value = X.getSnapshot();
+		ns(), r = X.subscribe(() => t.value = X.getSnapshot()), Vt(e.props), t.value = X.getSnapshot();
 	}), v(() => r?.());
 	let i = (e) => n(() => t.value[e]);
 	return {
@@ -5537,7 +5540,7 @@ var Nl = [];
 function Pl(e) {
 	let t = B(), r = D(Nl), i = D(Ar()), a = Mr(), o, s;
 	return y(() => {
-		ts(), o = Q.subscribe(() => {
+		ns(), o = Q.subscribe(() => {
 			r.value = Q.getSnapshot(), i.value = Ar();
 		}), s = N(() => k(e), (e, t, n) => n(Q.attach(e)), { immediate: !0 }), Br(t.flash), r.value = Q.getSnapshot(), i.value = Ar();
 	}), v(() => {
@@ -5555,4 +5558,4 @@ function Pl(e) {
 }
 // src/iconResolver.ts
 var Fl = Ve, Il = He;
-export { Gr as DEFAULT_ERROR_MESSAGES, Jt as DEFAULT_INBOX_LABELS, Xn as DEFAULT_PREFERENCES_LABELS, Qc as NotificationCenter, Ac as NotificationItem, tl as NotificationList, jl as NotificationPreferences, fs as Toaster, Mt as groupItems, X as inboxStore, ts as initNotifications, st as isSnoozed, It as pauseEnd, Rt as pauseTime, $n as preferencesStore, Gt as relativeTime, fn as requestNotificationPermission, Il as resolveIcon, Fl as setIconResolver, Ke as setTranslations, Nt as snoozeOptions, pi as toast, J as trans, Ml as useNotifications, nl as usePreferences, rl as usePush, Pl as useToasts };
+export { Gr as DEFAULT_ERROR_MESSAGES, Jt as DEFAULT_INBOX_LABELS, Xn as DEFAULT_PREFERENCES_LABELS, $c as NotificationCenter, jc as NotificationItem, nl as NotificationList, jl as NotificationPreferences, ps as Toaster, Mt as groupItems, X as inboxStore, ns as initNotifications, st as isSnoozed, It as pauseEnd, Rt as pauseTime, $n as preferencesStore, Gt as relativeTime, fn as requestNotificationPermission, Il as resolveIcon, Fl as setIconResolver, Ke as setTranslations, Nt as snoozeOptions, pi as toast, J as trans, Ml as useNotifications, rl as usePreferences, il as usePush, Pl as useToasts };
