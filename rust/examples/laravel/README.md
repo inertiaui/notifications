@@ -1,6 +1,6 @@
 # Inertia Notifications for Laravel Rust
 
-This example uses Laravel's session guard, a SQLite-backed user model, and the Vue notification components. The same manifest exposes the reusable `inertiaui_notifications` library. The adapter depends on the published `laravel-rust` crate, the same framework used by the [official application starter](https://github.com/laravel/rust).
+This example uses Laravel's session guard, a SQLite-backed user model, and the Vue notification components. It uses the `inertiaui-notifications` crate from `rust/laravel`. The adapter depends on the published `laravel-rust` crate, the same framework used by the [official application starter](https://github.com/laravel/rust).
 
 ## Run the demo
 
@@ -34,15 +34,13 @@ cargo run --features demo -- inertia-notifications:unsnooze
 
 ## Use the adapter in another application
 
-Add the two notifications crates to your application’s Cargo manifest. These paths assume the application and `notifications` directories are siblings.
+Add the two notifications crates to your application. They are in beta, so the command names their version.
 
-```toml
-[dependencies]
-inertiaui-notifications = { path = "../notifications/rust/examples/laravel" }
-inertiaui-notifications-core = { path = "../notifications/rust" }
+```sh
+cargo add inertiaui-notifications@0.1.0-beta.1 inertiaui-notifications-core@0.1.0-beta.1
 ```
 
-Cargo resolves a single `laravel-rust` framework for the application and the companion crate. The companion supports every 0.1 release, so it installs next to crates that pin `laravel-rust` to 0.1.0. The core `inertiaui_notifications_core` library builds independently. Enable the companion’s `demo` feature to run the example binary.
+Cargo resolves a single `laravel-rust` framework for the application and the companion crate. The companion supports every 0.1 release, so it installs next to crates that pin `laravel-rust` to 0.1.0. The core `inertiaui_notifications_core` library builds independently. Enable this demo's `demo` feature to run its binary.
 
 1. Implement `Receives<Inbox>` for the authenticated user. Return `Some(InboxRoute::for_model(self))` for its inbox. Derive tenant context, audience memberships, locale and private channel from trusted application data.
 2. Add `Notifications::<User>::sqlite()` to the application’s providers to use its default SQLite connection. To supply a dedicated `SqlitePool` service use `Notifications::default()`. To supply a center with push credentials use `Notifications::new(center)`. Each form applies configuration from `config.section_mut::<CenterConfig>()` and installs the Laravel broadcaster.

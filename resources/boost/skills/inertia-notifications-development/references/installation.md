@@ -6,7 +6,7 @@
 
 ## Install the Backend
 
-Install Inertia Notifications with your application's package manager. The Cargo paths assume your app and `notifications` are sibling directories.
+Install Inertia Notifications with your application's package manager. The Laravel Rust crates are in beta, so the Cargo command names their version.
 
 **Laravel PHP**
 
@@ -16,13 +16,11 @@ composer require inertiaui/notifications
 
 **Laravel Rust**
 
-```toml
-[dependencies]
-inertiaui-notifications = { path = "../notifications/rust/examples/laravel" }
-inertiaui-notifications-core = { path = "../notifications/rust" }
+```bash
+cargo add inertiaui-notifications@0.1.0-beta.1 inertiaui-notifications-core@0.1.0-beta.1
 ```
 
-Inertia Notifications for Laravel Rust uses the published `laravel-rust` crate. Keep the framework dependency supplied by the [official application starter](https://github.com/laravel/rust). Only the two notifications crates use local paths.
+Inertia Notifications for Laravel Rust uses the published `laravel-rust` crate. Keep the framework dependency supplied by the [official application starter](https://github.com/laravel/rust). The crates work with every `laravel-rust` 0.1 release.
 
 <a id="run-the-install-command"></a>
 
