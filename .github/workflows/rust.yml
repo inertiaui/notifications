@@ -173,7 +173,6 @@ jobs:
               working-directory: rust/examples/laravel
               run: cargo test --locked --all-features --no-fail-fast -- --include-ignored
 
-
     databases:
         name: Tests (${{ matrix.name }})
         runs-on: ubuntu-latest
