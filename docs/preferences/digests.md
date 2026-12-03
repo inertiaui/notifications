@@ -28,7 +28,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::preferences::Category;
+use inertiaui_notifications::preferences::Category;
 
 let categories = &mut preferences.categories;
 categories.insert("comments".into(), Category {
@@ -141,7 +141,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::preferences::Frequency;
+use inertiaui_notifications::preferences::Frequency;
 
 preferences.frequencies = vec![Frequency::Daily, Frequency::Weekly];
 ```
@@ -194,7 +194,7 @@ User::updated(function (User $user) {
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::preferences::PreferenceUpdate;
+use inertiaui_notifications::preferences::PreferenceUpdate;
 
 // For rescheduling on profile edits, store the profile timezone in preferences
 // and leave resolve_timezone unset. Run this when the profile change commits.
@@ -243,7 +243,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::digest::DigestMailOptions;
+use inertiaui_notifications::digest::DigestMailOptions;
 
 let options = DigestMailOptions {
     app_name: "Acme", origin: &center.config.origin,
@@ -282,7 +282,7 @@ class TeamDigest extends NotificationDigest
 // Resolve the team for this batch's recipient in your sender.
 let inbox = format!("/teams/{team_id}/notifications");
 let preferences = format!("/teams/{team_id}/settings/notifications");
-let options = inertiaui_notifications_core::digest::DigestMailOptions {
+let options = inertiaui_notifications::digest::DigestMailOptions {
     app_name: "Acme", origin: &center.config.origin,
     inbox_url: Some(&inbox), preferences_url: Some(&preferences),
 };
@@ -303,7 +303,7 @@ php artisan vendor:publish --tag=inertia-notifications-views
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::digest::{DigestBatch, DigestMailOptions};
+# use inertiaui_notifications::digest::{DigestBatch, DigestMailOptions};
 # let batch = DigestBatch { owner: recipient.owner(), channel: "mail".into(), items: Vec::new() };
 # let stored = center.preferences.get(&batch.owner).await?;
 # let scope = center.scope(&recipient).await?;
@@ -342,7 +342,7 @@ class AcmeDigest extends NotificationDigest
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::digest::{DigestBatch, DigestMailOptions};
+# use inertiaui_notifications::digest::{DigestBatch, DigestMailOptions};
 # let batch = DigestBatch { owner: recipient.owner(), channel: "mail".into(), items: Vec::new() };
 # let stored = center.preferences.get(&batch.owner).await?;
 # let scope = center.scope(&recipient).await?;
@@ -379,7 +379,7 @@ class DailyDigest extends NotificationDigest
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::digest::{DigestBatch, DigestMailOptions};
+# use inertiaui_notifications::digest::{DigestBatch, DigestMailOptions};
 # let batch = DigestBatch { owner: recipient.owner(), channel: "mail".into(), items: Vec::new() };
 let sections = batch.sections(&center.config.preferences);
 let html = render_digest_template(&sections);

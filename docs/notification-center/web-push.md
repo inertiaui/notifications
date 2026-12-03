@@ -47,8 +47,7 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     ```rust [Laravel Rust]
     # let pool = center.inbox.pool.clone();
     # let device_cookie_key = [0u8; 32];
-    use inertiaui_notifications_core::{NotificationCenter, push::PushConfig};
-    use inertiaui_notifications::Notifications;
+    use inertiaui_notifications::{NotificationCenter, Notifications, push::PushConfig};
     use std::env;
 
     let push = PushConfig::new(
@@ -289,7 +288,7 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 
 ```rust [Laravel Rust]
 # let invoice = Invoice::default();
-use inertiaui_notifications_core::{InboxMessage, inbox::Actor};
+use inertiaui_notifications::{InboxMessage, inbox::Actor};
 
 let message = InboxMessage::new("Invoice :number paid")
     .title_param("number", invoice.number.clone())
@@ -325,7 +324,7 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 # let invoice = Invoice::default();
 let message = InboxMessage::new(format!("Invoice {} paid", invoice.number))
     .push()
@@ -424,7 +423,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::preferences::Channel;
+use inertiaui_notifications::preferences::Channel;
 
 // Configure the center before registering its provider.
 center.config.preferences.channels.insert(
@@ -465,7 +464,7 @@ it('pushes the paid invoice to the customer', function () {
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::{InboxMessage, Recipient, push::*};
+use inertiaui_notifications::{InboxMessage, Recipient, push::*};
 use std::sync::Arc;
 
 struct AcceptPush;

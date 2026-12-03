@@ -1,14 +1,12 @@
 use std::collections::BTreeMap;
 
-use inertiaui_notifications_core::digest::{
-    DeliveryDecision, DigestMessage, DigestQueue, next_digest,
-};
-use inertiaui_notifications_core::inbox::{InboxMessage, InboxScope, Mutation};
-use inertiaui_notifications_core::preferences::{
+use inertiaui_notifications::digest::{DeliveryDecision, DigestMessage, DigestQueue, next_digest};
+use inertiaui_notifications::inbox::{InboxMessage, InboxScope, Mutation};
+use inertiaui_notifications::preferences::{
     Category, Channel, Frequency, Group, PreferenceConfig, PreferenceStore, PreferenceUpdate,
     StoredPreferences,
 };
-use inertiaui_notifications_core::store::InboxStore;
+use inertiaui_notifications::store::InboxStore;
 use jiff::{Timestamp, tz::TimeZone};
 use serde_json::{Value, json};
 use sqlx::sqlite::SqlitePoolOptions;
@@ -414,7 +412,7 @@ async fn timezone_frequency_pause_and_resume_reschedule_existing_digests_atomica
 
 #[test]
 fn digest_mail_uses_current_titles_translations_absolute_links_and_escaped_markup() {
-    use inertiaui_notifications_core::digest::{DigestBatch, DigestItem, DigestMailOptions};
+    use inertiaui_notifications::digest::{DigestBatch, DigestItem, DigestMailOptions};
     let now = time("2026-11-17T13:00:00Z");
     let item = |id: &str, category: &str, title: &str| DigestItem {
         id: id.into(),
@@ -484,7 +482,7 @@ fn digest_mail_uses_current_titles_translations_absolute_links_and_escaped_marku
 
 #[tokio::test]
 async fn validation_and_post_commit_events_describe_only_changed_choices() {
-    use inertiaui_notifications_core::preferences::PreferenceEvent;
+    use inertiaui_notifications::preferences::PreferenceEvent;
     use std::sync::{Arc, Mutex};
     let (store, _, _) = stores().await;
     let mut cfg = config();
@@ -600,7 +598,7 @@ async fn response_matches_the_shared_php_and_javascript_fixture() {
 
 #[tokio::test]
 async fn scoped_preferences_use_recipient_config_translations_and_clock() {
-    use inertiaui_notifications_core::{NotificationCenter, Recipient};
+    use inertiaui_notifications::{NotificationCenter, Recipient};
     use jiff::SignedDuration;
     use std::sync::Arc;
     let pool = SqlitePoolOptions::new()
@@ -682,7 +680,7 @@ async fn scoped_preferences_use_recipient_config_translations_and_clock() {
 
 #[tokio::test]
 async fn global_switches_follow_the_current_channel_configuration() {
-    use inertiaui_notifications_core::{NotificationCenter, Recipient};
+    use inertiaui_notifications::{NotificationCenter, Recipient};
 
     let pool = SqlitePoolOptions::new()
         .max_connections(1)

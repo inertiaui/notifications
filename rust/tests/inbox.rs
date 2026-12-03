@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use inertiaui_notifications_core::{
+use inertiaui_notifications::{
     NotificationCenter, Recipient, Throttle,
     announcement::Announcement,
     inbox::{Actor, DeliveryFlags, InboxMessage, InboxScope, ListOptions, Mutation},
@@ -398,7 +398,7 @@ async fn inbox_results_snooze_and_counting_the_throttle_once() {
         filter: filter.into(),
         ..ListOptions::default()
     };
-    let ids = |page: inertiaui_notifications_core::inbox::InboxPage| {
+    let ids = |page: inertiaui_notifications::inbox::InboxPage| {
         page.items
             .iter()
             .map(|item| item["id"].as_str().unwrap().to_owned())
@@ -417,7 +417,7 @@ async fn inbox_results_snooze_and_counting_the_throttle_once() {
 
 #[tokio::test]
 async fn persistence_and_account_wide_updates_return_committed_snapshots() {
-    use inertiaui_notifications_core::store::KeyChange;
+    use inertiaui_notifications::store::KeyChange;
     use sqlx::sqlite::SqliteConnectOptions;
     let file = std::env::temp_dir().join(format!("inertia-inbox-{}.sqlite", uuid::Uuid::new_v4()));
     let options = SqliteConnectOptions::new()

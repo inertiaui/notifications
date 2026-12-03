@@ -64,7 +64,7 @@ $notification->isCompleted();
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::inbox::Mutation;
+use inertiaui_notifications::inbox::Mutation;
 
 let scope = center.scope(&recipient).await?;
 center.inbox.mutate(&scope, &id, Mutation::Read).await?;
@@ -119,7 +119,7 @@ return InboxMessage::make('Expense #:number needs your approval', ['number' => $
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::{InboxMessage, toast::ToastAction};
+use inertiaui_notifications::{InboxMessage, toast::ToastAction};
 
 let message = InboxMessage::new("Expense #:number needs your approval")
     .title_param("number", expense.number.clone())
@@ -153,7 +153,7 @@ Inbox::complete($expense->submitter->inbox()->first(), 'Approved');
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::store::KeyChange;
+use inertiaui_notifications::store::KeyChange;
 
 let key = format!("expense-{}", expense.id);
 let replacements = [("name".into(), serde_json::json!(admin.name))].into_iter().collect();
@@ -198,7 +198,7 @@ Inbox::update("build-{$build->id}", InboxMessage::make('Build #:number passed', 
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::{InboxMessage, store::KeyChange};
+use inertiaui_notifications::{InboxMessage, store::KeyChange};
 
 let key = format!("build-{}", build.id);
 let message = InboxMessage::new("Build #:number passed")

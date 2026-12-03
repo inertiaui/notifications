@@ -143,7 +143,7 @@ return [
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::{CenterConfig, Throttle};
+use inertiaui_notifications::{CenterConfig, Throttle};
 
 config.section_mut::<CenterConfig>().throttle.insert(
     "comments".into(), Throttle { limit: 1, seconds: 60 },

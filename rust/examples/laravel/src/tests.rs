@@ -1,8 +1,8 @@
 use super::*;
 use axum::http::header;
-use inertiaui_notifications_core::push::DEVICE_COOKIE;
-use inertiaui_notifications_core::push::{PushConfig, Vapid};
-use inertiaui_notifications_core::{NotificationCenter, Recipient};
+use inertiaui_notifications::push::DEVICE_COOKIE;
+use inertiaui_notifications::push::{PushConfig, Vapid};
+use inertiaui_notifications::{NotificationCenter, Recipient};
 use laravel::config::broadcasting::Reverb;
 use laravel::testing::{MakesConsoleRequests, MakesHttpRequests};
 use serde_json::{Value, json};
@@ -341,7 +341,7 @@ async fn synchronous_toast_only_flashes_a_new_delivery_to_the_current_user() -> 
 async fn controller_toasts_stay_in_their_sessions_across_overlapping_requests()
 -> laravel::Result<()> {
     use inertiaui_notifications::Toast;
-    use inertiaui_notifications_core::toast::ToastConfig;
+    use inertiaui_notifications::toast::ToastConfig;
     use laravel::routing::Params;
     use std::sync::Arc;
     use tokio::sync::Barrier;
@@ -430,7 +430,7 @@ impl FlashFromJob {
 async fn controller_toasts_reach_json_headers_with_the_configured_defaults_and_ignore_the_sync_job()
 -> laravel::Result<()> {
     use inertiaui_notifications::Toast;
-    use inertiaui_notifications_core::toast::{ToastConfig, ToastHeader};
+    use inertiaui_notifications::toast::{ToastConfig, ToastHeader};
 
     async fn save() -> laravel::Result<axum::Json<Value>> {
         laravel::queue::dispatch_sync(FlashFromJob).await?;

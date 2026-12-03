@@ -1,7 +1,7 @@
 //! CLI for administering the notification center's Web Push implementation.
 use std::{env, error::Error, process::ExitCode, str::FromStr};
 
-use inertiaui_notifications_core::{
+use inertiaui_notifications::{
     Recipient,
     push::{DeliveryResult, PushConfig, PushPayload, PushService, Vapid},
     store::InboxStore,

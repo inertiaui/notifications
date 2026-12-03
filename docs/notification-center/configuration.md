@@ -14,7 +14,7 @@ php artisan vendor:publish --tag=inertia-notifications-config
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::CenterConfig;
+use inertiaui_notifications::CenterConfig;
 
 // Inside Application::configure().with_config(|config, _| { ... })
 let center = config.section_mut::<CenterConfig>();

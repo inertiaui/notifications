@@ -1,15 +1,12 @@
-//! Inertia Notifications for Laravel Rust.
-//!
-//! Registers the Laravel service provider, Inertia shared prop, and inbox notification channel.
-#![warn(missing_docs)]
+//! The Laravel Rust service provider, the Inertia middleware and the inbox notification channel.
 
 use std::marker::PhantomData;
 use std::pin::Pin;
 use std::sync::Arc;
 
+use crate::toast::{FlashedToasts, SESSION_FLASH_KEY, ToastConfig, ToastMiddleware};
+use crate::{Broadcast, CenterConfig, InboxCounts, InboxMessage, NotificationCenter, Recipient};
 use axum::extract::Request as AxumRequest;
-use inertiaui_notifications_core::toast::{FlashedToasts, SESSION_FLASH_KEY, ToastMiddleware};
-use inertiaui_notifications_core::{Broadcast, CenterConfig, NotificationCenter, Recipient};
 use laravel::auth::{Auth, Authenticatable, Authenticated};
 use laravel::config::{Config, Env};
 use laravel::console::{Console, command};
@@ -24,18 +21,14 @@ use serde_json::Value;
 use sqlx::SqlitePool;
 use tower::ServiceExt;
 
-mod laravel_announcement;
-mod laravel_page;
-mod laravel_push;
-mod laravel_toast;
-pub use inertiaui_notifications_core::toast::{
-    ToastAction, ToastConfig, ToastFake, ToastPosition, ToastType, translated,
-};
-pub use inertiaui_notifications_core::{InboxCounts, InboxMessage};
-pub use laravel_announcement::Announcement;
-pub use laravel_page::{InboxPage, scroll};
-pub use laravel_push::PushDevice;
-pub use laravel_toast::Toast;
+mod announcement;
+mod page;
+mod push;
+mod toast;
+pub use announcement::Announcement;
+pub use page::{InboxPage, scroll};
+pub use push::PushDevice;
+pub use toast::Toast;
 
 /// An application's `Receives<Inbox>` implementation supplies the same recipient to its
 /// authenticated HTTP requests, Inertia pages, private channel grants and notification sends.
@@ -247,9 +240,7 @@ impl<U: Authenticatable + Receives<Inbox>> ServiceProvider for Notifications<U> 
         });
         app.singleton(async |app| {
             let center = app.resolve::<NotificationCenter>().await?;
-            Ok(InboxApi(inertiaui_notifications_core::router(
-                (*center).clone(),
-            )))
+            Ok(InboxApi(crate::router((*center).clone())))
         });
 
         let prefix = app
@@ -317,7 +308,7 @@ async fn forward(
     Response::from_http(response)
 }
 
-/// Add this prop under `inertiaui_notifications_core::SHARED_PROP` in the application's existing
+/// Add this prop under `crate::SHARED_PROP` in the application's existing
 /// Inertia middleware. Counts load when the page renders, including on partial reloads.
 pub async fn shared_inbox<U: Authenticatable + Receives<Inbox>>(
     request: &Request,
@@ -348,11 +339,8 @@ impl<M: inertia::Middleware, U: Authenticatable + Receives<Inbox>> inertia::Midd
 {
     async fn share(&self, request: &Request) -> laravel::Result<inertia::Props> {
         let mut props = self.0.share(request).await?;
-        if !props.contains_key(inertiaui_notifications_core::SHARED_PROP) {
-            props.insert(
-                inertiaui_notifications_core::SHARED_PROP,
-                shared_inbox::<U>(request).await?,
-            );
+        if !props.contains_key(crate::SHARED_PROP) {
+            props.insert(crate::SHARED_PROP, shared_inbox::<U>(request).await?);
         }
         Ok(props)
     }
@@ -405,7 +393,7 @@ pub fn inertia_with_toasts<U: Authenticatable + Receives<Inbox>>(
                 outer
                     .handle(request, |r| {
                         let flashed = r.extensions().get::<FlashedToasts>().cloned();
-                        laravel_toast::in_request(flashed, next.run(r))
+                        toast::in_request(flashed, next.run(r))
                     })
                     .await
             }
@@ -435,11 +423,7 @@ pub fn inertia_with_toasts<U: Authenticatable + Receives<Inbox>>(
                 REQUEST_INBOX
                     .scope(
                         current,
-                        inner.prepare_page(
-                            request,
-                            |r| next.run(r),
-                            inertia_adapter::axum::is_render,
-                        ),
+                        inner.prepare_page(request, |r| next.run(r), ::inertia::axum::is_render),
                     )
                     .await
             }

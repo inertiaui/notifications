@@ -16,7 +16,7 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 # let invoice = Invoice::default();
 let message = InboxMessage::new("Invoice :number paid")
     .title_param("number", invoice.number.clone())
@@ -106,7 +106,7 @@ Route::prefix('{current_team}')
 # let team = Team::default();
 # let device_cookie: Option<&str> = None;
 // Mount the inbox under a team-specific path.
-let routes = inertiaui_notifications_core::router_at(center.clone(), "/teams/{team}/inbox");
+let routes = inertiaui_notifications::router_at(center.clone(), "/teams/{team}/inbox");
 
 // In the Inertia handler, after checking membership of the team in this URL:
 recipient.context = Some(format!("team:{}", team.id));

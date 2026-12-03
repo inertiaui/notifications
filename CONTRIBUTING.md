@@ -38,11 +38,11 @@ Before submitting a pull request:
 
 ## Requirements
 
-The repository holds the Laravel PHP package, the Vue and React packages, and the Laravel Rust crates. Run the checks for the parts you change before you open a pull request.
+The repository holds the Laravel PHP package, the Vue and React packages, and the Laravel Rust crate. Run the checks for the parts you change before you open a pull request.
 
 `composer all` runs the PHP checks and tests, the JavaScript lint, format, unit test and type checks, and the check that the Boost guide matches the docs. `composer build` also builds the packages, the demo app and the docs.
 
-The Rust crates are in two Cargo workspaces. `rust/` holds the core crate and the Laravel adapter in `rust/laravel`, and `rust/examples/laravel` holds the demo app, which tests the adapter and compiles the docs examples. CI runs these commands in both directories, with `--workspace` in `rust/`:
+The Rust code is in two Cargo workspaces. `rust/` holds the `inertiaui-notifications` crate, with the Laravel adapter in `rust/src/adapter` behind the default `laravel` feature. `rust/examples/laravel` holds the demo app, which tests the adapter and compiles the docs examples. CI runs these commands in both directories:
 
 ```sh
 cargo fmt --check
@@ -54,13 +54,13 @@ cargo test --locked --no-default-features --no-fail-fast
 cargo audit
 ```
 
-In `rust/`, `cargo publish --workspace --locked --dry-run` builds both crates from the files crates.io receives. `rust/src/push/worker.js` is a copy of `resources/push/worker.js`, so a change to one belongs in both.
+In `rust/`, `cargo publish --locked --dry-run` builds the crate from the files crates.io receives. `rust/src/push/worker.js` is a copy of `resources/push/worker.js`, so a change to one belongs in both.
 
 The example's ignored test serves its frontend build. Run `node rust/examples/laravel/frontend/build.mjs` first, then `cargo test --locked --all-features -- --include-ignored` in `rust/examples/laravel`.
 
 - **Add tests!** - Your patch won't be accepted if it doesn't have tests.
 
-- **Watch a new test fail** - Break the behavior a new test covers, check that the test fails, then restore it. `rust/scripts/mutations.json` and `rust/scripts/laravel-mutations.json` list one-line breaks of the Rust crates' behavior. Run `python3 -I scripts/check-mutations.py scripts/mutations.json` in `rust/`, and `python3 -I ../../scripts/check-mutations.py ../../scripts/laravel-mutations.json -- --all-features` in `rust/examples/laravel`. Each break must be reported as `KILLED`. Add one to the list for behavior you add.
+- **Watch a new test fail** - Break the behavior a new test covers, check that the test fails, then restore it. `rust/scripts/mutations.json` and `rust/scripts/laravel-mutations.json` list one-line breaks of the Rust crate's behavior. Run `python3 -I scripts/check-mutations.py scripts/mutations.json` in `rust/`, and `python3 -I ../../scripts/check-mutations.py ../../scripts/laravel-mutations.json -- --all-features` in `rust/examples/laravel`. Each break must be reported as `KILLED`. Add one to the list for behavior you add.
 
 - **Keep the backends in step** - The PHP, JavaScript and Rust tests read the same fixtures in `tests/Fixtures`, so the Vue and React packages receive the same data from both backends. Change a fixture together with both backends.
 

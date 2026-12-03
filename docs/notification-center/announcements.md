@@ -292,8 +292,8 @@ return [
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::CenterConfig;
-use inertiaui_notifications_core::ANNOUNCEMENTS_CHANNEL;
+# use inertiaui_notifications::CenterConfig;
+use inertiaui_notifications::ANNOUNCEMENTS_CHANNEL;
 use laravel::auth::Authenticated;
 
 // In the application's with_config callback.
@@ -333,7 +333,7 @@ $announcement->markAsRead();
 
 ```rust [Laravel Rust]
 # let announcement_id = String::new();
-use inertiaui_notifications_core::inbox::Mutation;
+use inertiaui_notifications::inbox::Mutation;
 
 let scope = center.scope(&recipient).await?;
 center.inbox.mutate(&scope, &announcement_id, Mutation::Read).await?;

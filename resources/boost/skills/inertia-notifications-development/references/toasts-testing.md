@@ -58,7 +58,7 @@ $this->get('/dashboard')->assertNoToasts();
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::toast::ToastHeader;
+use inertiaui_notifications::toast::ToastHeader;
 
 // Inspect the Inertia page reached after the redirect.
 page.assert_inertia()

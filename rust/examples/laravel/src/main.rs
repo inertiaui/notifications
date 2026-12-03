@@ -1,11 +1,11 @@
 use std::process::ExitCode;
 
+use inertiaui_notifications::CenterConfig;
+use inertiaui_notifications::preferences::Category;
 use inertiaui_notifications::{
     Inbox, InboxDelivery, InboxMessage, InboxPage, InboxRoute, Notifications, PushDevice,
     authorize_inbox, middleware,
 };
-use inertiaui_notifications_core::CenterConfig;
-use inertiaui_notifications_core::preferences::Category;
 use laravel::auth::{Auth, Authenticatable, Authenticated, RememberToken};
 use laravel::config::database::ConnectionConfig;
 use laravel::foundation::ApplicationBuilder;

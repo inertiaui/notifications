@@ -63,7 +63,7 @@ $this->get('/dashboard')->assertNoToasts();
 # use laravel::testing::MakesHttpRequests;
 # let page = app.get("/invoices").await;
 # let response = app.post("/messages/1/archive").await;
-use inertiaui_notifications_core::toast::ToastHeader;
+use inertiaui_notifications::toast::ToastHeader;
 
 // Inspect the Inertia page reached after the redirect.
 page.assert_inertia()

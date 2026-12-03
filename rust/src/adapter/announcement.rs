@@ -1,6 +1,6 @@
-use inertiaui_notifications_core::NotificationCenter;
-use inertiaui_notifications_core::announcement::Announcement as CoreAnnouncement;
-use inertiaui_notifications_core::toast::ToastError;
+use crate::NotificationCenter;
+use crate::announcement::Announcement as CoreAnnouncement;
+use crate::toast::ToastError;
 use laravel::time::Timestamp;
 
 use crate::{InboxMessage, ToastAction};

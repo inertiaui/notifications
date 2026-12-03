@@ -22,7 +22,7 @@ abstract class TestCase extends BaseTestCase
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::{NotificationCenter, Recipient};
+use inertiaui_notifications::{NotificationCenter, Recipient};
 use sqlx::sqlite::SqlitePoolOptions;
 
 async fn test_center() -> Result<NotificationCenter, Box<dyn std::error::Error>> {
@@ -58,13 +58,13 @@ it('tells the customer that the invoice was paid', function () {
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::Recipient;
+# use inertiaui_notifications::Recipient;
 #[tokio::test]
 async fn the_customer_receives_an_unread_invoice() -> Result<(), Box<dyn std::error::Error>> {
     let center = test_center().await?;
     let recipient = Recipient::new("user", 1);
     let id = uuid::Uuid::new_v4().to_string();
-    let message = inertiaui_notifications_core::InboxMessage::new("Invoice INV-7 paid").category("billing");
+    let message = inertiaui_notifications::InboxMessage::new("Invoice INV-7 paid").category("billing");
 
     center.deliver(&recipient, &id, "invoice-paid", &message).await?;
     let scope = center.scope(&recipient).await?;

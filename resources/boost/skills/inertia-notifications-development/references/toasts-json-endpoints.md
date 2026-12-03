@@ -88,7 +88,7 @@ return response()
 
 ```rust
 use axum::{Json, http::StatusCode};
-use inertiaui_notifications_core::toast::{Toast, ToastResponseExt};
+use inertiaui_notifications::toast::{Toast, ToastResponseExt};
 use serde_json::json;
 
 let copied = Json(json!({"copied": true})).with_toasts([

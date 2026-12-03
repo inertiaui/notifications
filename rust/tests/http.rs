@@ -4,7 +4,7 @@ use axum::{
     http::{Request, StatusCode, header},
     response::Response,
 };
-use inertiaui_notifications_core::{
+use inertiaui_notifications::{
     Broadcast, DEFAULT_PREFIX, InboxMessage, NotificationCenter, Recipient, router,
 };
 use serde_json::{Value, json};
@@ -318,7 +318,7 @@ async fn opening_push_marks_only_the_recipient_row_and_handles_inertia_locations
 
 #[tokio::test]
 async fn push_worker_and_signed_device_survive_subsequent_requests_until_an_account_switch() {
-    use inertiaui_notifications_core::push::{PushConfig, Vapid, WORKER_SCRIPT};
+    use inertiaui_notifications::push::{PushConfig, Vapid, WORKER_SCRIPT};
     let (public, private) = Vapid::generate_keys().unwrap();
     let mut center = center()
         .await
@@ -438,7 +438,7 @@ async fn team_routes_use_the_authorized_context_and_push_clicks_use_a_stable_pat
         .unwrap()
         .unwrap();
     let id = item["id"].as_str().unwrap();
-    let app = inertiaui_notifications_core::router_at(center.clone(), "/teams/{team}/inbox");
+    let app = inertiaui_notifications::router_at(center.clone(), "/teams/{team}/inbox");
     let share = center
         .shared_prop_at(&user, None, "/teams/a/inbox")
         .await

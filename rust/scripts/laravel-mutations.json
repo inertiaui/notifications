@@ -1,19 +1,19 @@
 [
     {
         "name": "signing out keeps the browser's push device",
-        "file": "../../laravel/src/laravel_push.rs",
+        "file": "../../src/adapter/push.rs",
         "old": "if center.push.is_some()\n            && let Some(cookie)",
         "new": "if false\n            && let Some(cookie)"
     },
     {
         "name": "the app's toast defaults are ignored",
-        "file": "../../laravel/src/lib.rs",
+        "file": "../../src/adapter.rs",
         "old": "if request.extensions().get::<ToastConfig>().is_none()\n                && let Some(config) = request",
         "new": "if false\n                && let Some(config) = request"
     },
     {
         "name": "invalid toasts flash without an error",
-        "file": "../../laravel/src/laravel_toast.rs",
+        "file": "../../src/adapter/toast.rs",
         "old": "flashed.push(&self.0)?;",
         "new": "let _ = flashed.push(&self.0);"
     }

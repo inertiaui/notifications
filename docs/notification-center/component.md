@@ -168,7 +168,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::{CenterConfig, InboxTab};
+use inertiaui_notifications::{CenterConfig, InboxTab};
 
 let inbox = config.section_mut::<CenterConfig>();
 inbox.tabs.insert("production".into(), InboxTab {
@@ -206,7 +206,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::CenterConfig;
+# use inertiaui_notifications::CenterConfig;
 let inbox = config.section_mut::<CenterConfig>();
 for (key, label) in [("comments", "Comments"), ("billing", "Billing"), ("deployments", "Deployments")] {
     inbox.category_filter.insert(key.into(), label.into());
@@ -233,7 +233,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::CenterConfig;
+# use inertiaui_notifications::CenterConfig;
 let inbox = config.section_mut::<CenterConfig>();
 for (key, label) in [("comments", "Comments"), ("review", "Reviews"), ("versions", "Versions")] {
     inbox.category_filter.insert(key.into(), label.into());
@@ -261,7 +261,7 @@ return InboxMessage::make(':name commented on issue #:number', [
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 # let comment = Comment::default();
 let message = InboxMessage::new(":name commented on issue #:number")
     .title_param("name", comment.author_name.as_str())
@@ -297,7 +297,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::CenterConfig;
+# use inertiaui_notifications::CenterConfig;
 config.section_mut::<CenterConfig>().actions = vec!["archive".into(), "delete".into()];
 ```
 
@@ -375,7 +375,7 @@ return $message->mention($reply->mentionedUsers->contains($notifiable));
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 # let reply = Reply::default();
 let mut message = InboxMessage::new(":name replied in “:title”")
     .title_param("name", reply.author_name.as_str())
@@ -431,7 +431,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::CenterConfig;
+# use inertiaui_notifications::CenterConfig;
 config.section_mut::<CenterConfig>().selectable = false;
 ```
 
@@ -473,7 +473,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::CenterConfig;
+# use inertiaui_notifications::CenterConfig;
 let preferences = &mut config.section_mut::<CenterConfig>().preferences;
 preferences.pause_enabled = true;
 preferences.pause_presets = vec![15.into(), 60.into(), 240.into(), "tomorrow".into()];

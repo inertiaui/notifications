@@ -1,6 +1,14 @@
-//! Core library for Inertia Notifications for Laravel Rust.
+//! Inertia Notifications for Laravel Rust: toasts, a notification center, notification
+//! preferences, digests and Web Push for Inertia apps, with the same Vue and React components as
+//! Inertia Notifications for Laravel PHP.
+//!
+//! The default `laravel` feature registers the Laravel service provider, the Inertia middleware and
+//! the inbox notification channel. Without it, the crate serves the notification center from a
+//! plain axum app.
 #![warn(missing_docs)]
 
+#[cfg(feature = "laravel")]
+mod adapter;
 pub mod announcement;
 mod center;
 mod delivery;
@@ -14,9 +22,15 @@ pub mod push;
 pub mod store;
 pub mod toast;
 
+#[cfg(feature = "laravel")]
+pub use adapter::{
+    Announcement, Inbox, InboxDelivery, InboxPage, InboxRoute, Notifications, PushDevice, Toast,
+    authorize_inbox, broadcast, inertia_with_toasts, middleware, scroll, shared_inbox,
+};
 pub use center::*;
 pub use endpoints::{router, router_at};
 pub use inbox::{InboxCounts, InboxMessage};
+pub use toast::{ToastAction, ToastConfig, ToastFake, ToastPosition, ToastType, translated};
 
 /// Starts a write transaction. `BEGIN IMMEDIATE` takes SQLite's write lock up front, so two
 /// writers never deadlock while upgrading a read lock. A connection that is already in a

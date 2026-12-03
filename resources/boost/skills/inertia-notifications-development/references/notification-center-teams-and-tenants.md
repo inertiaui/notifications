@@ -94,7 +94,7 @@ Route::prefix('{current_team}')
 
 ```rust
 // Mount the inbox under a team-specific path.
-let routes = inertiaui_notifications_core::router_at(center.clone(), "/teams/{team}/inbox");
+let routes = inertiaui_notifications::router_at(center.clone(), "/teams/{team}/inbox");
 
 // In the Inertia handler, after checking membership of the team in this URL:
 recipient.context = Some(format!("team:{}", team.id));

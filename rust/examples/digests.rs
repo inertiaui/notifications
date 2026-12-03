@@ -2,7 +2,7 @@
 //! `cargo run --example digests -- notifications.sqlite outbox.sqlite [--demo]`
 use std::{error::Error, path::Path};
 
-use inertiaui_notifications_core::{
+use inertiaui_notifications::{
     digest::{DigestBatch, DigestMailOptions, DigestMessage, DigestQueue},
     inbox::InboxScope,
     preferences::{
@@ -192,7 +192,7 @@ async fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use inertiaui_notifications_core::digest::DigestItem;
+    use inertiaui_notifications::digest::DigestItem;
 
     #[tokio::test]
     async fn repeated_or_partially_overlapping_batches_spool_each_item_once() -> Result<()> {
