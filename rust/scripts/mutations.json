@@ -88,5 +88,23 @@
         "file": "src/push/mod.rs",
         "old": ".field(\"auth\", &crate::Redacted)",
         "new": ".field(\"auth\", &self.auth)"
+    },
+    {
+        "name": "a digest batch that fails to load stops the run",
+        "file": "src/digest.rs",
+        "old": "Err(error) => Some(error.to_string()),",
+        "new": "Err(error) => return Err(error),"
+    },
+    {
+        "name": "a failed digest batch keeps its lease",
+        "file": "src/digest.rs",
+        "old": "SET lease=NULL,lease_until=NULL WHERE lease=?",
+        "new": "SET lease=lease WHERE lease=?"
+    },
+    {
+        "name": "announcements accept a key",
+        "file": "src/announcement.rs",
+        "old": "if message.key.is_some()",
+        "new": "if false && message.key.is_some()"
     }
 ]
