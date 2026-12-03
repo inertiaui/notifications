@@ -255,7 +255,7 @@ impl InboxStore {
 
     /// Create the inbox tables, indexes and cleanup trigger when they do not exist yet.
     pub async fn migrate(&self) -> Result<(), sqlx::Error> {
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         sqlx::raw_sql(SCHEMA).execute(&mut *tx).await?;
         tx.commit().await
     }
@@ -530,7 +530,7 @@ impl InboxStore {
         import: Option<(i64, Option<i64>)>,
     ) -> Result<RecordOutcome, sqlx::Error> {
         message.validate()?;
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         let owner = scope.owner.as_str();
         let at = import.map_or_else(now, |s| s.0);
         let key = message.key.as_ref().or(message.once.as_ref());
@@ -814,7 +814,7 @@ impl InboxStore {
         scope: &InboxScope,
         id: &str,
     ) -> Result<Option<ReadNotification>, sqlx::Error> {
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         let at = now();
         let Some(mut item) = get_item(&mut tx, scope, id, at).await? else {
             return Ok(None);
@@ -844,7 +844,7 @@ impl InboxStore {
         id: &str,
         action: Mutation,
     ) -> Result<Option<Value>, sqlx::Error> {
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         let at = now();
         let Some(mut target) = get_item(&mut tx, scope, id, at).await? else {
             return Ok(None);
@@ -995,7 +995,7 @@ impl InboxStore {
         if let Mutation::Snooze(until) = action {
             iso(until)?;
         }
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         let mut q = visible(scope, at, false, Projection::Item)?;
         q.push("SELECT * FROM visible WHERE id IN (SELECT value FROM json_each(")
             .push_bind(encode(&ids)?)
@@ -1128,7 +1128,7 @@ impl InboxStore {
         by_key: bool,
     ) -> Result<u64, sqlx::Error> {
         // Routing/delivery metadata belongs to the stored event. Replace only the content that readers see.
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         let mut q = QueryBuilder::new("SELECT pk,message FROM iun_items WHERE owner IS NOT NULL");
         if let Some(owner) = owner {
             q.push(" AND owner=").push_bind(owner.to_owned());
@@ -1173,7 +1173,7 @@ impl InboxStore {
         key: &str,
         change: KeyChange<'_>,
     ) -> Result<Vec<ChangedItem>, sqlx::Error> {
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         let rows = sqlx::query(
             "SELECT i.*, s.read, s.seen, s.archived, s.snoozed, s.result,
                     (m.group_key IS NOT NULL) AS muted
@@ -1300,7 +1300,7 @@ impl InboxStore {
 
     /// Reopen due personal notifications atomically; overlapping runs return each restored row once.
     pub async fn unsnooze_due_items(&self, at: i64) -> Result<Vec<ChangedItem>, sqlx::Error> {
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         let rows = sqlx::query(
             "SELECT i.*, s.read, s.seen, s.archived, s.snoozed, s.result,
                     (m.group_key IS NOT NULL) AS muted

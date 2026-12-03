@@ -308,7 +308,7 @@ impl PushService {
         let hash = fingerprint(request.endpoint.as_bytes());
         let agent = agent.map(|value| value.chars().take(1000).collect::<String>());
         let now = Timestamp::now().as_millisecond();
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         if request.refresh {
             let exists: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM inertiaui_push_devices WHERE owner=? AND endpoint_hash=?)")
                 .bind(owner).bind(current_hash).fetch_one(&mut *tx).await?;
@@ -388,7 +388,7 @@ impl PushService {
         current_hash: &str,
         signed_in_owner: Option<&str>,
     ) -> Result<bool, PushError> {
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         let owner: Option<String> =
             sqlx::query_scalar("SELECT owner FROM inertiaui_push_devices WHERE endpoint_hash=?")
                 .bind(current_hash)

@@ -497,3 +497,35 @@ async fn persistence_and_account_wide_updates_return_committed_snapshots() {
     inbox.pool.close().await;
     std::fs::remove_file(file).unwrap();
 }
+
+#[tokio::test]
+async fn the_center_writes_inside_a_transaction_that_the_application_holds_open() {
+    // Laravel's `refresh_database` runs each test on one connection, inside a transaction that it
+    // never commits.
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .after_connect(|connection, _| {
+            Box::pin(async move {
+                std::mem::forget(sqlx::Connection::begin(connection).await?);
+                Ok(())
+            })
+        })
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
+    let center = NotificationCenter::new(pool);
+    center.migrate().await.unwrap();
+
+    let recipient = Recipient::new("user", 1);
+    center
+        .deliver(
+            &recipient,
+            "1",
+            "invoice-paid",
+            &InboxMessage::new("Invoice paid"),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(center.counts_for(&recipient).await.unwrap().unread, 1);
+}

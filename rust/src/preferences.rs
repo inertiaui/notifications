@@ -878,7 +878,7 @@ impl PreferenceStore {
         now: Timestamp,
         change: impl FnOnce(&mut StoredPreferences) -> Result<(), PreferenceError>,
     ) -> Result<StoredPreferences, PreferenceError> {
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         let before = Self::load(&mut tx, owner).await?;
         let mut after = before.clone();
         change(&mut after)?;
