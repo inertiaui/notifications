@@ -109,6 +109,11 @@ impl Vapid {
         &self.public_key
     }
 
+    /// Return the `mailto:` or `https://` contact that push services may reach.
+    pub fn subject(&self) -> &str {
+        &self.subject
+    }
+
     /// Return the `Authorization` header of a push to this endpoint, with a token that expires
     /// at `expires_at`, in seconds since the Unix epoch. An endpoint without HTTPS or a host
     /// returns [`PushError::Validation`].

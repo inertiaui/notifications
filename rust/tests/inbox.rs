@@ -7,23 +7,15 @@ use inertiaui_notifications::{
     store::InboxStore,
 };
 use jiff::Timestamp;
+use laravel::db;
 use serde_json::{Value, json};
-use sqlx::sqlite::SqlitePoolOptions;
 
-async fn store() -> InboxStore {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-    let inbox = InboxStore::new(pool);
-    inbox.migrate().await.unwrap();
-    inbox
-}
+mod common;
+use common::application;
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn inbox_retries_collapse_and_replacements_preserve_delivery_identity() {
-    let inbox = store().await;
+    let inbox = InboxStore::new();
     let scope = InboxScope::new("one");
     let grouped = InboxMessage::new(":actors commented")
         .group("pr")
@@ -112,9 +104,9 @@ fn inbox_text_replaces_booleans_and_null_as_laravel_does() {
     );
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn retracting_by_id_deletes_only_the_owners_notification() {
-    let inbox = store().await;
+    let inbox = InboxStore::new();
     let message = InboxMessage::new("Invoice paid");
     inbox.record("one", "7", "invoice", &message).await.unwrap();
     inbox.record("two", "7", "invoice", &message).await.unwrap();
@@ -125,9 +117,8 @@ async fn retracting_by_id_deletes_only_the_owners_notification() {
     assert!(inbox.find_notification("two", "7").await.unwrap().is_some());
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn announcements_reject_options_that_only_apply_to_one_recipient() {
-    let inbox = store().await;
     let message = InboxMessage::new("Maintenance tonight").group("ops");
     for rejected in [
         message.clone().key("maintenance"),
@@ -140,21 +131,17 @@ async fn announcements_reject_options_that_only_apply_to_one_recipient() {
             .unless_read_within(30, vec!["mail".into()])
             .unwrap(),
     ] {
-        assert!(Announcement::new(rejected).publish(&inbox).await.is_err());
+        assert!(Announcement::new(rejected).publish().await.is_err());
     }
-    let id = Announcement::new(message).publish(&inbox).await.unwrap();
-    let stored: Vec<String> = sqlx::query_scalar("SELECT id FROM iun_items")
-        .fetch_all(&inbox.pool)
-        .await
-        .unwrap();
+    let id = Announcement::new(message).publish().await.unwrap();
+    let stored: Vec<String> = db::table("iun_items").pluck("id").await.unwrap();
     assert_eq!(stored, [id]);
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn inbox_scope_pagination_translation_counts_and_filters() {
-    let inbox = store().await;
-    let center = NotificationCenter::new(inbox.pool.clone());
-    center.preferences.migrate().await.unwrap();
+    let inbox = InboxStore::new();
+    let center = NotificationCenter::new();
     let mut recipient = Recipient::new("user", 1);
     recipient.context = Some("acme".into());
     recipient.audiences.push("staff".into());
@@ -182,17 +169,17 @@ async fn inbox_scope_pagination_translation_counts_and_filters() {
     }
     let staff = Announcement::new(InboxMessage::new("notice").category("news").context("acme"))
         .audience("staff")
-        .publish(&inbox)
+        .publish()
         .await
         .unwrap();
     let restricted = Announcement::new(InboxMessage::new("secret"))
         .audience("owners")
-        .publish(&inbox)
+        .publish()
         .await
         .unwrap();
     let expired = Announcement::new(InboxMessage::new("expired"))
         .expires_at(1)
-        .publish(&inbox)
+        .publish()
         .await
         .unwrap();
     let counts = center.counts_for(&recipient).await.unwrap();
@@ -281,9 +268,9 @@ async fn inbox_scope_pagination_translation_counts_and_filters() {
     assert!(inbox.find(&scope, &staff).await.unwrap().is_none());
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn inbox_batch_and_bulk_apply_to_visible_rows_with_tie_breaks() {
-    let inbox = store().await;
+    let inbox = InboxStore::new();
     let mut scope = InboxScope::new("me");
     scope.context = Some("team".into());
     let msg = InboxMessage::new("hi").group("room");
@@ -333,7 +320,7 @@ async fn inbox_batch_and_bulk_apply_to_visible_rows_with_tie_breaks() {
         true
     );
     let ann = Announcement::new(InboxMessage::new("everyone"))
-        .publish(&inbox)
+        .publish()
         .await
         .unwrap();
     let other = InboxScope::new("other");
@@ -348,9 +335,9 @@ async fn inbox_batch_and_bulk_apply_to_visible_rows_with_tie_breaks() {
     assert!(inbox.find(&other, &ann).await.unwrap().is_some());
 }
 
-#[tokio::test]
+#[laravel::test(app = application)]
 async fn inbox_results_snooze_and_counting_the_throttle_once() {
-    let inbox = store().await;
+    let inbox = InboxStore::new();
     let scope = InboxScope::new("me");
     let msg = InboxMessage::new("accept")
         .category("invitations")
@@ -415,21 +402,10 @@ async fn inbox_results_snooze_and_counting_the_throttle_once() {
     assert!(item["readAt"].is_null() && item["snoozedUntil"].is_null() && item["seenAt"].is_null());
 }
 
-#[tokio::test]
-async fn persistence_and_account_wide_updates_return_committed_snapshots() {
+#[laravel::test(app = application)]
+async fn account_wide_updates_return_committed_snapshots() {
     use inertiaui_notifications::store::KeyChange;
-    use sqlx::sqlite::SqliteConnectOptions;
-    let file = std::env::temp_dir().join(format!("inertia-inbox-{}.sqlite", uuid::Uuid::new_v4()));
-    let options = SqliteConnectOptions::new()
-        .filename(&file)
-        .create_if_missing(true);
-    let pool = SqlitePoolOptions::new()
-        .max_connections(4)
-        .connect_with(options.clone())
-        .await
-        .unwrap();
-    let inbox = InboxStore::new(pool);
-    inbox.migrate().await.unwrap();
+    let inbox = InboxStore::new();
     let message = InboxMessage::new("invite")
         .key("invitation")
         .context("acme");
@@ -439,12 +415,6 @@ async fn persistence_and_account_wide_updates_return_committed_snapshots() {
     );
     assert_ne!(a.unwrap().changed, b.unwrap().changed);
     inbox.record("b", "first", "event", &message).await.unwrap();
-    inbox.pool.close().await;
-    let pool = SqlitePoolOptions::new()
-        .connect_with(options)
-        .await
-        .unwrap();
-    let inbox = InboxStore::new(pool);
     assert!(
         !inbox
             .record("a", "first", "event", &message)
@@ -494,38 +464,4 @@ async fn persistence_and_account_wide_updates_return_committed_snapshots() {
     assert_eq!(retracted[0].item["id"], "first");
     assert!(inbox.lookup("a", "first").await.unwrap().is_none());
     assert!(inbox.lookup("b", "first").await.unwrap().is_some());
-    inbox.pool.close().await;
-    std::fs::remove_file(file).unwrap();
-}
-
-#[tokio::test]
-async fn the_center_writes_inside_a_transaction_that_the_application_holds_open() {
-    // Laravel's `refresh_database` runs each test on one connection, inside a transaction that it
-    // never commits.
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .after_connect(|connection, _| {
-            Box::pin(async move {
-                std::mem::forget(sqlx::Connection::begin(connection).await?);
-                Ok(())
-            })
-        })
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-    let center = NotificationCenter::new(pool);
-    center.migrate().await.unwrap();
-
-    let recipient = Recipient::new("user", 1);
-    center
-        .deliver(
-            &recipient,
-            "1",
-            "invoice-paid",
-            &InboxMessage::new("Invoice paid"),
-        )
-        .await
-        .unwrap();
-
-    assert_eq!(center.counts_for(&recipient).await.unwrap().unread, 1);
 }

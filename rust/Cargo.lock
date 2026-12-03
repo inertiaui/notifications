@@ -1399,7 +1399,7 @@ dependencies = [
 
 [[package]]
 name = "inertiaui-notifications"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -1416,7 +1416,6 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_path_to_error",
- "sqlx",
  "thiserror",
  "tokio",
  "tower",
@@ -1880,6 +1879,7 @@ dependencies = [
  "sqlx-core",
  "tempfile",
  "thiserror",
+ "time",
  "tokio",
  "tracing",
  "ulid",

@@ -437,7 +437,7 @@ impl InboxMessage {
         mut self,
         minutes: u32,
         channels: Vec<String>,
-    ) -> Result<Self, sqlx::Error> {
+    ) -> laravel::Result<Self> {
         if channels.iter().any(|channel| channel == "inbox") {
             return Err(invalid(
                 "the inbox channel cannot wait for itself to be read",
@@ -447,7 +447,7 @@ impl InboxMessage {
         self.waiting_channels = channels;
         Ok(self)
     }
-    pub(crate) fn validate(&self) -> Result<(), sqlx::Error> {
+    pub(crate) fn validate(&self) -> laravel::Result<()> {
         if self.collapse_minutes.is_some()
             && (self.group.is_none() || self.key.is_some() || self.once.is_some())
         {
@@ -596,10 +596,16 @@ pub(crate) struct ItemState {
     pub result: Option<Value>,
 }
 
-pub(crate) fn invalid(text: impl Into<String>) -> sqlx::Error {
-    sqlx::Error::Protocol(text.into())
+/// Input the store refuses, such as an unknown action index. The JSON endpoints answer it with
+/// a 422 response.
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
+pub(crate) struct Invalid(pub(crate) String);
+
+pub(crate) fn invalid(text: impl Into<String>) -> laravel::Error {
+    laravel::Error::new(422, Invalid(text.into()))
 }
-pub(crate) fn iso(seconds: i64) -> Result<String, sqlx::Error> {
+pub(crate) fn iso(seconds: i64) -> laravel::Result<String> {
     Timestamp::from_second(seconds)
         .map(|t| t.to_string())
         .map_err(|e| invalid(e.to_string()))
@@ -609,7 +615,7 @@ pub(crate) fn revision() -> i64 {
 }
 
 impl Item {
-    pub fn serialize(&self, scope: &InboxScope, revision: i64) -> Result<Value, sqlx::Error> {
+    pub fn serialize(&self, scope: &InboxScope, revision: i64) -> laravel::Result<Value> {
         let message = &self.message;
         let actor = message.actor.as_ref().map(Actor::wire);
         let (actors, actor_count) = if self.collapsed {

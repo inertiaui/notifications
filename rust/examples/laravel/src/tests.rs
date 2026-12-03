@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 #[tokio::test]
 async fn session_inbox_partial_reload_scroll_and_redirect_flash() {
     let database = tempfile::tempdir().unwrap();
-    let app = configure(Notifications::sqlite())
+    let app = configure(Notifications::default())
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env(
             "DATABASE_URL",
@@ -186,7 +186,7 @@ async fn session_inbox_partial_reload_scroll_and_redirect_flash() {
 #[ignore = "requires the local frontend build"]
 async fn laravel_serves_the_frontend_build() -> laravel::Result<()> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let app = configure(Notifications::sqlite())
+    let app = configure(Notifications::default())
         .for_testing(root)
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_env("DB_MAX_CONNECTIONS", "1")
@@ -208,11 +208,7 @@ async fn laravel_serves_the_frontend_build() -> laravel::Result<()> {
 async fn configured_center_serves_public_worker_at_its_own_prefix() -> laravel::Result<()> {
     let (public, private) = Vapid::generate_keys()?;
     let push = PushConfig::new(&public, &private, "mailto:demo@example.test")?;
-    let pool = sqlx::sqlite::SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await?;
-    let mut center = NotificationCenter::new(pool).with_push(push, &[19; 32])?;
+    let mut center = NotificationCenter::new().with_push(push, &[19; 32])?;
     center.config.prefix = "/alerts".to_string();
     let app = configure(Notifications::new(center))
         .for_testing(env!("CARGO_MANIFEST_DIR"))
@@ -285,7 +281,7 @@ async fn synchronous_toast_only_flashes_a_new_delivery_to_the_current_user() -> 
         Ok(Redirect::to("/"))
     }
     let database = tempfile::tempdir()?;
-    let app = configure(Notifications::sqlite())
+    let app = configure(Notifications::default())
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env(
             "DATABASE_URL",
@@ -350,7 +346,7 @@ async fn controller_toasts_stay_in_their_sessions_across_overlapping_requests()
     let config = ToastConfig::default()
         .configure_using(|toast| toast.duration(7_500))
         .translator(|key, _| format!("Saved {key}"));
-    let app = configure(Notifications::sqlite())
+    let app = configure(Notifications::default())
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_env("DB_MAX_CONNECTIONS", "1")
@@ -437,7 +433,7 @@ async fn controller_toasts_reach_json_headers_with_the_configured_defaults_and_i
         Toast::success("Saved").flash()?;
         Ok(axum::Json(json!({"saved": true})))
     }
-    let app = configure(Notifications::sqlite())
+    let app = configure(Notifications::default())
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_env("DB_MAX_CONNECTIONS", "1")
@@ -478,7 +474,7 @@ async fn flashing_an_invalid_toast_returns_an_error() {
             .flash();
         axum::Json(json!({"invalid": flashed.is_err()}))
     }
-    let app = configure(Notifications::sqlite())
+    let app = configure(Notifications::default())
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_env("DB_MAX_CONNECTIONS", "1")

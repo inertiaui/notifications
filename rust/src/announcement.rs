@@ -1,9 +1,7 @@
 //! Announcements: one stored message shown to every recipient in its audience.
-use crate::{
-    inbox::{History, InboxMessage, invalid, iso},
-    store::InboxStore,
-};
+use crate::inbox::{History, InboxMessage, invalid, iso};
 use jiff::Timestamp;
+use laravel::db::{self, values};
 use uuid::Uuid;
 
 /// A single published row with independent state for each eligible recipient.
@@ -44,7 +42,7 @@ impl Announcement {
     /// Fails when an action has a result, the message uses an option that only applies when
     /// sending to one recipient (`key`, `once`, `collapse`, `mention`, `push` or
     /// `unless_read_within`), or the expiry is not a valid timestamp.
-    pub async fn publish(&self, store: &InboxStore) -> Result<String, sqlx::Error> {
+    pub async fn publish(&self) -> laravel::Result<String> {
         if self.message.actions.iter().any(|a| !a["result"].is_null()) {
             return Err(invalid("announcement actions cannot have a result"));
         }
@@ -63,24 +61,19 @@ impl Announcement {
         }
         self.expires_at.map(iso).transpose()?;
         let id = Uuid::new_v4().to_string();
-        let encoded =
-            serde_json::to_string(&self.message).map_err(|e| sqlx::Error::Encode(Box::new(e)))?;
-        let history = serde_json::to_string(&History::default())
-            .map_err(|e| sqlx::Error::Encode(Box::new(e)))?;
-        sqlx::query(
-            " INSERT INTO iun_items(id, kind, category, context, message, history, created,
-             audience, expires) VALUES(?,'announcement',?,?,?,?,?,?,?)",
-        )
-        .bind(&id)
-        .bind(&self.message.category)
-        .bind(&self.message.context)
-        .bind(encoded)
-        .bind(history)
-        .bind(Timestamp::now().as_second())
-        .bind(&self.audience)
-        .bind(self.expires_at)
-        .execute(&store.pool)
-        .await?;
+        db::table("iun_items")
+            .insert(values! {
+                id: id.as_str(),
+                kind: "announcement",
+                category: message.category.as_deref(),
+                context: message.context.as_deref(),
+                message: db::Value::json(message),
+                history: db::Value::json(History::default()),
+                created: Timestamp::now().as_second(),
+                audience: self.audience.as_deref(),
+                expires: self.expires_at,
+            })
+            .await?;
         Ok(id)
     }
 }

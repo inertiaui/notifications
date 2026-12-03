@@ -19,7 +19,6 @@ use laravel::notification::{self, Receives};
 use laravel::session::Session;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sqlx::SqlitePool;
 use tower::ServiceExt;
 
 mod announcement;
@@ -38,7 +37,6 @@ pub struct InboxRoute(#[serde(with = "StoredRecipient")] pub Recipient);
 
 impl InboxRoute {
     /// Route to a Laravel model using the same morph type and identifier as the session guard.
-    #[cfg(feature = "database-sqlite")]
     pub fn for_model<U: laravel::model::Model + Authenticatable>(user: &U) -> Self
     where
         U::Id: std::fmt::Display,
@@ -208,42 +206,26 @@ impl Inbox {
     }
 }
 
-#[derive(Clone, Debug)]
-enum CenterSource {
-    RegisteredPool,
-    #[cfg(feature = "database-sqlite")]
-    AppDatabase,
-    Configured(Box<NotificationCenter>),
-}
-
-/// Serve the inbox using the application's SQLite connection, a registered pool, or a prepared center.
+/// Serve the inbox from the application's default database connection, and register the
+/// notification tables' migrations and the package's console commands.
 pub struct Notifications<U> {
-    source: CenterSource,
+    center: NotificationCenter,
     user: PhantomData<fn() -> U>,
 }
 
 impl<U> std::fmt::Debug for Notifications<U> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Notifications")
-            .field("source", &self.source)
+            .field("center", &self.center)
             .finish_non_exhaustive()
     }
 }
 
 impl<U> Notifications<U> {
-    /// Use the writer pool of Laravel's default SQLite connection.
-    #[cfg(feature = "database-sqlite")]
-    pub fn sqlite() -> Self {
-        Self {
-            source: CenterSource::AppDatabase,
-            user: PhantomData,
-        }
-    }
-
-    /// Use a prepared center, including its pool, push service, device key and route prefix.
+    /// Use a prepared center, including its push service, device key and configuration.
     pub fn new(center: NotificationCenter) -> Self {
         Self {
-            source: CenterSource::Configured(Box::new(center)),
+            center,
             user: PhantomData,
         }
     }
@@ -251,10 +233,7 @@ impl<U> Notifications<U> {
 
 impl<U> Default for Notifications<U> {
     fn default() -> Self {
-        Self {
-            source: CenterSource::RegisteredPool,
-            user: PhantomData,
-        }
+        Self::new(NotificationCenter::new())
     }
 }
 
@@ -262,30 +241,16 @@ struct InboxApi(axum::Router);
 
 impl<U: Authenticatable + Receives<Inbox>> ServiceProvider for Notifications<U> {
     fn config(&self, config: &mut Config, _env: &Env) {
-        config.set(match &self.source {
-            CenterSource::Configured(center) => center.config.clone(),
-            _ => CenterConfig::default(),
-        });
+        config.set(self.center.config.clone());
     }
 
     fn register(&self, app: &mut Registrar) {
         app.commands().discover(env!("CARGO_CRATE_NAME"));
-        let source = self.source.clone();
+        app.migrations().add(crate::migrations());
+        let center = self.center.clone();
         app.singleton(move |app| {
-            let source = source.clone();
+            let mut center = center.clone();
             async move {
-                let mut center = match source {
-                    CenterSource::Configured(center) => *center,
-                    CenterSource::RegisteredPool => {
-                        NotificationCenter::new((*app.resolve::<SqlitePool>().await?).clone())
-                    }
-                    #[cfg(feature = "database-sqlite")]
-                    CenterSource::AppDatabase => NotificationCenter::new(
-                        laravel::db::default_connection_for::<sqlx::Sqlite>()?
-                            .native_pool()
-                            .await?,
-                    ),
-                };
                 center.config = app.config().section::<CenterConfig>().clone();
                 Ok(center.with_broadcaster(broadcast))
             }
@@ -314,7 +279,7 @@ impl<U: Authenticatable + Receives<Inbox>> ServiceProvider for Notifications<U> 
     }
 
     async fn boot(&self, app: &Container) -> laravel::Result<()> {
-        app.resolve::<NotificationCenter>().await?.migrate().await?;
+        app.resolve::<NotificationCenter>().await?.validate()?;
         Ok(())
     }
 }

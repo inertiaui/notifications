@@ -41,7 +41,7 @@ assert!(saved.allows("comments", "mail"));
 
 :::
 
-Use the application’s normal preference configuration in the test. The Rust service provider migrates the test database at boot. Resolve the registered `NotificationCenter` from the application and use the same recipient as the test user’s inbox route. PHP’s `InteractsWithNotificationCenter` trait adds the preference assertions to a Pest or PHPUnit test. [Notification center test setup](/notification-center/testing)
+Use the application’s normal preference configuration in the test. The Rust service provider registers the package migrations, so `refresh_database` creates the tables in each test's database. Resolve the registered `NotificationCenter` from the application and use the same recipient as the test user’s inbox route. PHP’s `InteractsWithNotificationCenter` trait adds the preference assertions to a Pest or PHPUnit test. [Notification center test setup](/notification-center/testing)
 
 PHP’s `assertPreferenceSet` requires a configured category and a channel it offers. When testing the Rust store directly, use a configured key in the assertion. Unknown categories allow delivery by design.
 

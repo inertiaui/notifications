@@ -11,7 +11,7 @@ Laravel PHP and Laravel Rust serve the same Inertia responses to the Vue and Rea
 | --- | --- | --- |
 | Language | PHP 8.3+ | Rust 1.99+ (edition 2024) |
 | Framework and adapter | Laravel 12 or 13 and Inertia Laravel 3.8+ | Any 0.1 release of [`laravel-rust`](https://github.com/laravel/rust-framework), and `inertia-laravel-rust` 0.1.1 or later. |
-| Notification storage | Laravel database connection. The package tests SQLite, MySQL and PostgreSQL. | SQLite via SQLx. An app with another primary database can supply a separate SQLite pool for notifications. |
+| Notification storage | Laravel database connection. The package tests SQLite, MySQL and PostgreSQL. | The application's default Laravel Rust database connection. The crate tests SQLite, PostgreSQL, MySQL and MariaDB. |
 
 ## Frontend
 

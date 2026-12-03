@@ -2,10 +2,10 @@ use std::{future::Future, pin::Pin, time::Duration};
 
 use futures_util::future::try_join_all;
 use jiff::Timestamp;
+use laravel::db::{self, col, values};
 use reqwest::{Client, redirect::Policy};
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::{Row, sqlite::SqliteRow};
 use url::Url;
 
 use super::{PushError, PushPayload, PushService, encrypt};
@@ -151,6 +151,28 @@ impl DeliveryResult {
     }
 }
 
+/// A subscribed browser, with the keys that encrypt its pushes.
+#[derive(db::FromRow)]
+struct DeviceKeys {
+    id: i64,
+    revision: i64,
+    endpoint: String,
+    p256dh: Vec<u8>,
+    auth: Vec<u8>,
+    expires_at: Option<i64>,
+    vapid_key: String,
+}
+
+/// A queued push that a worker claimed.
+#[derive(db::FromRow)]
+struct Job {
+    id: i64,
+    owner: String,
+    delivery_id: String,
+    payload: String,
+    attempts: i64,
+}
+
 impl PushService {
     /// Sends to all of the owner's current devices and reports each service's response.
     pub async fn send(
@@ -158,8 +180,20 @@ impl PushService {
         owner: &str,
         payload: &PushPayload,
     ) -> Result<Vec<DeliveryResult>, PushError> {
-        let devices = sqlx::query("SELECT id, revision, endpoint, p256dh, auth, expires_at, vapid_key FROM inertiaui_push_devices WHERE owner=? ORDER BY id")
-            .bind(owner).fetch_all(&self.pool).await?;
+        let devices = db::table("inertiaui_push_devices")
+            .select([
+                "id",
+                "revision",
+                "endpoint",
+                "p256dh",
+                "auth",
+                "expires_at",
+                "vapid_key",
+            ])
+            .filter(col("owner").eq(owner))
+            .order_by("id")
+            .get::<DeviceKeys>()
+            .await?;
         if devices.is_empty() {
             return Ok(Vec::new());
         }
@@ -177,34 +211,28 @@ impl PushService {
     async fn send_one(
         &self,
         owner: &str,
-        device: SqliteRow,
+        device: DeviceKeys,
         json: &str,
         topic: &str,
         now: Timestamp,
     ) -> Result<DeliveryResult, PushError> {
-        let id: i64 = device.try_get("id")?;
-        let revision: i64 = device.try_get("revision")?;
-        let expires_at: Option<i64> = device.try_get("expires_at")?;
-        let vapid: &str = device.try_get("vapid_key")?;
         let mut result = DeliveryResult {
-            device_id: id,
+            device_id: device.id,
             status: None,
             reason: None,
             removed: false,
         };
-        let expired = expires_at.is_some_and(|expires| expires < now.as_millisecond());
+        let expired = device
+            .expires_at
+            .is_some_and(|expires| expires < now.as_millisecond());
         if expired {
             result.reason = Some("The subscription expired.".into());
-        } else if let Ok(endpoint) = self.config.endpoint(device.try_get("endpoint")?) {
-            if vapid != self.config.vapid.public_key() {
+        } else if let Ok(endpoint) = self.config.endpoint(&device.endpoint) {
+            if device.vapid_key != self.config.vapid.public_key() {
                 result.reason =
                     Some("The browser subscribed with another VAPID public key.".into());
             } else {
-                let body = encrypt(
-                    json.as_bytes(),
-                    device.try_get("p256dh")?,
-                    device.try_get("auth")?,
-                )?;
+                let body = encrypt(json.as_bytes(), &device.p256dh, &device.auth)?;
                 let authorization = self
                     .config
                     .vapid
@@ -230,16 +258,18 @@ impl PushService {
         }
         if expired || matches!(result.status, Some(404 | 410)) {
             // A browser may renew or transfer this endpoint while the service answers.
-            result.removed = sqlx::query(
-                "DELETE FROM inertiaui_push_devices WHERE id=? AND owner=? AND revision=?",
-            )
-            .bind(id)
-            .bind(owner)
-            .bind(revision)
-            .execute(&self.pool)
-            .await?
-            .rows_affected()
-                != 0;
+            let removed = crate::write(async || {
+                db::table("inertiaui_push_devices")
+                    .filter(
+                        col("id").eq(device.id)
+                            & col("owner").eq(owner)
+                            & col("revision").eq(device.revision),
+                    )
+                    .delete()
+                    .await
+            })
+            .await?;
+            result.removed = removed != 0;
         }
         Ok(result)
     }
@@ -252,8 +282,7 @@ impl PushService {
         payload: &PushPayload,
         delay_minutes: u32,
     ) -> Result<bool, PushError> {
-        let inbox = InboxStore::new(self.pool.clone());
-        let Some(stored) = inbox.lookup(owner, delivery_id).await? else {
+        let Some(stored) = InboxStore::new().lookup(owner, delivery_id).await? else {
             return Ok(false);
         };
         let eligible = !stored.read
@@ -265,15 +294,34 @@ impl PushService {
         let json = serde_json::to_string(payload).map_err(|_| PushError::Payload)?;
         // A NULL payload is a receipt, including when there was no device. An
         // inbox replay should never re-create an already consumed push.
-        let queued:Option<bool> = sqlx::query_scalar(
-            "INSERT INTO inertiaui_push_jobs(owner, delivery_id, payload, due_at)
-             SELECT ?,?,CASE WHEN ? AND EXISTS(SELECT 1 FROM inertiaui_push_devices WHERE owner=?) THEN ? END,?
-             WHERE EXISTS(SELECT 1 FROM iun_delivery_ids WHERE owner=? AND delivery=?)
-             ON CONFLICT(owner,delivery_id) DO NOTHING RETURNING payload IS NOT NULL",
-        )
-        .bind(owner).bind(delivery_id).bind(eligible).bind(owner).bind(json).bind(due).bind(owner).bind(delivery_id)
-        .fetch_optional(&self.pool).await?;
-        Ok(queued.unwrap_or(false))
+        Ok(crate::write(async || {
+            let delivered = db::table("iun_delivery_ids")
+                .filter(col("owner").eq(owner) & col("delivery").eq(delivery_id))
+                .exists()
+                .await?;
+            let queued = db::table("inertiaui_push_jobs")
+                .filter(col("owner").eq(owner) & col("delivery_id").eq(delivery_id))
+                .exists()
+                .await?;
+            if !delivered || queued {
+                return Ok(false);
+            }
+            let push = eligible
+                && db::table("inertiaui_push_devices")
+                    .filter(col("owner").eq(owner))
+                    .exists()
+                    .await?;
+            db::table("inertiaui_push_jobs")
+                .insert(values! {
+                    owner: owner,
+                    delivery_id: delivery_id,
+                    payload: push.then_some(json.as_str()),
+                    due_at: due,
+                })
+                .await?;
+            Ok::<_, laravel::Error>(push)
+        })
+        .await?)
     }
 
     /// Processes a bounded number of due notifications. Expired claims can be retried after a worker crash.
@@ -285,24 +333,45 @@ impl PushService {
         let mut results = Vec::new();
         for _ in 0..limit {
             let now = Timestamp::now().as_second();
-            let job=sqlx::query("UPDATE inertiaui_push_jobs SET lease_until=?, attempts=attempts+1 WHERE id=(
-                SELECT id FROM inertiaui_push_jobs WHERE payload IS NOT NULL AND due_at<=? AND lease_until<=? ORDER BY due_at,id LIMIT 1
-            ) RETURNING id,owner,delivery_id,payload,attempts")
-                .bind(now+120).bind(now).bind(now).fetch_optional(&self.pool).await?;
+            let job = crate::write(async || {
+                let Some(job) = db::table("inertiaui_push_jobs")
+                    .select(["id", "owner", "delivery_id", "payload", "attempts"])
+                    .filter(
+                        !col("payload").is_null()
+                            & col("due_at").le(now)
+                            & col("lease_until").le(now),
+                    )
+                    .order_by("due_at")
+                    .order_by("id")
+                    .first::<Job>()
+                    .await?
+                else {
+                    return Ok(None);
+                };
+                db::table("inertiaui_push_jobs")
+                    .filter(col("id").eq(job.id))
+                    .update(values! { lease_until: now + 120, attempts: job.attempts + 1 })
+                    .await?;
+                Ok::<_, laravel::Error>(Some(Job {
+                    attempts: job.attempts + 1,
+                    ..job
+                }))
+            })
+            .await?;
             let Some(job) = job else { break };
-            let owner: &str = job.try_get("owner")?;
-            let delivery_id: &str = job.try_get("delivery_id")?;
-            let stored = inbox.lookup(owner, delivery_id).await?;
+            let stored = inbox.lookup(&job.owner, &job.delivery_id).await?;
             if stored.is_some_and(|item| !item.read && !item.archived && !item.superseded) {
-                let payload: PushPayload = serde_json::from_str(job.try_get("payload")?)
-                    .map_err(|_| PushError::Payload)?;
-                results.extend(self.send(owner, &payload).await?);
+                let payload: PushPayload =
+                    serde_json::from_str(&job.payload).map_err(|_| PushError::Payload)?;
+                results.extend(self.send(&job.owner, &payload).await?);
             }
-            sqlx::query("UPDATE inertiaui_push_jobs SET payload=NULL,lease_until=0 WHERE id=? AND attempts=?")
-                .bind(job.try_get::<i64, _>("id")?)
-                .bind(job.try_get::<i64, _>("attempts")?)
-                .execute(&self.pool)
-                .await?;
+            crate::write(async || {
+                db::table("inertiaui_push_jobs")
+                    .filter(col("id").eq(job.id) & col("attempts").eq(job.attempts))
+                    .update(values! { payload: None::<String>, lease_until: 0 })
+                    .await
+            })
+            .await?;
         }
         Ok(results)
     }

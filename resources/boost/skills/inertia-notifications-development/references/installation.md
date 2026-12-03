@@ -17,7 +17,7 @@ composer require inertiaui/notifications
 **Laravel Rust**
 
 ```bash
-cargo add inertiaui-notifications@0.1.0-beta.2
+cargo add inertiaui-notifications@0.1.0-beta.3
 ```
 
 Inertia Notifications for Laravel Rust uses the published `laravel-rust` crate. Keep the framework dependency supplied by the [official application starter](https://github.com/laravel/rust). The crate works with every `laravel-rust` 0.1 release.
@@ -26,7 +26,7 @@ Inertia Notifications for Laravel Rust uses the published `laravel-rust` crate. 
 
 ## Configure the Backend
 
-The PHP installer publishes configuration and migrations. On a Laravel Rust app using SQLite, the provider uses the application's existing database connection. Register it and wrap the app's Inertia middleware in the web group.
+The PHP installer publishes configuration and migrations. In Laravel Rust, register the provider, which adds the package's migrations to your application's, and wrap the app's Inertia middleware in the web group.
 
 **Laravel PHP**
 
@@ -45,7 +45,7 @@ Application::configure()
         auth.session::<Users<User>>();
     })
     .with_providers(|providers| {
-        providers.add(Notifications::<User>::sqlite());
+        providers.add(Notifications::<User>::default());
     })
     .with_middleware(|middleware, _| {
         middleware.web(|web| {
@@ -56,7 +56,7 @@ Application::configure()
 
 The PHP command skips files you already published and prints the frontend setup steps. For a PHP starter kit, it also explains how to [move existing toasts](toasts-flashing-from-laravel.md#starter-kit-toasts).
 
-Use your existing session guard when your application already has one. The example uses Laravel’s Eloquent `Users<User>` provider. Implement `Receives<Inbox>` as shown in [notification center setup](notification-center-setup.md). The notifications middleware wraps `HandleInertiaRequests` once to share the inbox count and deliver toasts. If your application uses PostgreSQL, as the Laravel Rust starter does by default, register a separate `SqlitePool` for notifications with `Notifications::<User>::default()`, or pass a prepared center to `Notifications::<User>::new(center)`.
+Use your existing session guard when your application already has one. The example uses Laravel’s Eloquent `Users<User>` provider. Implement `Receives<Inbox>` as shown in [notification center setup](notification-center-setup.md). The notifications middleware wraps `HandleInertiaRequests` once to share the inbox count and deliver toasts. The notification tables live on the application's default database connection, which may use SQLite, PostgreSQL, MySQL or MariaDB. To configure the center in code, such as for [Web Push](notification-center-web-push.md), pass a prepared center to `Notifications::<User>::new(center)`.
 
 ### Laravel Boost (Laravel PHP)
 

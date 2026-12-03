@@ -35,7 +35,7 @@ center.per_page = 20;
 | `throttle` | `[]` | The most toasts, real-time arrivals, and pushes per user for each category. See [Throttling a Category](/notification-center/real-time-updates#throttling-a-category). |
 | `broadcast_announcements` | `false` | Broadcast each published announcement to open pages. Needs Laravel broadcasting and Echo. See [Real-Time Updates](/notification-center/announcements#real-time-updates). |
 
-PHP’s storage options also include `table` (default `inbox_notifications`), `mutes_table` (`inbox_mutes`), `announcements_table` (`inbox_announcements`) and `announcement_states_table` (`inbox_announcement_states`). Set custom names before running migrations. The `model` option defaults to `InboxNotification::class`. Rust’s SQLite store manages its own tables for notifications, announcements, state and mutes.
+PHP’s storage options also include `table` (default `inbox_notifications`), `mutes_table` (`inbox_mutes`), `announcements_table` (`inbox_announcements`) and `announcement_states_table` (`inbox_announcement_states`). Set custom names before running migrations. The `model` option defaults to `InboxNotification::class`. Rust's migrations create fixed tables for notifications, announcements, state and mutes.
 
 ## The Shared Prop
 

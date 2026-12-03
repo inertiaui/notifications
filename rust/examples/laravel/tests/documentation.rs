@@ -5,7 +5,6 @@ include!(concat!(env!("OUT_DIR"), "/documentation.rs"));
 
 // The application's models, middleware, forms and notifications, which the examples use by name.
 
-use inertiaui_notifications::NotificationCenter;
 use inertiaui_notifications::digest::DigestItem;
 use inertiaui_notifications::{Inbox, InboxDelivery, InboxMessage};
 use laravel::auth::{Authenticatable, RememberToken};
@@ -179,12 +178,15 @@ pub fn render_digest_template(_sections: &[(&str, Vec<&DigestItem>)]) -> String 
     String::new()
 }
 
-pub async fn test_center() -> Result<NotificationCenter, Box<dyn std::error::Error>> {
-    let pool = sqlx::sqlite::SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await?;
-    let center = NotificationCenter::new(pool);
-    center.migrate().await?;
-    Ok(center)
+// `#[laravel::test]` builds the application with `app::testing::create`, as in a new application.
+extern crate self as app;
+
+pub fn configure() -> laravel::foundation::ApplicationBuilder {
+    laravel::Application::configure()
+}
+
+pub mod testing {
+    pub fn create() -> laravel::Application {
+        unimplemented!("the examples only compile")
+    }
 }

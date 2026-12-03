@@ -65,6 +65,10 @@ impl From<CenterError> for ApiError {
     fn from(error: CenterError) -> Self {
         match error {
             CenterError::Invalid(msg) => Self::Invalid("action".into(), msg),
+            CenterError::Database(error) => match error.downcast_ref::<crate::inbox::Invalid>() {
+                Some(invalid) => Self::Invalid("action".into(), invalid.0.clone()),
+                None => Self::Internal(CenterError::Database(error)),
+            },
             CenterError::Preferences(PreferenceError::Invalid { field, message }) => {
                 Self::Invalid(field, message)
             }
@@ -76,8 +80,8 @@ impl From<CenterError> for ApiError {
     }
 }
 
-impl From<sqlx::Error> for ApiError {
-    fn from(error: sqlx::Error) -> Self {
+impl From<laravel::Error> for ApiError {
+    fn from(error: laravel::Error) -> Self {
         CenterError::from(error).into()
     }
 }
@@ -348,11 +352,7 @@ async fn item_action(
     let change = center
         .inbox
         .mutate(&scope, id, op)
-        .await
-        .map_err(|e| match e {
-            sqlx::Error::Protocol(msg) => invalid("action", msg),
-            other => other.into(),
-        })?
+        .await?
         .ok_or(ApiError::Missing)?;
     changed(&center, &user, &scope, &headers, change).await
 }

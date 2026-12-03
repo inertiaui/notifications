@@ -49,7 +49,7 @@ The `NotificationPreferences` component then shows a **Frequency** menu for each
 
 ### Run the Migration
 
-Store held deliveries before starting the scheduled sender. PHP’s published migrations create `notification_digest_items`. The Laravel Rust service provider creates the SQLite digest table at boot. Register the provider once for the inbox, preferences and digests.
+Store held deliveries before starting the scheduled sender. PHP’s published migrations create `notification_digest_items`. The Laravel Rust service provider registers the migration of `inertia_notification_digests`, which runs with your application's migrations. Register the provider once for the inbox, preferences and digests.
 
 ::: code-group
 
@@ -63,7 +63,7 @@ use inertiaui_notifications::Notifications;
 use laravel::Application;
 
 let app = Application::configure().with_providers(|providers| {
-    providers.add(Notifications::<User>::sqlite());
+    providers.add(Notifications::<User>::default());
 });
 ```
 
@@ -74,7 +74,7 @@ let app = Application::configure().with_providers(|providers| {
 
 ### Schedule the Command
 
-Run the digest sender every minute so email goes out when each recipient’s local delivery time arrives. Schedule the Artisan command in Laravel PHP. In Laravel Rust, schedule a worker that calls `DigestQueue::send_due`. The worker example in `rust/examples/digests.rs` runs one pass and writes mail to a local SQLite outbox. Run it manually to try it, then schedule your worker executable every minute.
+Run the digest sender every minute so email goes out when each recipient’s local delivery time arrives. Schedule the Artisan command in Laravel PHP. In Laravel Rust, schedule a task that calls `DigestQueue::send_due` and hands each batch to your mail transport.
 
 ::: code-group
 
@@ -86,14 +86,34 @@ Schedule::command('inertia-notifications:send-digests')
     ->withoutOverlapping();
 ```
 
-```bash [Laravel Rust]
-# From the notifications monorepo, run one pass against a local SQLite outbox.
-cargo run --manifest-path rust/Cargo.toml --example digests -- notifications.sqlite outbox.sqlite
+```rust [Laravel Rust]
+use inertiaui_notifications::NotificationCenter;
+use laravel::container::Inject;
+
+/// Send the notification digests that are due.
+async fn send_digests(center: Inject<NotificationCenter>) -> laravel::Result<()> {
+    let config = &center.config.preferences;
+    let now = laravel::now().timestamp();
+    center
+        .digests
+        .send_due(config, &center.inbox, now, |batch| async move {
+            // Hand the batch to the transport of `batch.channel`, such as your mailer.
+            Ok(())
+        })
+        .await?;
+    Ok(())
+}
+
+# builder
+// On the application builder:
+.with_schedule(|schedule, _| {
+    schedule.call(send_digests).every_minute().without_overlapping();
+})
 ```
 
 :::
 
-The example configures a `reports` category. In an application worker, load the same `PreferenceConfig` as the web process. Give `send_due` a callback that hands each `DigestBatch` to the transport for its `owner` and `channel`. Return `Ok(())` after delivery or durable handoff and `Err(String)` on failure. Failed batches stay queued and appear in `DigestReport::failures`. Use the item IDs for idempotent retries.
+The task uses the center's `PreferenceConfig`, the same as the web process. Give `send_due` a callback that hands each `DigestBatch` to the transport for its `owner` and `channel`. Return `Ok(())` after delivery or durable handoff and `Err(String)` on failure. Failed batches stay queued and appear in `DigestReport::failures`. Use the item IDs for idempotent retries.
 
 ## Configuration
 

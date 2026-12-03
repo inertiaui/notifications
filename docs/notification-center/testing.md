@@ -5,7 +5,7 @@ description: Assert on stored inbox notifications, including their translated ti
 
 # Testing the Notification Center
 
-Exercise a delivery, then check what the recipient can read from the inbox. In PHP, add the inbox assertions to the base test case. In Rust, create a notification center backed by an isolated SQLite database for each test.
+Exercise a delivery, then check what the recipient can read from the inbox. In PHP, add the inbox assertions to the base test case. In Rust, resolve the notification center in a test whose application refreshes the database, as new Laravel Rust applications do. Each test then runs on its own copy of the database, with the notification tables in it.
 
 ::: code-group
 
@@ -22,17 +22,13 @@ abstract class TestCase extends BaseTestCase
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications::{NotificationCenter, Recipient};
-use sqlx::sqlite::SqlitePoolOptions;
+// src/testing.rs
+use laravel::foundation::ApplicationBuilder;
 
-async fn test_center() -> Result<NotificationCenter, Box<dyn std::error::Error>> {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await?;
-    let center = NotificationCenter::new(pool);
-    center.migrate().await?;
-    Ok(center)
+pub fn configure() -> ApplicationBuilder {
+    crate::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .refresh_database()
 }
 ```
 
@@ -58,10 +54,10 @@ it('tells the customer that the invoice was paid', function () {
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications::Recipient;
-#[tokio::test]
-async fn the_customer_receives_an_unread_invoice() -> Result<(), Box<dyn std::error::Error>> {
-    let center = test_center().await?;
+# use inertiaui_notifications::{NotificationCenter, Recipient};
+#[laravel::test]
+async fn the_customer_receives_an_unread_invoice() -> laravel::Result<()> {
+    let center = laravel::resolve::<NotificationCenter>().await?;
     let recipient = Recipient::new("user", 1);
     let id = uuid::Uuid::new_v4().to_string();
     let message = inertiaui_notifications::InboxMessage::new("Invoice INV-7 paid").category("billing");

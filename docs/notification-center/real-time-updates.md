@@ -172,7 +172,7 @@ config.section_mut::<CenterConfig>().throttle.insert(
 The limit applies per user. The package still stores a notification over the limit, but the notification shows no toast, does not arrive in real time, and gets no [push](/notification-center/web-push). The bell counts it on the next Inertia visit. Application broadcasts sent separately keep their own delivery rules.
 
 > [!NOTE] Shared throttle state
-> Web requests and queued deliveries need to share their throttle state. PHP uses Laravel’s rate limiter and its configured cache, such as `database` or `redis`. Rust counts deliveries in the inbox’s SQLite database.
+> Web requests and queued deliveries need to share their throttle state. PHP uses Laravel’s rate limiter and its configured cache, such as `database` or `redis`. Rust counts deliveries in the application's database.
 
 ## Changes in Other Sessions
 

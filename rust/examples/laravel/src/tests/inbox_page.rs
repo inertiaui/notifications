@@ -16,7 +16,7 @@ impl Receives<Inbox> for WithoutInbox {
 
 #[tokio::test]
 async fn page_scopes_filters_and_paginates_the_authenticated_inbox() -> laravel::Result<()> {
-    let app = configure(Notifications::sqlite())
+    let app = configure(Notifications::default())
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("DATABASE_URL", "sqlite::memory:")
         .with_env("DB_MAX_CONNECTIONS", "1")
@@ -80,28 +80,32 @@ async fn page_scopes_filters_and_paginates_the_authenticated_inbox() -> laravel:
     let login = app.post("/login").json(&credentials).await;
     login.assert_no_content();
     let center = app.resolve::<NotificationCenter>().await;
-    for (owner, category, environment) in [
-        (1, "billing", "prod"),
-        (1, "billing", "prod"),
-        (1, "billing", "staging"),
-        (1, "alerts", "prod"),
-        (2, "billing", "prod"),
-    ] {
-        let message = InboxMessage::new("Update").category(category).with(
-            [("environment".into(), environment.into())]
-                .into_iter()
-                .collect(),
-        );
-        center
-            .inbox
-            .record(
-                &Recipient::new(User::META.morph, owner).owner(),
-                &laravel::str::uuid().to_string(),
-                "update",
-                &message,
-            )
-            .await?;
-    }
+    app.scope(async || -> laravel::Result<()> {
+        for (owner, category, environment) in [
+            (1, "billing", "prod"),
+            (1, "billing", "prod"),
+            (1, "billing", "staging"),
+            (1, "alerts", "prod"),
+            (2, "billing", "prod"),
+        ] {
+            let message = InboxMessage::new("Update").category(category).with(
+                [("environment".into(), environment.into())]
+                    .into_iter()
+                    .collect(),
+            );
+            center
+                .inbox
+                .record(
+                    &Recipient::new(User::META.morph, owner).owner(),
+                    &laravel::str::uuid().to_string(),
+                    "update",
+                    &message,
+                )
+                .await?;
+        }
+        Ok(())
+    })
+    .await?;
     let get_page = |path| {
         app.get(path)
             .with_cookies_from(&login)
