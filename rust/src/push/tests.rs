@@ -35,11 +35,7 @@ fn subscribe(path: &str) -> SubscribeRequest {
 }
 
 async fn service() -> (PushService, Arc<Recorder>) {
-    let pool = sqlx::sqlite::SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect(":memory:")
-        .await
-        .unwrap();
+    let pool = crate::db::test_pool().await;
     let recorder = Arc::new(Recorder(Mutex::new(Vec::new())));
     let push = PushService::with_transport(pool, config(), recorder.clone());
     push.migrate().await.unwrap();
@@ -225,8 +221,8 @@ async fn queue_replays_retain_receipts_until_item_deletion_and_drop_stale_delive
     assert!(!push.enqueue("owner", "row", &payload, 0).await.unwrap());
     inbox.retract("owner", "row").await.unwrap();
     let left: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM inertiaui_push_jobs WHERE delivery_id='row'")
-            .fetch_one(&push.pool)
+        crate::db::query("SELECT COUNT(*) FROM inertiaui_push_jobs WHERE delivery_id='row'")
+            .fetch_scalar(&push.pool)
             .await
             .unwrap();
     assert_eq!(left, 0);

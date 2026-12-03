@@ -1,3 +1,5 @@
+mod support;
+
 use axum::{
     Router,
     body::{Body, to_bytes},
@@ -8,18 +10,12 @@ use inertiaui_notifications::{
     Broadcast, DEFAULT_PREFIX, InboxMessage, NotificationCenter, Recipient, router,
 };
 use serde_json::{Value, json};
-use sqlx::sqlite::SqlitePoolOptions;
 use std::sync::{Arc, Mutex};
 use tower::ServiceExt;
 use uuid::Uuid;
 
 async fn center() -> NotificationCenter {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect(":memory:")
-        .await
-        .unwrap();
-    let center = NotificationCenter::new(pool);
+    let center = NotificationCenter::new(support::pool().await);
     center.migrate().await.unwrap();
     center
 }

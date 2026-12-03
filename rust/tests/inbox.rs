@@ -1,3 +1,5 @@
+mod support;
+
 use std::sync::Arc;
 
 use inertiaui_notifications::{
@@ -11,12 +13,7 @@ use serde_json::{Value, json};
 use sqlx::sqlite::SqlitePoolOptions;
 
 async fn store() -> InboxStore {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-    let inbox = InboxStore::new(pool);
+    let inbox = InboxStore::new(support::pool().await);
     inbox.migrate().await.unwrap();
     inbox
 }
@@ -143,10 +140,7 @@ async fn announcements_reject_options_that_only_apply_to_one_recipient() {
         assert!(Announcement::new(rejected).publish(&inbox).await.is_err());
     }
     let id = Announcement::new(message).publish(&inbox).await.unwrap();
-    let stored: Vec<String> = sqlx::query_scalar("SELECT id FROM iun_items")
-        .fetch_all(&inbox.pool)
-        .await
-        .unwrap();
+    let stored = support::strings(&inbox.pool, "SELECT id FROM iun_items").await;
     assert_eq!(stored, [id]);
 }
 

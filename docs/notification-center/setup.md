@@ -21,7 +21,7 @@ Before you continue, complete the [installation](/installation) steps.
 
 ## Run the Migration
 
-Prepare storage for the inbox and the application’s user model. PHP publishes package migrations that run with the rest of the app’s migrations. Rust’s provider creates or verifies its SQLite tables at boot. Run the app’s migrations for tables such as `users`.
+Prepare storage for the inbox and the application’s user model. PHP publishes package migrations that run with the rest of the app’s migrations. Rust’s provider creates or verifies its tables at boot. Run the app’s migrations for tables such as `users`.
 
 ::: code-group
 

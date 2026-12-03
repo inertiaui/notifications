@@ -7,10 +7,11 @@ use jiff::Timestamp;
 use ring::digest::{SHA256, digest};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sqlx::{Row, SqlitePool};
 use std::sync::Arc;
 use thiserror::Error;
 use url::Url;
+
+use crate::db::{Dialect, Pool, query};
 
 pub use crypto::{MAX_PAYLOAD_BYTES, Vapid, encrypt};
 pub use payload::PushPayload;
@@ -214,7 +215,7 @@ pub struct Device {
 /// Stores browser subscriptions and queues, encrypts and sends pushes to their push services.
 #[derive(Clone)]
 pub struct PushService {
-    pool: SqlitePool,
+    pool: Pool,
     config: Arc<PushConfig>,
     transport: Arc<dyn PushTransport>,
 }
@@ -238,9 +239,9 @@ fn fingerprint(bytes: &[u8]) -> String {
 }
 
 impl PushService {
-    /// Create a service that sends over HTTPS. Returns [`PushError::HttpClient`] when the
-    /// client cannot be built.
-    pub fn new(pool: SqlitePool, config: PushConfig) -> Result<Self, PushError> {
+    /// Create a service on this pool, a `SqlitePool` or a `PgPool`, that sends over HTTPS. Returns
+    /// [`PushError::HttpClient`] when the client cannot be built.
+    pub fn new(pool: impl Into<Pool>, config: PushConfig) -> Result<Self, PushError> {
         Ok(Self::with_transport(
             pool,
             config,
@@ -250,12 +251,12 @@ impl PushService {
 
     /// Create a service that sends through the given transport, such as a test double.
     pub fn with_transport(
-        pool: SqlitePool,
+        pool: impl Into<Pool>,
         config: PushConfig,
         transport: Arc<dyn PushTransport>,
     ) -> Self {
         Self {
-            pool,
+            pool: pool.into(),
             config: Arc::new(config),
             transport,
         }
@@ -268,28 +269,46 @@ impl PushService {
 
     /// Counts all devices, devices requiring renewal, expired devices and pending jobs.
     pub async fn diagnostics(&self) -> Result<(i64, i64, i64, i64), PushError> {
-        Ok(sqlx::query_as(
-            "SELECT count(*), count(*) FILTER (WHERE vapid_key<>?), count(*) FILTER (WHERE expires_at<?),
-             (SELECT count(*) FROM inertiaui_push_jobs WHERE payload IS NOT NULL) FROM inertiaui_push_devices"
-        ).bind(self.config.vapid.public_key()).bind(Timestamp::now().as_millisecond()).fetch_one(&self.pool).await?)
+        let row = query(
+            "SELECT count(*) AS devices, count(*) FILTER (WHERE vapid_key<>?) AS renewals,
+             count(*) FILTER (WHERE expires_at<?) AS expired,
+             (SELECT count(*) FROM inertiaui_push_jobs WHERE payload IS NOT NULL) AS jobs
+             FROM inertiaui_push_devices",
+        )
+        .bind(self.config.vapid.public_key())
+        .bind(Timestamp::now().as_millisecond())
+        .fetch_one(&self.pool)
+        .await?;
+        Ok((
+            row.try_get("devices")?,
+            row.try_get("renewals")?,
+            row.try_get("expired")?,
+            row.try_get("jobs")?,
+        ))
     }
 
-    /// Create the device and job tables. When the inbox tables exist, also add a trigger that
-    /// removes a push job with its inbox delivery, even if the pool disables foreign keys.
+    /// Create the device and job tables. When the inbox tables exist, a push job is also removed
+    /// with its inbox delivery: by a trigger on SQLite, even if the pool disables foreign keys, and
+    /// by a foreign key on PostgreSQL.
     pub async fn migrate(&self) -> Result<(), PushError> {
-        let mut tx = self.pool.begin().await?;
-        sqlx::raw_sql(include_str!("schema.sql"))
-            .execute(&mut *tx)
-            .await?;
-        // A custom pool may disable foreign keys. Mirror the normal cascade
-        // when the inbox is installed, also removing receipts after pruning.
-        let inbox_installed: bool = sqlx::query_scalar(
-            "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='iun_delivery_ids')"
-        ).fetch_one(&mut *tx).await?;
-        if inbox_installed {
-            sqlx::query("CREATE TRIGGER IF NOT EXISTS inertiaui_push_cleanup AFTER DELETE ON iun_delivery_ids BEGIN
-                DELETE FROM inertiaui_push_jobs WHERE owner=OLD.owner AND delivery_id=OLD.delivery;
-                END").execute(&mut *tx).await?;
+        let mut tx = self.pool.begin_write().await?;
+        let dialect = tx.dialect();
+        tx.execute_script(dialect.pick(
+            include_str!("schema.sqlite.sql"),
+            include_str!("schema.postgres.sql"),
+        ))
+        .await?;
+        if dialect == Dialect::Sqlite {
+            // A custom pool may disable foreign keys. Mirror the normal cascade
+            // when the inbox is installed, also removing receipts after pruning.
+            let inbox_installed: bool = query(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='iun_delivery_ids')"
+            ).fetch_scalar(&mut tx).await?;
+            if inbox_installed {
+                query("CREATE TRIGGER IF NOT EXISTS inertiaui_push_cleanup AFTER DELETE ON iun_delivery_ids BEGIN
+                    DELETE FROM inertiaui_push_jobs WHERE owner=OLD.owner AND delivery_id=OLD.delivery;
+                    END").execute(&mut tx).await?;
+            }
         }
         tx.commit().await?;
         Ok(())
@@ -308,33 +327,33 @@ impl PushService {
         let hash = fingerprint(request.endpoint.as_bytes());
         let agent = agent.map(|value| value.chars().take(1000).collect::<String>());
         let now = Timestamp::now().as_millisecond();
-        let mut tx = crate::begin_write(&self.pool).await?;
+        let mut tx = self.pool.begin_write().await?;
         if request.refresh {
-            let exists: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM inertiaui_push_devices WHERE owner=? AND endpoint_hash=?)")
-                .bind(owner).bind(current_hash).fetch_one(&mut *tx).await?;
+            let exists: bool = query("SELECT EXISTS(SELECT 1 FROM inertiaui_push_devices WHERE owner=? AND endpoint_hash=?)")
+                .bind(owner).bind(current_hash).fetch_scalar(&mut tx).await?;
             if !exists {
                 tx.commit().await?;
                 return Ok(None);
             }
         }
-        let id:i64 = sqlx::query_scalar("INSERT INTO inertiaui_push_devices
+        let id: i64 = query("INSERT INTO inertiaui_push_devices
             (owner, endpoint_hash, endpoint, p256dh, auth, expires_at, user_agent, vapid_key, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(endpoint_hash) DO UPDATE SET owner=excluded.owner, endpoint=excluded.endpoint,
             p256dh=excluded.p256dh, auth=excluded.auth, expires_at=excluded.expires_at,
-            user_agent=excluded.user_agent, vapid_key=excluded.vapid_key, updated_at=excluded.updated_at, revision=revision+1 RETURNING id")
+            user_agent=excluded.user_agent, vapid_key=excluded.vapid_key, updated_at=excluded.updated_at, revision=inertiaui_push_devices.revision+1 RETURNING id")
             .bind(owner).bind(&hash).bind(&request.endpoint).bind(public).bind(auth)
-            .bind(request.expiration_time).bind(agent).bind(self.config.vapid.public_key()).bind(now).fetch_one(&mut *tx).await?;
+            .bind(request.expiration_time).bind(agent).bind(self.config.vapid.public_key()).bind(now).fetch_scalar(&mut tx).await?;
         if let Some(previous) = current_hash.filter(|previous| *previous != hash) {
-            sqlx::query("DELETE FROM inertiaui_push_devices WHERE owner=? AND endpoint_hash=?")
+            query("DELETE FROM inertiaui_push_devices WHERE owner=? AND endpoint_hash=?")
                 .bind(owner)
                 .bind(previous)
-                .execute(&mut *tx)
+                .execute(&mut tx)
                 .await?;
         }
-        sqlx::query("DELETE FROM inertiaui_push_devices WHERE owner=? AND id<>? AND id NOT IN
+        query("DELETE FROM inertiaui_push_devices WHERE owner=? AND id<>? AND id NOT IN
             (SELECT id FROM inertiaui_push_devices WHERE owner=? AND id<>? ORDER BY updated_at DESC,id DESC LIMIT 19)")
-            .bind(owner).bind(id).bind(owner).bind(id).execute(&mut *tx).await?;
+            .bind(owner).bind(id).bind(owner).bind(id).execute(&mut tx).await?;
         tx.commit().await?;
         Ok(Some(hash))
     }
@@ -345,12 +364,12 @@ impl PushService {
         owner: &str,
         current_hash: Option<&str>,
     ) -> Result<bool, PushError> {
-        Ok(sqlx::query_scalar(
+        Ok(query(
             "SELECT EXISTS(SELECT 1 FROM inertiaui_push_devices WHERE owner=? AND endpoint_hash=?)",
         )
         .bind(owner)
         .bind(current_hash)
-        .fetch_one(&self.pool)
+        .fetch_scalar(&self.pool)
         .await?)
     }
 
@@ -363,7 +382,7 @@ impl PushService {
                 "An endpoint of at most 2048 bytes is required",
             ));
         }
-        sqlx::query("DELETE FROM inertiaui_push_devices WHERE owner=? AND endpoint_hash=?")
+        query("DELETE FROM inertiaui_push_devices WHERE owner=? AND endpoint_hash=?")
             .bind(owner)
             .bind(fingerprint(endpoint.as_bytes()))
             .execute(&self.pool)
@@ -373,7 +392,7 @@ impl PushService {
 
     /// Remove the owner's device with this ID. An ID of another owner's device does nothing.
     pub async fn remove_device(&self, owner: &str, id: i64) -> Result<(), PushError> {
-        sqlx::query("DELETE FROM inertiaui_push_devices WHERE owner=? AND id=?")
+        query("DELETE FROM inertiaui_push_devices WHERE owner=? AND id=?")
             .bind(owner)
             .bind(id)
             .execute(&self.pool)
@@ -388,17 +407,17 @@ impl PushService {
         current_hash: &str,
         signed_in_owner: Option<&str>,
     ) -> Result<bool, PushError> {
-        let mut tx = crate::begin_write(&self.pool).await?;
+        let mut tx = self.pool.begin_write().await?;
         let owner: Option<String> =
-            sqlx::query_scalar("SELECT owner FROM inertiaui_push_devices WHERE endpoint_hash=?")
+            query("SELECT owner FROM inertiaui_push_devices WHERE endpoint_hash=?")
                 .bind(current_hash)
-                .fetch_optional(&mut *tx)
+                .fetch_optional_scalar(&mut tx)
                 .await?;
         let forget = signed_in_owner.is_none() || owner.as_deref() != signed_in_owner;
         if forget {
-            sqlx::query("DELETE FROM inertiaui_push_devices WHERE endpoint_hash=?")
+            query("DELETE FROM inertiaui_push_devices WHERE endpoint_hash=?")
                 .bind(current_hash)
-                .execute(&mut *tx)
+                .execute(&mut tx)
                 .await?;
         }
         tx.commit().await?;
@@ -412,11 +431,11 @@ impl PushService {
         owner: &str,
         current_hash: Option<&str>,
     ) -> Result<Vec<Device>, PushError> {
-        let rows = sqlx::query("SELECT id,endpoint_hash,user_agent,updated_at FROM inertiaui_push_devices WHERE owner=? ORDER BY updated_at DESC,id DESC")
+        let rows = query("SELECT id,endpoint_hash,user_agent,updated_at FROM inertiaui_push_devices WHERE owner=? ORDER BY updated_at DESC,id DESC")
             .bind(owner).fetch_all(&self.pool).await?;
         let mut devices = Vec::with_capacity(rows.len());
         for row in rows {
-            let agent = row.try_get::<Option<&str>, _>("user_agent")?.unwrap_or("");
+            let agent = row.try_get::<Option<&str>>("user_agent")?.unwrap_or("");
             let browser = agent_label(
                 agent,
                 &[

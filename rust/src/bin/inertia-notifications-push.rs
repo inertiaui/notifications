@@ -2,7 +2,7 @@
 use std::{env, error::Error, process::ExitCode, str::FromStr};
 
 use inertiaui_notifications::{
-    Recipient,
+    Pool, Recipient,
     push::{DeliveryResult, PushConfig, PushPayload, PushService, Vapid},
     store::InboxStore,
 };
@@ -22,7 +22,7 @@ inertia-notifications-push COMMAND
 Use a mailto: or https:// contact for the VAPID subject. Save generated assignments
 in the application's secret configuration. This command never edits an environment file.
 
-For database commands export DATABASE_URL (sqlite://...), VAPID_PUBLIC_KEY,
+For database commands export DATABASE_URL (sqlite://... or postgres://...), VAPID_PUBLIC_KEY,
 VAPID_PRIVATE_KEY and VAPID_SUBJECT. Set APP_URL for check-push and test-push.
 Optional PUSH_HOSTS (comma-separated), PUSH_TTL (seconds), and PUSH_ICON override defaults.
 Run the application's migrations first. Schedule drain regularly to deliver queued pushes.";
@@ -163,14 +163,7 @@ async fn run(args: &[String]) -> Result<()> {
     }
     let command = &args[0];
     let cfg = config()?;
-    let db = SqliteConnectOptions::from_str(&variable("DATABASE_URL")?)
-        .map_err(|_| "DATABASE_URL must be a valid SQLite URL")?
-        .create_if_missing(false)
-        .read_only(command == "check-push");
-    let pool = SqlitePoolOptions::new()
-        .max_connections(2)
-        .connect_with(db)
-        .await?;
+    let pool = connect(&variable("DATABASE_URL")?, command == "check-push").await?;
     let service = PushService::new(pool.clone(), cfg)?;
     match command.as_str() {
         "check-push" => {
@@ -215,6 +208,33 @@ async fn run(args: &[String]) -> Result<()> {
         }
         _ => unreachable!(),
     }
+}
+
+async fn connect(url: &str, read_only: bool) -> Result<Pool> {
+    #[cfg(feature = "database-postgres")]
+    if url.starts_with("postgres://") || url.starts_with("postgresql://") {
+        let options = sqlx::postgres::PgConnectOptions::from_str(url)
+            .map_err(|_| "DATABASE_URL must be a valid PostgreSQL URL")?;
+        let options = if read_only {
+            options.options([("default_transaction_read_only", "on")])
+        } else {
+            options
+        };
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(2)
+            .connect_with(options)
+            .await?;
+        return Ok(pool.into());
+    }
+    let options = SqliteConnectOptions::from_str(url)
+        .map_err(|_| "DATABASE_URL must be a valid SQLite URL")?
+        .create_if_missing(false)
+        .read_only(read_only);
+    let pool = SqlitePoolOptions::new()
+        .max_connections(2)
+        .connect_with(options)
+        .await?;
+    Ok(pool.into())
 }
 
 fn main() -> ExitCode {

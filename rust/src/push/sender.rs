@@ -5,10 +5,10 @@ use jiff::Timestamp;
 use reqwest::{Client, redirect::Policy};
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::{Row, sqlite::SqliteRow};
 use url::Url;
 
 use super::{PushError, PushPayload, PushService, encrypt};
+use crate::db::{Row, query};
 use crate::store::InboxStore;
 
 /// One encrypted message ready for a push service.
@@ -158,7 +158,7 @@ impl PushService {
         owner: &str,
         payload: &PushPayload,
     ) -> Result<Vec<DeliveryResult>, PushError> {
-        let devices = sqlx::query("SELECT id, revision, endpoint, p256dh, auth, expires_at, vapid_key FROM inertiaui_push_devices WHERE owner=? ORDER BY id")
+        let devices = query("SELECT id, revision, endpoint, p256dh, auth, expires_at, vapid_key FROM inertiaui_push_devices WHERE owner=? ORDER BY id")
             .bind(owner).fetch_all(&self.pool).await?;
         if devices.is_empty() {
             return Ok(Vec::new());
@@ -177,7 +177,7 @@ impl PushService {
     async fn send_one(
         &self,
         owner: &str,
-        device: SqliteRow,
+        device: Row,
         json: &str,
         topic: &str,
         now: Timestamp,
@@ -230,16 +230,14 @@ impl PushService {
         }
         if expired || matches!(result.status, Some(404 | 410)) {
             // A browser may renew or transfer this endpoint while the service answers.
-            result.removed = sqlx::query(
-                "DELETE FROM inertiaui_push_devices WHERE id=? AND owner=? AND revision=?",
-            )
-            .bind(id)
-            .bind(owner)
-            .bind(revision)
-            .execute(&self.pool)
-            .await?
-            .rows_affected()
-                != 0;
+            result.removed =
+                query("DELETE FROM inertiaui_push_devices WHERE id=? AND owner=? AND revision=?")
+                    .bind(id)
+                    .bind(owner)
+                    .bind(revision)
+                    .execute(&self.pool)
+                    .await?
+                    != 0;
         }
         Ok(result)
     }
@@ -265,14 +263,14 @@ impl PushService {
         let json = serde_json::to_string(payload).map_err(|_| PushError::Payload)?;
         // A NULL payload is a receipt, including when there was no device. An
         // inbox replay should never re-create an already consumed push.
-        let queued:Option<bool> = sqlx::query_scalar(
+        let queued: Option<bool> = query(
             "INSERT INTO inertiaui_push_jobs(owner, delivery_id, payload, due_at)
              SELECT ?,?,CASE WHEN ? AND EXISTS(SELECT 1 FROM inertiaui_push_devices WHERE owner=?) THEN ? END,?
              WHERE EXISTS(SELECT 1 FROM iun_delivery_ids WHERE owner=? AND delivery=?)
              ON CONFLICT(owner,delivery_id) DO NOTHING RETURNING payload IS NOT NULL",
         )
         .bind(owner).bind(delivery_id).bind(eligible).bind(owner).bind(json).bind(due).bind(owner).bind(delivery_id)
-        .fetch_optional(&self.pool).await?;
+        .fetch_optional_scalar(&self.pool).await?;
         Ok(queued.unwrap_or(false))
     }
 
@@ -285,9 +283,11 @@ impl PushService {
         let mut results = Vec::new();
         for _ in 0..limit {
             let now = Timestamp::now().as_second();
-            let job=sqlx::query("UPDATE inertiaui_push_jobs SET lease_until=?, attempts=attempts+1 WHERE id=(
-                SELECT id FROM inertiaui_push_jobs WHERE payload IS NOT NULL AND due_at<=? AND lease_until<=? ORDER BY due_at,id LIMIT 1
-            ) RETURNING id,owner,delivery_id,payload,attempts")
+            // On PostgreSQL, a second worker skips the job the first one is claiming.
+            let skip_locked = self.pool.dialect().pick("", " FOR UPDATE SKIP LOCKED");
+            let job = query(&format!("UPDATE inertiaui_push_jobs SET lease_until=?, attempts=attempts+1 WHERE id=(
+                SELECT id FROM inertiaui_push_jobs WHERE payload IS NOT NULL AND due_at<=? AND lease_until<=? ORDER BY due_at,id LIMIT 1{skip_locked}
+            ) RETURNING id,owner,delivery_id,payload,attempts"))
                 .bind(now+120).bind(now).bind(now).fetch_optional(&self.pool).await?;
             let Some(job) = job else { break };
             let owner: &str = job.try_get("owner")?;
@@ -298,9 +298,9 @@ impl PushService {
                     .map_err(|_| PushError::Payload)?;
                 results.extend(self.send(owner, &payload).await?);
             }
-            sqlx::query("UPDATE inertiaui_push_jobs SET payload=NULL,lease_until=0 WHERE id=? AND attempts=?")
-                .bind(job.try_get::<i64, _>("id")?)
-                .bind(job.try_get::<i64, _>("attempts")?)
+            query("UPDATE inertiaui_push_jobs SET payload=NULL,lease_until=0 WHERE id=? AND attempts=?")
+                .bind(job.try_get::<i64>("id")?)
+                .bind(job.try_get::<i64>("attempts")?)
                 .execute(&self.pool)
                 .await?;
         }

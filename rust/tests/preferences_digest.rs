@@ -1,3 +1,5 @@
+mod support;
+
 use std::collections::BTreeMap;
 
 use inertiaui_notifications::digest::{DeliveryDecision, DigestMessage, DigestQueue, next_digest};
@@ -9,7 +11,6 @@ use inertiaui_notifications::preferences::{
 use inertiaui_notifications::store::InboxStore;
 use jiff::{Timestamp, tz::TimeZone};
 use serde_json::{Value, json};
-use sqlx::sqlite::SqlitePoolOptions;
 
 fn time(s: &str) -> Timestamp {
     s.parse().unwrap()
@@ -56,11 +57,7 @@ fn config() -> PreferenceConfig {
 }
 
 async fn stores() -> (PreferenceStore, DigestQueue, InboxStore) {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
+    let pool = support::pool().await;
     let preferences = PreferenceStore::new(pool.clone());
     let inbox = InboxStore::new(pool.clone());
     preferences.migrate().await.unwrap();
@@ -236,10 +233,11 @@ async fn a_batch_that_fails_to_load_stays_queued_while_other_recipients_get_thei
             .await
             .unwrap();
     }
-    sqlx::query("UPDATE inertia_notification_digests SET data='{' WHERE owner='anne'")
-        .execute(&inbox.pool)
-        .await
-        .unwrap();
+    support::execute(
+        &inbox.pool,
+        "UPDATE inertia_notification_digests SET data='{' WHERE owner='anne'",
+    )
+    .await;
 
     let mut received = vec![];
     let result = queue
@@ -254,10 +252,11 @@ async fn a_batch_that_fails_to_load_stays_queued_while_other_recipients_get_thei
     assert_eq!(result.failures.len(), 1);
     assert_eq!(result.failures[0].0, "anne");
 
-    sqlx::query("UPDATE inertia_notification_digests SET data='{}' WHERE owner='anne'")
-        .execute(&inbox.pool)
-        .await
-        .unwrap();
+    support::execute(
+        &inbox.pool,
+        "UPDATE inertia_notification_digests SET data='{}' WHERE owner='anne'",
+    )
+    .await;
     let result = queue
         .send_due(&cfg, &inbox, due, |batch| {
             assert_eq!(batch.owner, "anne");
@@ -601,11 +600,7 @@ async fn scoped_preferences_use_recipient_config_translations_and_clock() {
     use inertiaui_notifications::{NotificationCenter, Recipient};
     use jiff::SignedDuration;
     use std::sync::Arc;
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
+    let pool = support::pool().await;
     let mut center = NotificationCenter::new(pool);
     center.config.preferences = config();
     center.migrate().await.unwrap();
@@ -682,11 +677,7 @@ async fn scoped_preferences_use_recipient_config_translations_and_clock() {
 async fn global_switches_follow_the_current_channel_configuration() {
     use inertiaui_notifications::{NotificationCenter, Recipient};
 
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
+    let pool = support::pool().await;
     let mut center = NotificationCenter::new(pool);
     center.config.preferences = config();
     center.migrate().await.unwrap();

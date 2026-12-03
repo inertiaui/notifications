@@ -7,6 +7,7 @@ use url::Url;
 use crate::{
     ANNOUNCEMENTS_CHANNEL, CenterError, InboxMessage, NotificationCenter, Recipient,
     announcement::Announcement,
+    db::query,
     digest::{DeliveryDecision, DigestMessage},
     inbox::{DeliveryFlags, InboxScope, StoredDelivery},
     push::PushPayload,
@@ -392,19 +393,21 @@ impl NotificationCenter {
         let Some(key) = message.key.as_ref().or(message.once.as_ref()) else {
             return Ok(false);
         };
-        Ok(sqlx::query_scalar(
+        let once_keys = self.inbox.pool.dialect().pick(
+            "json_each(history, '$.once')",
+            "jsonb_array_elements_text(CAST(history AS jsonb)->'once')",
+        );
+        Ok(query(&format!(
             "SELECT EXISTS(SELECT 1 FROM iun_items i WHERE i.owner = ? AND i.unique_key = ?
              AND NOT EXISTS (SELECT 1 FROM iun_delivery_ids d WHERE d.item = i.pk AND d.delivery = ?)
-             AND (keyed = 0 OR ? IS NULL OR EXISTS(
-                 SELECT 1 FROM json_each(history, '$.once') WHERE value = ?
-             )))",
-        )
+             AND (NOT keyed OR ? IS NULL OR EXISTS(SELECT 1 FROM {once_keys} WHERE value = ?)))",
+        ))
         .bind(owner)
         .bind(key)
         .bind(id)
         .bind(&message.key)
         .bind(&message.once)
-        .fetch_one(&self.inbox.pool)
+        .fetch_scalar(&self.inbox.pool)
         .await?)
     }
 
@@ -585,22 +588,50 @@ impl NotificationCenter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::db::{Dialect, query};
     use crate::push::{
         PushConfig, PushFuture, PushRequest, PushResponse, PushService, PushTransport,
         SubscribeRequest, SubscriptionKeys, Vapid,
     };
     use crate::{Broadcast, Throttle, inbox::Mutation, preferences::Category};
-    use sqlx::sqlite::SqlitePoolOptions;
     use std::sync::{Arc, mpsc};
 
-    async fn center() -> (NotificationCenter, Recipient, mpsc::Receiver<Broadcast>) {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect(":memory:")
+    /// Make each `event` on `table` fail until `allow` drops the trigger.
+    async fn reject(center: &NotificationCenter, event: &str, table: &str) {
+        let pool = &center.inbox.pool;
+        if pool.dialect() == Dialect::Sqlite {
+            query(&format!(
+                "CREATE TRIGGER reject BEFORE {event} ON {table} BEGIN SELECT RAISE(ABORT,'rejected'); END"
+            ))
+            .execute(pool)
             .await
             .unwrap();
+        } else {
+            query("CREATE OR REPLACE FUNCTION reject() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'rejected'; END $$")
+                .execute(pool)
+                .await
+                .unwrap();
+            query(&format!(
+                "CREATE TRIGGER reject BEFORE {event} ON {table} FOR EACH ROW EXECUTE FUNCTION reject()"
+            ))
+            .execute(pool)
+            .await
+            .unwrap();
+        }
+    }
+
+    async fn allow(center: &NotificationCenter, table: &str) {
+        let pool = &center.inbox.pool;
+        let on = pool.dialect().pick(String::new(), format!(" ON {table}"));
+        query(&format!("DROP TRIGGER reject{on}"))
+            .execute(pool)
+            .await
+            .unwrap();
+    }
+
+    async fn center() -> (NotificationCenter, Recipient, mpsc::Receiver<Broadcast>) {
         let (sender, events) = mpsc::channel();
-        let mut center = NotificationCenter::new(pool)
+        let mut center = NotificationCenter::new(crate::db::test_pool().await)
             .with_broadcaster(move |event| sender.send(event).unwrap());
         center.config.broadcast_notifications = true;
         center.config.broadcast_changes = true;
@@ -901,9 +932,12 @@ mod tests {
             mail(&center, &user, "second", &message, true).await,
             DeliveryDecision::Held
         );
-        let (data, unless_read, in_inbox): (String, bool, bool) = sqlx::query_as(
+        let row = query(
             "SELECT data,unless_read,in_inbox FROM inertia_notification_digests WHERE notification_id='second'"
         ).fetch_one(&center.inbox.pool).await.unwrap();
+        let data: String = row.try_get("data").unwrap();
+        let unless_read: bool = row.try_get("unless_read").unwrap();
+        let in_inbox: bool = row.try_get("in_inbox").unwrap();
         assert_eq!(
             serde_json::from_str::<Value>(&data).unwrap(),
             message.data()
@@ -986,14 +1020,10 @@ mod tests {
         assert_eq!(event.payload["change"]["item"]["context"], "team-a");
         assert!(event.payload["change"]["item"]["readAt"].is_string());
         assert_eq!(event.payload["counts"]["context"], "team-a");
-        sqlx::query("CREATE TRIGGER keep_row BEFORE DELETE ON iun_items BEGIN SELECT RAISE(ABORT,'keep'); END")
-            .execute(&center.inbox.pool).await.unwrap();
+        reject(&center, "DELETE", "iun_items").await;
         assert!(center.retract(&user, "n").await.is_err());
         assert!(events.try_recv().is_err());
-        sqlx::query("DROP TRIGGER keep_row")
-            .execute(&center.inbox.pool)
-            .await
-            .unwrap();
+        allow(&center, "iun_items").await;
         assert!(center.retract(&user, "n").await.unwrap());
         let event = events.try_recv().unwrap();
         assert_eq!(
@@ -1165,8 +1195,7 @@ mod tests {
         assert_eq!(event.channel, other.channel());
         assert!(event.payload["change"]["result"].is_null());
 
-        sqlx::query("CREATE TRIGGER keep_invite BEFORE DELETE ON iun_items BEGIN SELECT RAISE(ABORT,'keep'); END")
-            .execute(&center.inbox.pool).await.unwrap();
+        reject(&center, "DELETE", "iun_items").await;
         assert!(
             center
                 .change_by_key(None, "invite", KeyChange::Retract)
@@ -1174,10 +1203,7 @@ mod tests {
                 .is_err()
         );
         assert!(events.try_recv().is_err());
-        sqlx::query("DROP TRIGGER keep_invite")
-            .execute(&center.inbox.pool)
-            .await
-            .unwrap();
+        allow(&center, "iun_items").await;
         assert_eq!(
             center
                 .change_by_key(None, "invite", KeyChange::Retract)
@@ -1300,17 +1326,13 @@ mod tests {
             .unless_read_within(5, vec!["push".into()])
             .unwrap();
         let id = "part/1 #";
-        sqlx::query("CREATE TRIGGER offline_queue BEFORE INSERT ON inertiaui_push_jobs BEGIN SELECT RAISE(ABORT,'unavailable'); END")
-            .execute(&center.inbox.pool).await.unwrap();
+        reject(&center, "INSERT", "inertiaui_push_jobs").await;
         assert!(matches!(
             center.deliver(&user, id, "report", &message).await,
             Err(CenterError::Push(_))
         ));
         assert_eq!(events.try_recv().unwrap().payload["item"]["title"], "Klaar");
-        sqlx::query("DROP TRIGGER offline_queue")
-            .execute(&center.inbox.pool)
-            .await
-            .unwrap();
+        allow(&center, "inertiaui_push_jobs").await;
         let now = Timestamp::now();
         let until = Timestamp::from_second(now.as_second() + 3600).unwrap();
         center
@@ -1323,12 +1345,15 @@ mod tests {
             .await
             .unwrap()
             .unwrap();
-        let (payload, due): (String, i64) =
-            sqlx::query_as("SELECT payload,due_at FROM inertiaui_push_jobs WHERE delivery_id=?")
-                .bind(id)
-                .fetch_one(&center.inbox.pool)
-                .await
-                .unwrap();
+        let job = query("SELECT payload,due_at FROM inertiaui_push_jobs WHERE delivery_id=?")
+            .bind(id)
+            .fetch_one(&center.inbox.pool)
+            .await
+            .unwrap();
+        let (payload, due): (String, i64) = (
+            job.try_get("payload").unwrap(),
+            job.try_get("due_at").unwrap(),
+        );
         let payload: PushPayload = serde_json::from_str(&payload).unwrap();
         assert_eq!(payload.id, id);
         assert_eq!(payload.title, "Klaar");
@@ -1343,7 +1368,7 @@ mod tests {
         assert!(due >= now.as_second() + 300);
         assert!(events.try_recv().is_err());
 
-        sqlx::query("UPDATE inertiaui_push_jobs SET due_at=0 WHERE delivery_id=?")
+        query("UPDATE inertiaui_push_jobs SET due_at=0 WHERE delivery_id=?")
             .bind(id)
             .execute(&center.inbox.pool)
             .await
@@ -1355,11 +1380,11 @@ mod tests {
             .await
             .unwrap()
             .unwrap();
-        let pending: i64 = sqlx::query_scalar(
+        let pending: i64 = query(
             "SELECT COUNT(*) FROM inertiaui_push_jobs WHERE delivery_id=? AND payload IS NOT NULL",
         )
         .bind(id)
-        .fetch_one(&center.inbox.pool)
+        .fetch_scalar(&center.inbox.pool)
         .await
         .unwrap();
         assert_eq!(pending, 0);
@@ -1381,12 +1406,11 @@ mod tests {
             .deliver(&user, "quiet", "report", &message)
             .await
             .unwrap();
-        let queued: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM inertiaui_push_jobs WHERE delivery_id='quiet'",
-        )
-        .fetch_one(&center.inbox.pool)
-        .await
-        .unwrap();
+        let queued: i64 =
+            query("SELECT COUNT(*) FROM inertiaui_push_jobs WHERE delivery_id='quiet'")
+                .fetch_scalar(&center.inbox.pool)
+                .await
+                .unwrap();
         assert_eq!(queued, 0);
     }
 }

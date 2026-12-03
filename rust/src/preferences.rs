@@ -5,8 +5,8 @@ use indexmap::IndexMap;
 use jiff::{Timestamp, civil::Time, tz::TimeZone};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sqlx::{SqliteConnection, SqlitePool};
 
+use crate::db::{Conn, Pool, query};
 use crate::digest;
 
 pub(crate) const DAYS: [&str; 7] = [
@@ -807,10 +807,10 @@ fn change_event(
     })
 }
 
-/// The SQLite store of each recipient's saved preferences.
+/// The store of each recipient's saved preferences.
 #[derive(Clone)]
 pub struct PreferenceStore {
-    pub(crate) pool: SqlitePool,
+    pub(crate) pool: Pool,
     events: Option<Arc<dyn Fn(PreferenceEvent) + Send + Sync>>,
 }
 
@@ -824,9 +824,13 @@ impl std::fmt::Debug for PreferenceStore {
 }
 
 impl PreferenceStore {
-    /// Create a store that saves preferences in the pool's database.
-    pub fn new(pool: SqlitePool) -> Self {
-        Self { pool, events: None }
+    /// Create a store that saves preferences in the database of this pool, a `SqlitePool` or a
+    /// `PgPool`.
+    pub fn new(pool: impl Into<Pool>) -> Self {
+        Self {
+            pool: pool.into(),
+            events: None,
+        }
     }
 
     /// Call `callback` with each effective change after its transaction commits.
@@ -841,22 +845,24 @@ impl PreferenceStore {
 
     /// Create the preference and digest tables if they do not exist.
     pub async fn migrate(&self) -> Result<(), PreferenceError> {
-        sqlx::query("CREATE TABLE IF NOT EXISTS inertia_notification_preferences (owner TEXT PRIMARY KEY NOT NULL, settings TEXT NOT NULL)")
-            .execute(&self.pool).await?;
-        digest::migrate(&self.pool).await?;
+        let mut tx = self.pool.begin_write().await?;
+        query("CREATE TABLE IF NOT EXISTS inertia_notification_preferences (owner TEXT PRIMARY KEY NOT NULL, settings TEXT NOT NULL)")
+            .execute(&mut tx)
+            .await?;
+        digest::migrate(&mut tx).await?;
+        tx.commit().await?;
         Ok(())
     }
 
     pub(crate) async fn load(
-        conn: &mut SqliteConnection,
+        conn: &mut Conn,
         owner: &str,
     ) -> Result<StoredPreferences, PreferenceError> {
-        let saved: Option<String> = sqlx::query_scalar(
-            "SELECT settings FROM inertia_notification_preferences WHERE owner = ?",
-        )
-        .bind(owner)
-        .fetch_optional(conn)
-        .await?;
+        let saved: Option<String> =
+            query("SELECT settings FROM inertia_notification_preferences WHERE owner = ?")
+                .bind(owner)
+                .fetch_optional_scalar(conn)
+                .await?;
         let mut stored: StoredPreferences = saved
             .as_deref()
             .map(serde_json::from_str)
@@ -868,7 +874,7 @@ impl PreferenceStore {
 
     /// Load the saved preferences of an owner key. An owner who saved nothing gets the defaults.
     pub async fn get(&self, owner: &str) -> Result<StoredPreferences, PreferenceError> {
-        Self::load(&mut *self.pool.acquire().await?, owner).await
+        Self::load(&mut self.pool.acquire().await?, owner).await
     }
 
     async fn change(
@@ -878,13 +884,13 @@ impl PreferenceStore {
         now: Timestamp,
         change: impl FnOnce(&mut StoredPreferences) -> Result<(), PreferenceError>,
     ) -> Result<StoredPreferences, PreferenceError> {
-        let mut tx = crate::begin_write(&self.pool).await?;
+        let mut tx = self.pool.begin_write().await?;
         let before = Self::load(&mut tx, owner).await?;
         let mut after = before.clone();
         change(&mut after)?;
         let saved = serde_json::to_string(&after)?;
-        sqlx::query("INSERT INTO inertia_notification_preferences (owner,settings) VALUES (?,?) ON CONFLICT(owner) DO UPDATE SET settings=excluded.settings")
-            .bind(owner).bind(saved).execute(&mut *tx).await?;
+        query("INSERT INTO inertia_notification_preferences (owner,settings) VALUES (?,?) ON CONFLICT(owner) DO UPDATE SET settings=excluded.settings")
+            .bind(owner).bind(saved).execute(&mut tx).await?;
         let schedule_changed =
             before.hours != after.hours || before.paused_until != after.paused_until;
         digest::reschedule(&mut tx, owner, cfg, &before, &after, schedule_changed, now).await?;

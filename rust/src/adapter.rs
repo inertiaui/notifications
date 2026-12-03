@@ -213,10 +213,13 @@ enum CenterSource {
     RegisteredPool,
     #[cfg(feature = "database-sqlite")]
     AppDatabase,
+    #[cfg(feature = "database-postgres")]
+    AppPostgres,
     Configured(Box<NotificationCenter>),
 }
 
-/// Serve the inbox using the application's SQLite connection, a registered pool, or a prepared center.
+/// Serve the inbox using the application's SQLite or PostgreSQL connection, a registered pool, or
+/// a prepared center.
 pub struct Notifications<U> {
     source: CenterSource,
     user: PhantomData<fn() -> U>,
@@ -236,6 +239,15 @@ impl<U> Notifications<U> {
     pub fn sqlite() -> Self {
         Self {
             source: CenterSource::AppDatabase,
+            user: PhantomData,
+        }
+    }
+
+    /// Use the writer pool of Laravel's default PostgreSQL connection.
+    #[cfg(feature = "database-postgres")]
+    pub fn postgres() -> Self {
+        Self {
+            source: CenterSource::AppPostgres,
             user: PhantomData,
         }
     }
@@ -282,6 +294,12 @@ impl<U: Authenticatable + Receives<Inbox>> ServiceProvider for Notifications<U> 
                     #[cfg(feature = "database-sqlite")]
                     CenterSource::AppDatabase => NotificationCenter::new(
                         laravel::db::default_connection_for::<sqlx::Sqlite>()?
+                            .native_pool()
+                            .await?,
+                    ),
+                    #[cfg(feature = "database-postgres")]
+                    CenterSource::AppPostgres => NotificationCenter::new(
+                        laravel::db::default_connection_for::<sqlx::Postgres>()?
                             .native_pool()
                             .await?,
                     ),

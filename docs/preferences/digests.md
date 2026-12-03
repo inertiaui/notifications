@@ -49,7 +49,7 @@ The `NotificationPreferences` component then shows a **Frequency** menu for each
 
 ### Run the Migration
 
-Store held deliveries before starting the scheduled sender. PHP’s published migrations create `notification_digest_items`. The Laravel Rust service provider creates the SQLite digest table at boot. Register the provider once for the inbox, preferences and digests.
+Store held deliveries before starting the scheduled sender. PHP’s published migrations create `notification_digest_items`. The Laravel Rust service provider creates the digest table at boot. Register the provider once for the inbox, preferences and digests.
 
 ::: code-group
 

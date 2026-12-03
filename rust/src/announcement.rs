@@ -1,5 +1,6 @@
 //! Announcements: one stored message shown to every recipient in its audience.
 use crate::{
+    db::query,
     inbox::{History, InboxMessage, invalid, iso},
     store::InboxStore,
 };
@@ -67,7 +68,7 @@ impl Announcement {
             serde_json::to_string(&self.message).map_err(|e| sqlx::Error::Encode(Box::new(e)))?;
         let history = serde_json::to_string(&History::default())
             .map_err(|e| sqlx::Error::Encode(Box::new(e)))?;
-        sqlx::query(
+        query(
             " INSERT INTO iun_items(id, kind, category, context, message, history, created,
              audience, expires) VALUES(?,'announcement',?,?,?,?,?,?,?)",
         )

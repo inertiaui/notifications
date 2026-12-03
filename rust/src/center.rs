@@ -6,7 +6,6 @@ use jiff::Timestamp;
 use ring::{digest, hmac};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use sqlx::SqlitePool;
 use url::Url;
 
 use crate::{
@@ -251,7 +250,8 @@ pub enum CenterError {
     Invalid(String),
 }
 
-/// The inbox, preferences, digests and optional Web Push of an application, on one SQLite pool.
+/// The inbox, preferences, digests and optional Web Push of an application, on one SQLite or
+/// PostgreSQL pool.
 #[derive(Clone)]
 pub struct NotificationCenter {
     /// The store of notifications, announcements and their read state.
@@ -286,8 +286,10 @@ impl std::fmt::Debug for NotificationCenter {
 }
 
 impl NotificationCenter {
-    /// Create a center on the given SQLite pool, with the default configuration and without push.
-    pub fn new(pool: SqlitePool) -> Self {
+    /// Create a center on the given pool, a `SqlitePool` or a `PgPool`, with the default
+    /// configuration and without push.
+    pub fn new(pool: impl Into<crate::Pool>) -> Self {
+        let pool = pool.into();
         Self {
             inbox: InboxStore::new(pool.clone()),
             preferences: PreferenceStore::new(pool.clone()),

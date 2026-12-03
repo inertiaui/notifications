@@ -22,6 +22,9 @@ default = ["laravel", "database-sqlite"]
 laravel = ["dep:laravel-rust", "dep:inertia-laravel-rust", "dep:tower"]
 # Lets `Notifications::sqlite()` use the application's default SQLite connection.
 database-sqlite = ["laravel", "laravel-rust/database-sqlite"]
+# Stores notifications in PostgreSQL, and lets `Notifications::postgres()` use the application's
+# default PostgreSQL connection.
+database-postgres = ["sqlx/postgres", "laravel-rust?/database-postgres"]
 
 [dependencies]
 axum = "0.8"

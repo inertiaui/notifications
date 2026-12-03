@@ -55,7 +55,7 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
         &env::var("VAPID_SUBJECT")?,
     )?;
     // Load a stable, secret 32-byte device-cookie signing key from application configuration.
-    // Use the same SQLite pool that stores the inbox.
+    // Use the same pool that stores the inbox.
     let mut center = NotificationCenter::new(pool).with_push(push, &device_cookie_key)?;
     center.config.origin = env::var("APP_URL")?.parse()?;
     let provider = Notifications::<User>::new(center);
@@ -399,8 +399,8 @@ Configure the public identity, delivery lifetime, host allowlist, and fallback i
 | Time to live | `push.ttl` defaults to 86,400 seconds. | `PushConfig.ttl` has the same one-day default. Set `PUSH_TTL` for the CLI. |
 | Push services | `push.hosts` lists the allowed services. | `PushConfig.hosts` lists the allowed services. Set `PUSH_HOSTS` to a comma-separated list for the CLI. |
 | Fallback icon | `push.icon` accepts an absolute URL. | Set `PushConfig.icon` and the CLI’s `PUSH_ICON` to an absolute URL. |
-| Subscription storage | `push.table` defaults to `push_subscriptions`. Choose the name before migrating. | The provider creates `inertiaui_push_devices` in the center’s SQLite database. |
-| Worker | `push.connection` and `push.queue` default to the application’s queue connection and queue. | Schedule `inertia-notifications-push drain` against the same SQLite database. |
+| Subscription storage | `push.table` defaults to `push_subscriptions`. Choose the name before migrating. | The provider creates `inertiaui_push_devices` in the center’s database. |
+| Worker | `push.connection` and `push.queue` default to the application’s queue connection and queue. | Schedule `inertia-notifications-push drain` against the same database. |
 
 The `hosts` option lists the push services of Chrome, Firefox, Safari, and Edge: `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, and `*.notify.windows.com`.
 
