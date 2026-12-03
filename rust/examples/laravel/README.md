@@ -1,6 +1,6 @@
 # Inertia Notifications for Laravel Rust
 
-This example uses Laravel's session guard, a SQLite-backed user model, and the Vue notification components. The same manifest exposes the reusable `inertia_notifications_laravel` library. The adapter depends on the published `laravel-rust` crate, the same framework used by the [official application starter](https://github.com/laravel/rust).
+This example uses Laravel's session guard, a SQLite-backed user model, and the Vue notification components. The same manifest exposes the reusable `inertiaui_notifications` library. The adapter depends on the published `laravel-rust` crate, the same framework used by the [official application starter](https://github.com/laravel/rust).
 
 ## Run the demo
 
@@ -38,15 +38,15 @@ Add the two notifications crates to your application’s Cargo manifest. These p
 
 ```toml
 [dependencies]
-inertia-notifications = { path = "../notifications/rust" }
-inertia-notifications-laravel = { path = "../notifications/rust/examples/laravel" }
+inertiaui-notifications = { path = "../notifications/rust/examples/laravel" }
+inertiaui-notifications-core = { path = "../notifications/rust" }
 ```
 
-Cargo resolves a single `laravel-rust` framework for the application and the companion crate. The companion supports every 0.1 release, so it installs next to crates that pin `laravel-rust` to 0.1.0. The core `inertia_notifications` library builds independently. Enable the companion’s `demo` feature to run the example binary.
+Cargo resolves a single `laravel-rust` framework for the application and the companion crate. The companion supports every 0.1 release, so it installs next to crates that pin `laravel-rust` to 0.1.0. The core `inertiaui_notifications_core` library builds independently. Enable the companion’s `demo` feature to run the example binary.
 
 1. Implement `Receives<Inbox>` for the authenticated user. Return `Some(InboxRoute::for_model(self))` for its inbox. Derive tenant context, audience memberships, locale and private channel from trusted application data.
 2. Add `Notifications::<User>::sqlite()` to the application’s providers to use its default SQLite connection. To supply a dedicated `SqlitePool` service use `Notifications::default()`. To supply a center with push credentials use `Notifications::new(center)`. Each form applies configuration from `config.section_mut::<CenterConfig>()` and installs the Laravel broadcaster.
-3. Wrap `HandleInertiaRequests` with `inertia_notifications_laravel::middleware::<User>` in the web middleware group. The wrapper shares the inbox, including on partial reloads, and preserves app-defined props. Guests receive a null inbox prop. The lower-level `inertia_with_toasts` wrapper and `shared_inbox` helper are available for custom prop names.
+3. Wrap `HandleInertiaRequests` with `inertiaui_notifications::middleware::<User>` in the web middleware group. The wrapper shares the inbox, including on partial reloads, and preserves app-defined props. Guests receive a null inbox prop. The lower-level `inertia_with_toasts` wrapper and `shared_inbox` helper are available for custom prop names.
 4. Send through `notification::to(&user).send(notification).await?`. Build the inbox message with `InboxDelivery::new(kind, message)`. Its UUID travels with the queued payload across job retries. For independently dispatched copies of the same event, use `InboxDelivery::with_id` with the same UUID. A synchronous inbox delivery can toast its recipient's active request. For a standalone toast call `Toast::success("Saved").flash()?`.
 5. The provider installs authenticated JSON endpoints and a public Web Push worker route. After a successful login or logout, pass the response through `PushDevice::after_login` or `PushDevice::after_logout` to reconcile the current browser's subscription.
 6. In a full-page inbox handler, accept `inbox: InboxPage<User>` and return `inertia::render("Notifications", inbox)`. The extractor reads the signed-in user and the query parameters. The scroll prop includes previous and next cursors and loads only when requested.

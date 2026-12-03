@@ -48,7 +48,7 @@ return back();
 
 ```rust [Laravel Rust]
 # async fn update() -> laravel::Result<laravel::http::Redirect> {
-use inertia_notifications_laravel::Toast;
+use inertiaui_notifications::Toast;
 use laravel::http::Redirect;
 
 // After the profile has been saved:
@@ -90,7 +90,7 @@ notification::to(&owner)
 | Application | Package |
 | --- | --- |
 | Laravel PHP | `inertiaui/notifications` (Composer) |
-| Laravel Rust | Inertia Notifications for Laravel Rust (`inertia-notifications` and `inertia-notifications-laravel` via Cargo) |
+| Laravel Rust | Inertia Notifications for Laravel Rust (`inertiaui-notifications` and `inertiaui-notifications-core` via Cargo) |
 | Vue 3 | `@inertiaui/notifications-vue` |
 | React 19 | `@inertiaui/notifications-react` |
 

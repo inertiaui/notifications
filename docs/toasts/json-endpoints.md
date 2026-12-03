@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel as notifications;
+use inertiaui_notifications as notifications;
 
 // In the application's with_middleware callback
 # builder.with_middleware(|middleware, _| {
@@ -60,7 +60,7 @@ class MessageController extends Controller
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::Toast;
+use inertiaui_notifications::Toast;
 use laravel::http::Json;
 use serde_json::{Value, json};
 
@@ -91,7 +91,7 @@ return response()
 
 ```rust [Laravel Rust]
 use axum::{Json, http::StatusCode};
-use inertia_notifications::toast::{Toast, ToastResponseExt};
+use inertiaui_notifications_core::toast::{Toast, ToastResponseExt};
 use serde_json::json;
 
 let copied = Json(json!({"copied": true})).with_toasts([

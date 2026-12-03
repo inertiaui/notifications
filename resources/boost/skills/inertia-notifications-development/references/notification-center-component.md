@@ -148,7 +148,7 @@ return [
 **Laravel Rust**
 
 ```rust
-use inertia_notifications::{CenterConfig, InboxTab};
+use inertiaui_notifications_core::{CenterConfig, InboxTab};
 
 let inbox = config.section_mut::<CenterConfig>();
 inbox.tabs.insert("production".into(), InboxTab {

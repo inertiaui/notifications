@@ -25,7 +25,7 @@ Toast::error('Payment failed')
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::Toast;
+use inertiaui_notifications::Toast;
 
 Toast::error("Payment failed")
     .description("Your card was declined.")
@@ -57,7 +57,7 @@ Toast::warning('Verify your email address')
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::Toast;
+# use inertiaui_notifications::Toast;
 Toast::info("Backup complete")
     .duration(10_000)
     .flash()?;
@@ -90,7 +90,7 @@ Toast::success('Contacts imported')
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::Toast;
+# use inertiaui_notifications::Toast;
 # let import = Import::default();
 // When the import starts
 Toast::loading("Importing contacts…")
@@ -126,7 +126,7 @@ Toast::loading('Importing contacts…')
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::Toast;
+# use inertiaui_notifications::Toast;
 # let import = Import::default();
 Toast::loading("Importing contacts…")
     .id(format!("import-{}", import.id))
@@ -155,7 +155,7 @@ Toast::info("{$comment->author->name} commented")
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::Toast;
+# use inertiaui_notifications::Toast;
 # let comment = Comment::default();
 Toast::info(format!("{} commented", comment.author.name))
     .description(comment.excerpt)
@@ -180,7 +180,7 @@ Toast::make('Sophie invited you to Acme', 'invite')
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::Toast;
+# use inertiaui_notifications::Toast;
 use serde_json::json;
 
 Toast::make("Sophie invited you to Acme", "invite".parse()?)
@@ -216,8 +216,8 @@ Toast::info('Copied')
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::Toast;
-use inertia_notifications_laravel::ToastPosition;
+# use inertiaui_notifications::Toast;
+use inertiaui_notifications::ToastPosition;
 
 Toast::info("Copied")
     .icon("clipboard")
@@ -249,7 +249,7 @@ class AppServiceProvider extends ServiceProvider
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::{ToastConfig, ToastPosition};
+use inertiaui_notifications::{ToastConfig, ToastPosition};
 
 let builder = builder.with_config(|config, _| {
     config.set(ToastConfig::default()

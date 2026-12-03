@@ -15,7 +15,7 @@ Toast::success('Invoice sent')
 **Laravel Rust**
 
 ```rust
-use inertia_notifications_laravel::Toast;
+use inertiaui_notifications::Toast;
 
 Toast::success("Invoice sent")
     .action(("View invoice", format!("/invoices/{}", invoice.id)))
@@ -39,7 +39,7 @@ Toast::make('Message archived')
 **Laravel Rust**
 
 ```rust
-use inertia_notifications_laravel::ToastAction;
+use inertiaui_notifications::ToastAction;
 
 Toast::new("Message archived")
     .action(ToastAction::new("Undo").post(format!("/messages/{}/restore", message.id)))

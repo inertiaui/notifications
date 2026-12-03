@@ -1,8 +1,8 @@
 use std::marker::PhantomData;
 
 use axum::{extract::FromRequestParts, http::request::Parts};
-use inertia_notifications::inbox::{InboxPage as CursorPage, ListOptions};
-use inertia_notifications::{CenterError, NotificationCenter, Recipient};
+use inertiaui_notifications_core::inbox::{InboxPage as CursorPage, ListOptions};
+use inertiaui_notifications_core::{CenterError, NotificationCenter, Recipient};
 use laravel::auth::{Authenticatable, Authenticated};
 use laravel::container::Inject;
 use laravel::http::Query;

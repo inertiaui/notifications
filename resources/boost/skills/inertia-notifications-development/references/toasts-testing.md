@@ -24,7 +24,7 @@ it('confirms the invoice was sent', function () {
 **Laravel Rust**
 
 ```rust
-use inertia_notifications_laravel::{ToastConfig, ToastFake};
+use inertiaui_notifications::{ToastConfig, ToastFake};
 use laravel::testing::MakesHttpRequests;
 
 let fake = ToastFake::default();
@@ -58,7 +58,7 @@ $this->get('/dashboard')->assertNoToasts();
 **Laravel Rust**
 
 ```rust
-use inertia_notifications::toast::ToastHeader;
+use inertiaui_notifications_core::toast::ToastHeader;
 
 // Inspect the Inertia page reached after the redirect.
 page.assert_inertia()

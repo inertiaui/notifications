@@ -1,6 +1,6 @@
 //! Toasts flashed to the current Laravel web request.
 
-use inertia_notifications::toast::{
+use inertiaui_notifications_core::toast::{
     FlashedToasts, Toast as CoreToast, ToastAction, ToastError, ToastPosition, ToastText, ToastType,
 };
 use laravel::context::Context;

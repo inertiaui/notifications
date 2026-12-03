@@ -114,9 +114,9 @@ it('sends the comments of the day in one digest', function () {
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications::digest::DeliveryDecision;
-use inertia_notifications::preferences::{Frequency, PreferenceUpdate};
-use inertia_notifications_laravel::{InboxDelivery, InboxMessage};
+use inertiaui_notifications_core::digest::DeliveryDecision;
+use inertiaui_notifications_core::preferences::{Frequency, PreferenceUpdate};
+use inertiaui_notifications::{InboxDelivery, InboxMessage};
 use jiff::{SignedDuration, Timestamp};
 
 let update = PreferenceUpdate {

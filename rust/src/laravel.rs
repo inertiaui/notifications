@@ -9,8 +9,8 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use axum::extract::Request as AxumRequest;
-use inertia_notifications::toast::{FlashedToasts, SESSION_FLASH_KEY, ToastMiddleware};
-use inertia_notifications::{Broadcast, CenterConfig, NotificationCenter, Recipient};
+use inertiaui_notifications_core::toast::{FlashedToasts, SESSION_FLASH_KEY, ToastMiddleware};
+use inertiaui_notifications_core::{Broadcast, CenterConfig, NotificationCenter, Recipient};
 use laravel::auth::{Auth, Authenticatable, Authenticated};
 use laravel::config::{Config, Env};
 use laravel::console::{Console, command};
@@ -29,10 +29,10 @@ mod laravel_announcement;
 mod laravel_page;
 mod laravel_push;
 mod laravel_toast;
-pub use inertia_notifications::toast::{
+pub use inertiaui_notifications_core::toast::{
     ToastAction, ToastConfig, ToastFake, ToastPosition, ToastType, translated,
 };
-pub use inertia_notifications::{InboxCounts, InboxMessage};
+pub use inertiaui_notifications_core::{InboxCounts, InboxMessage};
 pub use laravel_announcement::Announcement;
 pub use laravel_page::{InboxPage, scroll};
 pub use laravel_push::PushDevice;
@@ -248,7 +248,9 @@ impl<U: Authenticatable + Receives<Inbox>> ServiceProvider for Notifications<U> 
         });
         app.singleton(async |app| {
             let center = app.resolve::<NotificationCenter>().await?;
-            Ok(InboxApi(inertia_notifications::router((*center).clone())))
+            Ok(InboxApi(inertiaui_notifications_core::router(
+                (*center).clone(),
+            )))
         });
 
         let prefix = app
@@ -316,7 +318,7 @@ async fn forward(
     Response::from_http(response)
 }
 
-/// Add this prop under `inertia_notifications::SHARED_PROP` in the application's existing
+/// Add this prop under `inertiaui_notifications_core::SHARED_PROP` in the application's existing
 /// Inertia middleware. Counts load when the page renders, including on partial reloads.
 pub async fn shared_inbox<U: Authenticatable + Receives<Inbox>>(
     request: &Request,
@@ -347,9 +349,9 @@ impl<M: inertia::Middleware, U: Authenticatable + Receives<Inbox>> inertia::Midd
 {
     async fn share(&self, request: &Request) -> laravel::Result<inertia::Props> {
         let mut props = self.0.share(request).await?;
-        if !props.contains_key(inertia_notifications::SHARED_PROP) {
+        if !props.contains_key(inertiaui_notifications_core::SHARED_PROP) {
             props.insert(
-                inertia_notifications::SHARED_PROP,
+                inertiaui_notifications_core::SHARED_PROP,
                 shared_inbox::<U>(request).await?,
             );
         }

@@ -23,7 +23,7 @@ return back();
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::Toast;
+use inertiaui_notifications::Toast;
 use laravel::http::Redirect;
 
 async fn save_profile() -> laravel::Result<Redirect> {
@@ -52,7 +52,7 @@ Toast::loading('Importing contacts…');  // shows a spinner and stays open
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::Toast;
+# use inertiaui_notifications::Toast;
 Toast::new("Export queued");
 Toast::info("New version available");
 Toast::success("Profile saved");
@@ -86,7 +86,7 @@ return Inertia::render('Dashboard')->toast(Toast::info('Welcome back'));
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::Toast;
+use inertiaui_notifications::Toast;
 use laravel::{http::Redirect, inertia};
 
 async fn save() -> laravel::Result<Redirect> {
@@ -123,7 +123,7 @@ Toast::success('invoices.sent', ['number' => $invoice->number])
 
 ```rust [Laravel Rust]
 # let invoice = Invoice::default();
-use inertia_notifications_laravel::{Toast, translated};
+use inertiaui_notifications::{Toast, translated};
 
 Toast::success(translated("invoices.sent", [("number", invoice.number.as_str())]))
     .description(translated("invoices.sent_to", [("email", invoice.email.as_str())]))
@@ -150,7 +150,7 @@ php artisan vendor:publish --tag=inertia-notifications-config
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::ToastConfig;
+use inertiaui_notifications::ToastConfig;
 
 let builder = builder.with_config(|config, _| {
     config.set(ToastConfig::default().flash_key("notifications"));
@@ -234,7 +234,7 @@ Toast::success('You left the team ":name"', ['name' => $team->name])->flash();
 
 ```rust [Laravel Rust]
 # let team = Team::default();
-use inertia_notifications_laravel::{Toast, translated};
+use inertiaui_notifications::{Toast, translated};
 
 Toast::success("Profile updated.").flash()?;
 let text = translated("You left the team \":name\"", [("name", team.name.as_str())]);

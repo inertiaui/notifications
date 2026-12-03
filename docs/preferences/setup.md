@@ -26,7 +26,7 @@ php artisan migrate
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::Notifications;
+use inertiaui_notifications::Notifications;
 use laravel::Application;
 
 let app = Application::configure().with_providers(|providers| {
@@ -67,7 +67,7 @@ return [
 
 ```rust [Laravel Rust]
 # let app = laravel::Application::configure();
-use inertia_notifications::{CenterConfig, preferences::Category};
+use inertiaui_notifications_core::{CenterConfig, preferences::Category};
 
 let app = app.with_config(|config, _| {
     let preferences = &mut config.section_mut::<CenterConfig>().preferences;

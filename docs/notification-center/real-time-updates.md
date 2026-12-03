@@ -24,7 +24,7 @@ php artisan install:broadcasting
 
 ```rust [Laravel Rust]
 # use laravel::model::Model;
-use inertia_notifications_laravel::authorize_inbox;
+use inertiaui_notifications::authorize_inbox;
 
 // In the application's routing configuration.
 # builder.with_routing(|routing, _| {
@@ -54,7 +54,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications::CenterConfig;
+# use inertiaui_notifications_core::CenterConfig;
 // Inside Application::configure().with_config(|config, _| { ... })
 config.section_mut::<CenterConfig>().broadcast_notifications = true;
 ```
@@ -160,7 +160,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications::{CenterConfig, Throttle};
+use inertiaui_notifications_core::{CenterConfig, Throttle};
 
 config.section_mut::<CenterConfig>().throttle.insert(
     "comments".into(), Throttle { limit: 1, seconds: 60 },
@@ -194,7 +194,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications::CenterConfig;
+# use inertiaui_notifications_core::CenterConfig;
 config.section_mut::<CenterConfig>().broadcast_changes = true;
 ```
 

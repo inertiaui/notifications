@@ -35,7 +35,7 @@ class InvoicePaid extends Notification
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::{Inbox, InboxDelivery, InboxMessage, ToastAction};
+use inertiaui_notifications::{Inbox, InboxDelivery, InboxMessage, ToastAction};
 use laravel::notification;
 
 struct InvoicePaid {
@@ -129,7 +129,7 @@ return InboxMessage::make('invoices.paid', ['number' => $this->invoice->number])
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::{InboxMessage, ToastAction};
+# use inertiaui_notifications::{InboxMessage, ToastAction};
 # let invoice = Invoice::default();
 # let receipt_url = String::new();
 let message = InboxMessage::new("invoices.paid")
@@ -158,7 +158,7 @@ InboxMessage::make('Deployment finished')->toast(ToastType::Success);
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 let message = InboxMessage::new("Deployment finished").toast("success");
 ```
 
@@ -183,7 +183,7 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 # let invoice = Invoice::default();
 let message = InboxMessage::new("Invoice :number paid")
     .title_param("number", invoice.number.clone())
@@ -220,7 +220,7 @@ class InvoicePaid extends Notification implements ShouldQueue
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications::InboxMessage;
+# use inertiaui_notifications_core::InboxMessage;
 # let id = String::new();
 # let message = InboxMessage::new("Invoice paid");
 // Deliver the inbox copy before enqueuing the external channel job.
@@ -250,10 +250,10 @@ class InvoicePaid extends Notification implements ShouldQueue
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications::InboxMessage;
+# use inertiaui_notifications_core::InboxMessage;
 # let id = String::new();
 # let message = InboxMessage::new("Invoice paid");
-use inertia_notifications::digest::DeliveryDecision;
+use inertiaui_notifications_core::digest::DeliveryDecision;
 
 // Inside the mail job, after the delay.
 let decision = center.delivery_decision(
@@ -288,7 +288,7 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 # let invoice = Invoice::default();
 let message = InboxMessage::new("Invoice paid").once(format!("invoice-{}-paid", invoice.id));
 ```
@@ -315,7 +315,7 @@ return InboxMessage::make('Your files are ready')
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 # let export = Record::default();
 let key = format!("export-{}", export.id);
 let started = InboxMessage::new("Exporting your files…").key(&key);
@@ -346,7 +346,7 @@ return InboxMessage::make('Your files are ready')
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 # let export = Record::default();
 let message = InboxMessage::new("Your files are ready")
     .key(format!("export-{}", export.id))
@@ -380,9 +380,9 @@ return InboxMessage::make(':name commented on pull request #:number', [
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications::InboxMessage;
+# use inertiaui_notifications_core::InboxMessage;
 # let comment = Comment::default();
-use inertia_notifications::inbox::Actor;
+use inertiaui_notifications_core::inbox::Actor;
 
 let actor = Actor {
     key: Some(comment.author_id.to_string()),
@@ -420,8 +420,8 @@ return InboxMessage::make(':actors commented on pull request #:number', [
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications::InboxMessage;
-# use inertia_notifications::inbox::Actor;
+# use inertiaui_notifications_core::InboxMessage;
+# use inertiaui_notifications_core::inbox::Actor;
 # let comment = Comment::default();
 # let actor = Actor::default();
 let message = InboxMessage::new(":actors commented on pull request #:number")

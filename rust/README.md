@@ -8,7 +8,7 @@ The companion crate registers the notification center as a Laravel service provi
 
 1. Register `Notifications::<User>::sqlite()` to use Laravel’s default SQLite connection. For a registered `SqlitePool` use `Notifications::default()`, or supply a prepared `NotificationCenter` with `Notifications::new(center)`. The provider creates the notification tables at boot.
 2. Implement `Receives<Inbox>` on the authenticated model. Return `Some(InboxRoute::for_model(self))` for the model’s own inbox. The route can also carry verified team context, announcement audiences, locale and a translator.
-3. Wrap the app’s Inertia middleware with `inertia_notifications_laravel::middleware::<User>(HandleInertiaRequests)`. It shares the inbox on visits and delivers flashed toasts. Mount the Vue or React components as described in [frontend setup](../docs/installation.md).
+3. Wrap the app’s Inertia middleware with `inertiaui_notifications::middleware::<User>(HandleInertiaRequests)`. It shares the inbox on visits and delivers flashed toasts. Mount the Vue or React components as described in [frontend setup](../docs/installation.md).
 4. Build an `InboxDelivery::new(kind, message)` in a notification’s `#[via(Inbox)]` method. Laravel queues the prepared delivery, including the UUID used on retry. For the full-page inbox, pass an `InboxPage<User>` handler argument directly to `inertia::render`. [Example application](examples/laravel/src/main.rs)
 
 ## Publishing an announcement
@@ -16,7 +16,7 @@ The companion crate registers the notification center as a Laravel service provi
 Publish a message to everyone or select an audience supplied by the user’s inbox route. The builder uses the running application's notification center when you call `publish`.
 
 ```rust
-use inertia_notifications_laravel::Announcement;
+use inertiaui_notifications::Announcement;
 
 async fn announce_maintenance() -> laravel::Result<String> {
     Announcement::new("Scheduled maintenance on Sunday")
@@ -31,10 +31,10 @@ For translated or reusable content, pass an `InboxMessage` to `Announcement::fro
 ## Sending and reading notifications
 
 ```rust
-use inertia_notifications::{InboxMessage, NotificationCenter, Recipient};
+use inertiaui_notifications_core::{InboxMessage, NotificationCenter, Recipient};
 
 async fn invoice_paid(center: &NotificationCenter, user: &Recipient)
-    -> Result<(), inertia_notifications::CenterError>
+    -> Result<(), inertiaui_notifications_core::CenterError>
 {
     let message = InboxMessage::new("Invoice paid")
         .category("billing")
@@ -48,7 +48,7 @@ async fn invoice_paid(center: &NotificationCenter, user: &Recipient)
 
 `notify` generates a UUID. Use `deliver(user, &id, kind, &message)` to supply a stable delivery UUID yourself. Message builders support actors, translations, action results, per-recipient keys, collapsing and push. The store exposes import, mutation, retraction, pruning and due-snooze operations. Announcements store one message and keep each recipient's read, snooze, archive and dismissal state separately.
 
-For a Laravel model implementing `Receives<Inbox>`, call `inertia_notifications_laravel::Inbox::counts(&user).await?`. The result has `unread` and `unseen` fields. With an explicit center and recipient, use `center.counts_for(user).await?`. [Reading and changing notifications](../docs/notification-center/reading-and-changing.md)
+For a Laravel model implementing `Receives<Inbox>`, call `inertiaui_notifications::Inbox::counts(&user).await?`. The result has `unread` and `unseen` fields. With an explicit center and recipient, use `center.counts_for(user).await?`. [Reading and changing notifications](../docs/notification-center/reading-and-changing.md)
 
 For direct Axum integration, construct `NotificationCenter::new(pool)`, set its configuration, call `migrate().await`, and merge `router(center.clone())` into the web application. Its default prefix is `/_inertia-notifications`. Insert the trusted `Recipient` into request extensions after authentication, and use the application's session and CSRF middleware. The public push worker can be fetched before login. JSON requests from the bundled JavaScript clients use `Content-Type: application/json`.
 

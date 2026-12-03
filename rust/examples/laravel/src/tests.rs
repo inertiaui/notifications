@@ -1,8 +1,8 @@
 use super::*;
 use axum::http::header;
-use inertia_notifications::push::DEVICE_COOKIE;
-use inertia_notifications::push::{PushConfig, Vapid};
-use inertia_notifications::{NotificationCenter, Recipient};
+use inertiaui_notifications_core::push::DEVICE_COOKIE;
+use inertiaui_notifications_core::push::{PushConfig, Vapid};
+use inertiaui_notifications_core::{NotificationCenter, Recipient};
 use laravel::config::broadcasting::Reverb;
 use laravel::testing::{MakesConsoleRequests, MakesHttpRequests};
 use serde_json::{Value, json};
@@ -340,8 +340,8 @@ async fn synchronous_toast_only_flashes_a_new_delivery_to_the_current_user() -> 
 #[tokio::test]
 async fn controller_toasts_stay_in_their_sessions_across_overlapping_requests()
 -> laravel::Result<()> {
-    use inertia_notifications::toast::ToastConfig;
-    use inertia_notifications_laravel::Toast;
+    use inertiaui_notifications::Toast;
+    use inertiaui_notifications_core::toast::ToastConfig;
     use laravel::routing::Params;
     use std::sync::Arc;
     use tokio::sync::Barrier;
@@ -421,7 +421,7 @@ struct FlashFromJob;
 #[laravel::queue::job]
 impl FlashFromJob {
     async fn handle(self) -> laravel::Result<()> {
-        inertia_notifications_laravel::Toast::success("Job toast").flash()?;
+        inertiaui_notifications::Toast::success("Job toast").flash()?;
         Ok(())
     }
 }
@@ -429,8 +429,8 @@ impl FlashFromJob {
 #[tokio::test]
 async fn controller_toasts_reach_json_headers_with_the_configured_defaults_and_ignore_the_sync_job()
 -> laravel::Result<()> {
-    use inertia_notifications::toast::{ToastConfig, ToastHeader};
-    use inertia_notifications_laravel::Toast;
+    use inertiaui_notifications::Toast;
+    use inertiaui_notifications_core::toast::{ToastConfig, ToastHeader};
 
     async fn save() -> laravel::Result<axum::Json<Value>> {
         laravel::queue::dispatch_sync(FlashFromJob).await?;
@@ -470,7 +470,7 @@ async fn controller_toasts_reach_json_headers_with_the_configured_defaults_and_i
 
 #[tokio::test]
 async fn flashing_an_invalid_toast_returns_an_error() {
-    use inertia_notifications_laravel::{Toast, ToastAction};
+    use inertiaui_notifications::{Toast, ToastAction};
 
     async fn open() -> axum::Json<Value> {
         let flashed = Toast::success("Export ready")

@@ -25,7 +25,7 @@ InboxMessage::make('Deployment finished')->toast('deployment');
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::{InboxMessage, Toast};
+use inertiaui_notifications::{InboxMessage, Toast};
 
 Toast::make("Deployed to production", "deployment".parse()?).flash()?;
 

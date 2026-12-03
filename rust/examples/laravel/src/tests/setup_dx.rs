@@ -1,8 +1,8 @@
 use super::*;
-use inertia_notifications::SHARED_PROP;
-use inertia_notifications::inbox::InboxScope;
-use inertia_notifications::store::InboxStore;
-use inertia_notifications_laravel::{Announcement, ToastAction};
+use inertiaui_notifications::{Announcement, ToastAction};
+use inertiaui_notifications_core::SHARED_PROP;
+use inertiaui_notifications_core::inbox::InboxScope;
+use inertiaui_notifications_core::store::InboxStore;
 use laravel::http::Request;
 use laravel::inertia::Props;
 use laravel::notification::Channel;

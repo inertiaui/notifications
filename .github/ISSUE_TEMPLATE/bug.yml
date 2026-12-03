@@ -23,7 +23,7 @@ body:
       id: crate-version
       attributes:
           label: Inertia Notifications version
-          description: The release or Git revision of `inertia-notifications` and `inertia-notifications-laravel`.
+          description: The release or Git revision of `inertiaui-notifications` and `inertiaui-notifications-core`.
       validations:
           required: true
 

@@ -20,7 +20,7 @@ Announcement::make('Scheduled maintenance on Sunday')
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::{Announcement, ToastAction};
+use inertiaui_notifications::{Announcement, ToastAction};
 use laravel::time::Timestamp;
 
 let end: Timestamp = "2027-01-11T00:00:00Z".parse()?;
@@ -49,7 +49,7 @@ Announcement::make('announcements.maintenance', ['day' => 'Sunday'])
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::{Announcement, InboxMessage, ToastAction};
+use inertiaui_notifications::{Announcement, InboxMessage, ToastAction};
 
 let message = InboxMessage::new("announcements.maintenance")
     .title_param("day", "Sunday")
@@ -77,7 +77,7 @@ Announcement::defineAudience('plan', fn (User $user, string ...$plans): bool => 
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::InboxRoute;
+# use inertiaui_notifications::InboxRoute;
 # trait Route { fn route(&self) -> Option<InboxRoute>; }
 # impl Route for User {
 # fn route(&self) -> Option<InboxRoute> {
@@ -111,7 +111,7 @@ Announcement::make('Pro plans now include 10 seats')
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::Announcement;
+use inertiaui_notifications::Announcement;
 
 Announcement::new("Pro plans now include 10 seats")
     .audience("paid-plans")
@@ -139,7 +139,7 @@ class TrialUsers
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::InboxRoute;
+# use inertiaui_notifications::InboxRoute;
 # trait Route { fn route(&self) -> Option<InboxRoute>; }
 # impl Route for User {
 # fn route(&self) -> Option<InboxRoute> {
@@ -164,7 +164,7 @@ Announcement::make('Your trial includes every feature')
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::Announcement;
+use inertiaui_notifications::Announcement;
 
 Announcement::new("Your trial includes every feature")
     .audience("trial")
@@ -263,7 +263,7 @@ Announcement::make('Your team now has a shared inbox')
 
 ```rust [Laravel Rust]
 # let team = Team::default();
-use inertia_notifications_laravel::Announcement;
+use inertiaui_notifications::Announcement;
 
 Announcement::new("Your team now has a shared inbox")
     .context(format!("team:{}", team.id))
@@ -292,8 +292,8 @@ return [
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications::CenterConfig;
-use inertia_notifications::ANNOUNCEMENTS_CHANNEL;
+# use inertiaui_notifications_core::CenterConfig;
+use inertiaui_notifications_core::ANNOUNCEMENTS_CHANNEL;
 use laravel::auth::Authenticated;
 
 // In the application's with_config callback.
@@ -333,7 +333,7 @@ $announcement->markAsRead();
 
 ```rust [Laravel Rust]
 # let announcement_id = String::new();
-use inertia_notifications::inbox::Mutation;
+use inertiaui_notifications_core::inbox::Mutation;
 
 let scope = center.scope(&recipient).await?;
 center.inbox.mutate(&scope, &announcement_id, Mutation::Read).await?;

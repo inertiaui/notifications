@@ -17,7 +17,7 @@ php artisan install:broadcasting
 **Laravel Rust**
 
 ```rust
-use inertia_notifications_laravel::authorize_inbox;
+use inertiaui_notifications::authorize_inbox;
 
 // In the application's routing configuration.
 routing.channels(|channels| {
@@ -143,7 +143,7 @@ return [
 **Laravel Rust**
 
 ```rust
-use inertia_notifications::{CenterConfig, Throttle};
+use inertiaui_notifications_core::{CenterConfig, Throttle};
 
 config.section_mut::<CenterConfig>().throttle.insert(
     "comments".into(), Throttle { limit: 1, seconds: 60 },

@@ -706,7 +706,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "inertia-notifications"
+name = "inertiaui-notifications-core"
 version = "0.1.0"
 dependencies = [
  "axum",

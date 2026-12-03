@@ -1,6 +1,6 @@
 use super::*;
-use inertia_notifications::push::{DEVICE_COOKIE, PushConfig, Vapid};
-use inertia_notifications::{NotificationCenter, Recipient};
+use inertiaui_notifications_core::push::{DEVICE_COOKIE, PushConfig, Vapid};
+use inertiaui_notifications_core::{NotificationCenter, Recipient};
 use laravel::testing::{MakesConsoleRequests, MakesHttpRequests};
 use serde_json::json;
 

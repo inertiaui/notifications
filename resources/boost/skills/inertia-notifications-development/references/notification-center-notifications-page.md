@@ -20,7 +20,7 @@ Route::get('/notifications', function () {
 **Laravel Rust**
 
 ```rust
-use inertia_notifications_laravel::InboxPage;
+use inertiaui_notifications::InboxPage;
 use laravel::inertia;
 
 async fn notifications(inbox: InboxPage<User>) -> inertia::Page {

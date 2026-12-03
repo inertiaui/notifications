@@ -4,7 +4,7 @@ use std::convert::Infallible;
 
 use axum::extract::FromRequestParts;
 use axum::http::{HeaderMap, header, request::Parts};
-use inertia_notifications::NotificationCenter;
+use inertiaui_notifications_core::NotificationCenter;
 use laravel::http::{IntoResponse, Response};
 use laravel::notification::Receives;
 

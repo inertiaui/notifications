@@ -18,8 +18,8 @@ composer require inertiaui/notifications
 
 ```toml
 [dependencies]
-inertia-notifications = { path = "../notifications/rust" }
-inertia-notifications-laravel = { path = "../notifications/rust/examples/laravel" }
+inertiaui-notifications = { path = "../notifications/rust/examples/laravel" }
+inertiaui-notifications-core = { path = "../notifications/rust" }
 ```
 
 Inertia Notifications for Laravel Rust uses the published `laravel-rust` crate. Keep the framework dependency supplied by the [official application starter](https://github.com/laravel/rust). Only the two notifications crates use local paths.
@@ -39,7 +39,7 @@ php artisan inertia-notifications:install
 **Laravel Rust**
 
 ```rust
-use inertia_notifications_laravel::{self as notifications, Notifications};
+use inertiaui_notifications::{self as notifications, Notifications};
 use laravel::{Application, model::Users};
 
 Application::configure()

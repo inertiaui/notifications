@@ -47,8 +47,8 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     ```rust [Laravel Rust]
     # let pool = center.inbox.pool.clone();
     # let device_cookie_key = [0u8; 32];
-    use inertia_notifications::{NotificationCenter, push::PushConfig};
-    use inertia_notifications_laravel::Notifications;
+    use inertiaui_notifications_core::{NotificationCenter, push::PushConfig};
+    use inertiaui_notifications::Notifications;
     use std::env;
 
     let push = PushConfig::new(
@@ -74,7 +74,7 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     ```
 
     ```rust [Laravel Rust]
-    # let provider = inertia_notifications_laravel::Notifications::<User>::sqlite();
+    # let provider = inertiaui_notifications::Notifications::<User>::sqlite();
     # builder
     // Register the prepared provider on the application builder.
     .with_providers(move |providers| {
@@ -115,7 +115,7 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     ```
 
     ```rust [Laravel Rust]
-    use inertia_notifications_laravel::{Inbox, InboxDelivery, InboxMessage};
+    use inertiaui_notifications::{Inbox, InboxDelivery, InboxMessage};
 
     struct InvoicePaid {
         invoice_id: i64,
@@ -233,7 +233,7 @@ Auth::logout();
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::PushDevice;
+use inertiaui_notifications::PushDevice;
 use laravel::auth::Auth;
 use laravel::http::{Redirect, Response};
 use laravel::validation::Valid;
@@ -289,7 +289,7 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 
 ```rust [Laravel Rust]
 # let invoice = Invoice::default();
-use inertia_notifications::{InboxMessage, inbox::Actor};
+use inertiaui_notifications_core::{InboxMessage, inbox::Actor};
 
 let message = InboxMessage::new("Invoice :number paid")
     .title_param("number", invoice.number.clone())
@@ -325,7 +325,7 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications::InboxMessage;
+# use inertiaui_notifications_core::InboxMessage;
 # let invoice = Invoice::default();
 let message = InboxMessage::new(format!("Invoice {} paid", invoice.number))
     .push()
@@ -424,7 +424,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications::preferences::Channel;
+use inertiaui_notifications_core::preferences::Channel;
 
 // Configure the center before registering its provider.
 center.config.preferences.channels.insert(
@@ -465,7 +465,7 @@ it('pushes the paid invoice to the customer', function () {
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications::{InboxMessage, Recipient, push::*};
+use inertiaui_notifications_core::{InboxMessage, Recipient, push::*};
 use std::sync::Arc;
 
 struct AcceptPush;

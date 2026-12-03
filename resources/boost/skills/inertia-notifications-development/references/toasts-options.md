@@ -19,7 +19,7 @@ Toast::error('Payment failed')
 **Laravel Rust**
 
 ```rust
-use inertia_notifications_laravel::Toast;
+use inertiaui_notifications::Toast;
 
 Toast::error("Payment failed")
     .description("Your card was declined.")
@@ -186,7 +186,7 @@ Toast::info('Copied')
 **Laravel Rust**
 
 ```rust
-use inertia_notifications_laravel::ToastPosition;
+use inertiaui_notifications::ToastPosition;
 
 Toast::info("Copied")
     .icon("clipboard")
@@ -218,7 +218,7 @@ class AppServiceProvider extends ServiceProvider
 **Laravel Rust**
 
 ```rust
-use inertia_notifications_laravel::{ToastConfig, ToastPosition};
+use inertiaui_notifications::{ToastConfig, ToastPosition};
 
 let builder = builder.with_config(|config, _| {
     config.set(ToastConfig::default()

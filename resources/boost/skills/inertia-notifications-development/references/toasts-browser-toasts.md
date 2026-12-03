@@ -132,7 +132,7 @@ Toast::success('Review requested')
 **Laravel Rust**
 
 ```rust
-use inertia_notifications_laravel::Toast;
+use inertiaui_notifications::Toast;
 
 Toast::success("Review requested")
     .id("review")

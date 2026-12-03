@@ -59,7 +59,7 @@ class User extends Authenticatable
 ```
 
 ```rust [Laravel Rust]
-use inertia_notifications_laravel::{Inbox, InboxRoute};
+use inertiaui_notifications::{Inbox, InboxRoute};
 use laravel::notification::Receives;
 
 impl Receives<Inbox> for User {
@@ -82,7 +82,7 @@ Route::inertiaNotifications();
 ```
 
 ```rust [Laravel Rust]
-# use inertia_notifications_laravel::Notifications;
+# use inertiaui_notifications::Notifications;
 # builder
 // On the application builder, as in Installation:
 .with_providers(|providers| {
@@ -103,7 +103,7 @@ Route::inertiaNotifications('account/notifications', ['auth', 'verified']);
 ```rust [Laravel Rust]
 # builder
 .with_config(|config, _| {
-    config.section_mut::<inertia_notifications::CenterConfig>().prefix =
+    config.section_mut::<inertiaui_notifications_core::CenterConfig>().prefix =
         "/account/notifications".into();
 })
 ```

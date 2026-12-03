@@ -74,7 +74,7 @@ jobs:
                       rust/examples/laravel -> target
                   cache-on-failure: true
 
-            # The Laravel example is a workspace of its own, which also builds the inertia_notifications_laravel library.
+            # The Laravel example is a workspace of its own, which also builds the inertiaui_notifications library.
             - name: Run Clippy
               run: |
                   cargo clippy --manifest-path rust/Cargo.toml --locked --all-targets --all-features -- -D warnings
