@@ -58,8 +58,13 @@ Toast::warning('Verify your email address')
 
 ```rust [Laravel Rust]
 # use inertia_notifications_laravel::Toast;
-Toast::info("Backup complete").duration(10_000).flash()?;
-Toast::warning("Verify your email address").persistent().flash()?;
+Toast::info("Backup complete")
+    .duration(10_000)
+    .flash()?;
+
+Toast::warning("Verify your email address")
+    .persistent()
+    .flash()?;
 ```
 
 :::

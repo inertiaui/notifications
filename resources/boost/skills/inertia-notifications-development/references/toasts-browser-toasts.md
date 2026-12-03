@@ -134,7 +134,9 @@ Toast::success('Review requested')
 ```rust
 use inertia_notifications_laravel::Toast;
 
-Toast::success("Review requested").id("review").flash()?;
+Toast::success("Review requested")
+    .id("review")
+    .flash()?;
 ```
 
 To keep visit options and callbacks of your own, pass them as the second argument:

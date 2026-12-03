@@ -26,7 +26,10 @@ use inertia_notifications::{NotificationCenter, Recipient};
 use sqlx::sqlite::SqlitePoolOptions;
 
 async fn test_center() -> Result<NotificationCenter, Box<dyn std::error::Error>> {
-    let pool = SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await?;
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await?;
     let center = NotificationCenter::new(pool);
     center.migrate().await?;
     Ok(center)

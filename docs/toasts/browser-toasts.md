@@ -158,7 +158,9 @@ Toast::success('Review requested')
 ```rust [Laravel Rust]
 use inertia_notifications_laravel::Toast;
 
-Toast::success("Review requested").id("review").flash()?;
+Toast::success("Review requested")
+    .id("review")
+    .flash()?;
 ```
 
 :::

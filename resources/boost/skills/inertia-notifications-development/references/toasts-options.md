@@ -47,8 +47,13 @@ Toast::warning('Verify your email address')
 **Laravel Rust**
 
 ```rust
-Toast::info("Backup complete").duration(10_000).flash()?;
-Toast::warning("Verify your email address").persistent().flash()?;
+Toast::info("Backup complete")
+    .duration(10_000)
+    .flash()?;
+
+Toast::warning("Verify your email address")
+    .persistent()
+    .flash()?;
 ```
 
 To change the defaults for every toast, see [Configuring Toasts](toasts-configuration.md).
