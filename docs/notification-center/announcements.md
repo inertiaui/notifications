@@ -7,7 +7,9 @@ description: Publish one message to every user in an audience, including users w
 
 You may show one message to many users, such as a maintenance window or a new feature, by publishing an announcement. The package stores an announcement once, so users who sign up after you publish it see it too:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use InertiaUI\Notifications\Announcement;
 
 Announcement::make('Scheduled maintenance on Sunday')
@@ -17,11 +19,27 @@ Announcement::make('Scheduled maintenance on Sunday')
     ->publish();
 ```
 
+```rust [Laravel Rust]
+use inertiaui_notifications::{Announcement, ToastAction};
+use laravel::time::Timestamp;
+
+let end: Timestamp = "2027-01-11T00:00:00Z".parse()?;
+let id = Announcement::new("Scheduled maintenance on Sunday")
+    .body("The app is read-only from 02:00 to 03:00 UTC.")
+    .try_action(ToastAction::new("Status page").url("/status"))?
+    .expires_at(end)
+    .publish().await?;
+```
+
+:::
+
 The bell counts the announcement, and users read, archive, snooze, and select it like a notification.
 
-An announcement has the `body`, `icon`, `image`, `url`, `action`, `actions`, `category`, and `with` methods of an [`InboxMessage`](/notification-center/sending-notifications). The title, body, and action labels may be translation keys, which the package [translates](/notification-center/sending-notifications#translation) in the locale of each reader:
+An announcement can include the same [message content](/notification-center/sending-notifications) as a personal notification, including a body, icon, image, URL and action buttons. Use [translation keys](/notification-center/sending-notifications#translation) for titles, bodies and action labels that should appear in the reader’s language.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use InertiaUI\Notifications\Announcement;
 use InertiaUI\Notifications\ToastAction;
 
@@ -30,13 +48,26 @@ Announcement::make('announcements.maintenance', ['day' => 'Sunday'])
     ->publish();
 ```
 
-An announcement shows no toast, and its actions may not have a [result](/notification-center/reading-and-changing#action-results). The `publish` method throws an `InvalidArgumentException` for such an action.
+```rust [Laravel Rust]
+use inertiaui_notifications::{Announcement, InboxMessage, ToastAction};
+
+let message = InboxMessage::new("announcements.maintenance")
+    .title_param("day", "Sunday")
+    .try_action(ToastAction::new("announcements.status").url("/status"))?;
+Announcement::from(message).publish().await?;
+```
+
+:::
+
+Announcements appear in the inbox. Reserve [action results](/notification-center/reading-and-changing#action-results) for personal notifications. Publishing an announcement with a result action raises an exception in PHP or returns an error in Rust.
 
 ## Audiences
 
-By default, an announcement shows to every user. You may define an audience in the `boot` method of your `AppServiceProvider`. Its callback receives the user and the audience's parameters, and returns whether the user belongs to the audience:
+An announcement is visible to every signed-in user by default. To limit who can see it, define an audience such as administrators or paid plans. PHP evaluates an audience callback, and Rust reads audience keys from the authenticated user’s `Recipient`.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use App\Models\User;
 use InertiaUI\Notifications\Announcement;
 
@@ -45,11 +76,33 @@ Announcement::defineAudience('admins', fn (User $user): bool => $user->is_admin)
 Announcement::defineAudience('plan', fn (User $user, string ...$plans): bool => in_array($user->plan, $plans, true));
 ```
 
-The callback must return `true` or `false`. Any other result, such as `null`, `1`, or a collection, throws a `LogicException`, so a mistake in a callback never shows an announcement to users outside its audience. You should cast attributes such as `is_admin` to `boolean` on the model, since the database may return them as integers.
+```rust [Laravel Rust]
+# use inertiaui_notifications::InboxRoute;
+# trait Route { fn route(&self) -> Option<InboxRoute>; }
+# impl Route for User {
+# fn route(&self) -> Option<InboxRoute> {
+// In the authenticated user's Receives<Inbox>::route implementation.
+let mut route = InboxRoute::for_model(self);
+if self.is_admin {
+    route = route.audience("admins");
+}
+if matches!(self.plan.as_str(), "pro" | "team") {
+    route = route.audience("paid-plans");
+}
+Some(route)
+# }
+# }
+```
 
-Then pass the name of the audience, and its parameters, to the `audience` method:
+:::
 
-```php
+A PHP audience callback must return `true` or `false`. Any other result, such as `null`, `1`, or a collection, throws a `LogicException`, so a mistake in a callback never shows an announcement to users outside its audience. You should cast attributes such as `is_admin` to `boolean` on the model, since the database may return them as integers.
+
+Publish the announcement with the key for its intended audience.
+
+::: code-group
+
+```php [Laravel PHP]
 use InertiaUI\Notifications\Announcement;
 
 Announcement::make('Pro plans now include 10 seats')
@@ -57,9 +110,21 @@ Announcement::make('Pro plans now include 10 seats')
     ->publish();
 ```
 
-An audience may also be an invokable class, which the container resolves:
+```rust [Laravel Rust]
+use inertiaui_notifications::Announcement;
 
-```php
+Announcement::new("Pro plans now include 10 seats")
+    .audience("paid-plans")
+    .publish().await?;
+```
+
+:::
+
+Keep reusable membership rules in your application, such as a check for an active trial. In PHP the service container can resolve an invokable audience class.
+
+::: code-group
+
+```php [Laravel PHP]
 namespace App\Audiences;
 
 use App\Models\User;
@@ -73,7 +138,23 @@ class TrialUsers
 }
 ```
 
-```php
+```rust [Laravel Rust]
+# use inertiaui_notifications::InboxRoute;
+# trait Route { fn route(&self) -> Option<InboxRoute>; }
+# impl Route for User {
+# fn route(&self) -> Option<InboxRoute> {
+// Inside Receives<Inbox>::route. The user model owns the on_trial() rule.
+let route = InboxRoute::for_model(self);
+Some(if self.on_trial() { route.audience("trial") } else { route })
+# }
+# }
+```
+
+:::
+
+::: code-group
+
+```php [Laravel PHP]
 use App\Audiences\TrialUsers;
 use InertiaUI\Notifications\Announcement;
 
@@ -82,18 +163,30 @@ Announcement::make('Your trial includes every feature')
     ->publish();
 ```
 
-The package checks the audience on every read, so users who join it later see the announcement, and users who leave it no longer do. An audience that is no longer defined includes nobody. An audience typed for one model, such as `fn (User $user)`, includes no other notifiable model, such as a team that reads its own notification center. A callback defined in a model may type its user as `self` or `parent`. The parameters may not contain commas.
+```rust [Laravel Rust]
+use inertiaui_notifications::Announcement;
+
+Announcement::new("Your trial includes every feature")
+    .audience("trial")
+    .publish().await?;
+```
+
+:::
+
+Membership is checked on every read. Users who join later see the announcement, and users who leave the audience lose access. A removed audience has no members. PHP callbacks can restrict membership by model type, including `self` or `parent` in a model. PHP audience parameters may not contain commas.
 
 > [!WARNING] Keep audiences fast
 > Every Inertia page of a signed-in user checks the audiences of the announcements that have not expired. Read what an audience needs from the user model or a cached value instead of running slow queries.
 
 ## Expiry
 
-The `expiresAt` method sets the time the announcement leaves every notification center, including the **Archived** tab. Open lists drop it on their next update. Without an expiry, an announcement stays until you delete it or prune it.
+Set an expiry to remove an announcement from every notification center, including the **Archived** tab. Open lists drop it on their next update. Without an expiry the announcement stays until it is deleted or pruned.
 
-Laravel's `model:prune` command deletes expired announcements and those older than the [`prune_after_days`](/notification-center/configuration) option. You should add the announcement model to its schedule:
+Schedule a cleanup to delete expired announcements and those older than the [retention period](/notification-center/configuration#pruning). Include announcements in the PHP pruning command or call the Rust store’s cleanup from a scheduled job.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use Illuminate\Support\Facades\Schedule;
 use InertiaUI\Notifications\Models\InboxAnnouncement;
 use InertiaUI\Notifications\Models\InboxNotification;
@@ -103,9 +196,17 @@ Schedule::command('model:prune', [
 ])->daily();
 ```
 
+```rust [Laravel Rust]
+// Run in a scheduled job. The cutoff and current time are Unix seconds.
+let now = jiff::Timestamp::now().as_second();
+center.inbox.prune(now, Some(now - 90 * 86_400)).await?;
+```
+
+:::
+
 ## Read and Archived State
 
-Each user reads, archives, snoozes, and marks an announcement as seen for themselves. The package stores the user's state in the `inbox_announcement_states` table once the user first changes the announcement.
+Each user reads, archives, snoozes, and marks an announcement as seen for themselves. The first change creates a per-user state row in PHP’s `inbox_announcement_states` table or Rust’s `iun_state` table.
 
 The bulk actions, such as **Mark all as read**, and the [selection bar](/notification-center/component#selecting-notifications) include announcements. A snoozed announcement returns to its old place once the snooze ends, since the [unsnooze command](/notification-center/component#snoozing) only brings back notifications. With the `delete` [action](/notification-center/component#choosing-the-actions), deleting an announcement only removes it for that user.
 
@@ -148,9 +249,11 @@ The announcement also follows the user's [preferences](/preferences/setup) of it
 
 ## Teams and Tenants
 
-You may give an announcement a [context](/notification-center/teams-and-tenants) with the `for` method, such as the team whose members should see it:
+Set a [context](/notification-center/teams-and-tenants) to show an announcement only while the recipient is viewing a particular team or tenant.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use InertiaUI\Notifications\Announcement;
 
 Announcement::make('Your team now has a shared inbox')
@@ -158,13 +261,26 @@ Announcement::make('Your team now has a shared inbox')
     ->publish();
 ```
 
-The announcement then only shows while `Inbox::resolveContextUsing` resolves that context, and shows to nobody in an application without a context resolver. Announcements without a context show in every context.
+```rust [Laravel Rust]
+# let team = Team::default();
+use inertiaui_notifications::Announcement;
+
+Announcement::new("Your team now has a shared inbox")
+    .context(format!("team:{}", team.id))
+    .publish().await?;
+```
+
+:::
+
+A contextual announcement appears when its context matches the recipient’s current context. An announcement without a context appears in every context.
 
 ## Real-Time Updates
 
 Users see a new announcement on their next Inertia visit or [polling](/notification-center/real-time-updates#polling) request. You may show it on open pages right away with the `broadcast_announcements` option, which uses the setup of [broadcast notifications](/notification-center/real-time-updates#broadcast-notifications):
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // config/inertia-notifications.php
 
 return [
@@ -175,18 +291,36 @@ return [
 ];
 ```
 
-Publishing then broadcasts the `InertiaUI\Notifications\Events\AnnouncementPublished` event on the private `inertiaui.announcements` channel, which every signed-in user may listen on. The event holds the announcement's ID and no content, so each open page requests the announcement from the server, which only returns it to users in its audience.
+```rust [Laravel Rust]
+# use inertiaui_notifications_core::CenterConfig;
+use inertiaui_notifications_core::ANNOUNCEMENTS_CHANNEL;
+use laravel::auth::Authenticated;
+
+// In the application's with_config callback.
+config.section_mut::<CenterConfig>().broadcast_announcements = true;
+
+// In routing.channels, alongside the private channel for each recipient.
+# builder.with_routing(|routing, _| { routing.channels(|channels| {
+channels.private(ANNOUNCEMENTS_CHANNEL, |_: Authenticated<User>| async { true });
+# }); });
+```
+
+:::
+
+Publishing sends `inertiaui.announcement.published` on the private `inertiaui.announcements` channel. The PHP provider registers the private channel for signed-in users. In Rust, the channel callback uses the `Authenticated<User>` extractor for the same check. The event carries the ID and optional context. Each browser fetches the content through its own authorized inbox endpoint.
 
 The announcement plays the [sound](/notification-center/browser-alerts#sound) and shows the [desktop notification](/notification-center/browser-alerts#desktop-notifications) that you enabled, unless it arrives outside the user's [notification hours](/preferences/notification-hours) or while the user [paused their notifications](/preferences/pausing). It also runs your [arrival callback](/notification-center/real-time-updates#running-code-on-arrival).
 
 > [!INFO] Queued broadcasts
-> The event implements `ShouldBroadcast`, so it is queued. Laravel dispatches it once the database transaction that publishes the announcement commits.
+> PHP queues the `ShouldBroadcast` event after the publishing transaction commits. The Rust adapter hands the committed announcement to Laravel’s broadcast connection from a background task.
 
-## Reading Announcements in PHP
+## Reading Announcements on the Server
 
-The `InboxAnnouncement::inboxQuery` method returns the announcements that a user sees in a context, with that user's state. The `markAsRead`, `markAsUnread`, `markAsSeen`, `archive`, `unarchive`, `snooze`, `unsnooze`, and `dismiss` methods change that user's state only:
+Read the announcement through the recipient’s inbox so the request applies the current audience, preferences, context and individual read state. A read, archive, snooze or dismissal affects only that recipient.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use InertiaUI\Notifications\Inbox;
 use InertiaUI\Notifications\Models\InboxAnnouncement;
 
@@ -197,7 +331,17 @@ $announcement = InboxAnnouncement::inboxQuery($user, Inbox::context())
 $announcement->markAsRead();
 ```
 
-The `Inbox::counts` and `inboxCounts` methods include announcements, but the `inbox` relation does not. The model's `delete` method deletes an announcement for every user.
+```rust [Laravel Rust]
+# let announcement_id = String::new();
+use inertiaui_notifications_core::inbox::Mutation;
+
+let scope = center.scope(&recipient).await?;
+center.inbox.mutate(&scope, &announcement_id, Mutation::Read).await?;
+```
+
+:::
+
+The inbox summary includes visible announcements. PHP’s `inbox` relation and Rust’s `find_personal` return personal notifications. Deleting a PHP announcement model removes it for every user. Dismissing an item through either inbox only affects the current recipient.
 
 > [!WARNING] UUID and ULID keys
-> Notifiable models with UUID or ULID keys need a change to the `inbox_announcement_states` table of the published announcements migration too, as the [notification center setup](/notification-center/setup#run-the-migration) describes.
+> Rust stores recipient and context keys as strings. PHP notifiable models with UUID or ULID keys need a change to the `inbox_announcement_states` table of the published announcements migration too, as the [notification center setup](/notification-center/setup#run-the-migration) describes.

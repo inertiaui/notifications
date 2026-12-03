@@ -93,7 +93,7 @@ Every change shows right away, and a failed request undoes only its own change. 
 
 ## JSON Endpoints
 
-The `Route::inertiaNotifications` method registers the following routes, named `inertia-notifications.*`, such as `inertia-notifications.index`. Except for `/preferences` and the `/push` routes, every response contains the new `counts`, with the count keys of the [shared prop](notification-center-configuration.md#the-shared-prop), such as `unread`, `unseen`, and `categories`. The response of each of these `POST` routes also contains the `change` that the browser shares with its other tabs.
+Use the API URL in the [shared prop](notification-center-configuration.md#the-shared-prop) as the base for these endpoints. The PHP route macro also names them `inertia-notifications.*`, such as `inertia-notifications.index`. Inbox list and mutation responses include fresh counts such as `unread`, `unseen` and `categories`. Mutations also return the `change` that the browser shares with its other tabs. Preferences and push endpoints return their own payloads.
 
 | Method | Path | Description |
 | --- | --- | --- |
@@ -123,4 +123,4 @@ The endpoints of an [action](notification-center-component.md#choosing-the-actio
 
 The `{id}` of a path and the `ids` of a request are the UUIDs of notifications and announcements. A path with another ID is not found, and `ids` with another ID fail validation.
 
-The method also registers two routes that do not answer with JSON: `GET /{id}/open`, which [opens a notification from its push](notification-center-web-push.md#how-it-works) and redirects to its URL, and the service worker of web push at `/push/worker.js`. Both stay outside the groups that you register the routes in, such as a [team prefix](notification-center-teams-and-tenants.md#starter-kit-teams). The `/{id}/open` route runs the `web` middleware and the middleware of the other routes. The worker runs neither, and like the other `/push` routes, it is not found while push is off.
+Two routes use the application-wide prefix even when the inbox is mounted under a [team prefix](notification-center-teams-and-tenants.md#starter-kit-teams). `GET /{id}/open` [opens a personal notification from its push](notification-center-web-push.md#how-it-works) for the signed-in recipient and redirects to its URL. `GET /push/worker.js` serves the public service worker when push is enabled.

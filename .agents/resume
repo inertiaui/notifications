@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Dependencies come from the snapshot. Fail clearly instead of reinstalling on wake.
-for command in php composer node pnpm; do
+for command in php composer node pnpm cargo; do
     command -v "$command" >/dev/null
 done
 test -f vendor/autoload.php

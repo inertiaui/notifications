@@ -7,9 +7,11 @@ description: Show every notification on a page of its own with the NotificationL
 
 The `NotificationList` component shows every notification on a page of its own. It loads them page by page with Inertia's [infinite scroll](https://inertiajs.com/docs/v3/data-props/infinite-scroll).
 
-First, render the page with the props of `Inbox::page`:
+Load the signed-in user’s notifications and return the page under the `notifications` scroll prop. The PHP route uses the `auth` middleware. The Rust `InboxPage<User>` extractor requires a signed-in user with an inbox route.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use Inertia\Inertia;
 use InertiaUI\Notifications\Inbox;
 
@@ -18,13 +20,31 @@ Route::get('/notifications', function () {
 })->middleware('auth');
 ```
 
-The list's tabs and category buttons link to the current page with the `filter` and `category` query parameters. The `Inbox::page` method reads them and gives the page three props: `filter`, `category`, and `notifications`, which holds the matching notifications of the signed-in user as an Inertia scroll prop.
+```rust [Laravel Rust]
+use inertiaui_notifications::InboxPage;
+use laravel::inertia;
 
-The filter is `'all'`, `'unread'`, `'snoozed'`, `'archived'`, or the key of a [custom tab](/notification-center/component#custom-tabs). A filter that does not exist lists every notification, and so do `'snoozed'` and `'archived'` while your application does not offer [snoozing or archiving](/notification-center/component#choosing-the-actions). You may pass a `perPage` argument in place of the `per_page` [configuration option](/notification-center/configuration), such as `Inbox::page(perPage: 50)`.
+async fn notifications(inbox: InboxPage<User>) -> inertia::Page {
+    inertia::render("Notifications", inbox)
+}
 
-Inertia resolves the object that `Inbox::page` returns into props, so you may pass it along with the page's other props:
+// Inside routing.web(|routes| { ... })
+# builder.with_routing(|routing, _| { routing.web(|routes| {
+routes.get("/notifications", notifications);
+# }); });
+```
 
-```php
+:::
+
+The page helper reads the `filter`, `category` and `cursor` query parameters for you. It returns the selected filter and category alongside the `notifications` scroll prop. When a partial reload requests only other props, Inertia skips loading the list.
+
+The filter is `'all'`, `'unread'`, `'snoozed'`, `'archived'`, or the key of a [custom tab](/notification-center/component#custom-tabs). A filter that does not exist lists every notification, and so do `'snoozed'` and `'archived'` while your application does not offer [snoozing or archiving](/notification-center/component#choosing-the-actions). To override the configured [page size](/notification-center/configuration) on this route, use `Inbox::page(perPage: 50)` or `inbox.per_page(50)`.
+
+Include other application props alongside the scroll data when the page needs them.
+
+::: code-group
+
+```php [Laravel PHP]
 use Illuminate\Http\Request;
 
 Route::get('/notifications', function (Request $request) {
@@ -34,6 +54,18 @@ Route::get('/notifications', function (Request $request) {
     ]);
 })->middleware('auth');
 ```
+
+```rust [Laravel Rust]
+# use inertiaui_notifications::InboxPage;
+# use laravel::inertia;
+use laravel::auth::Authenticated;
+
+async fn notifications(user: Authenticated<User>, inbox: InboxPage<User>) -> inertia::Page {
+    inertia::render("Notifications", inbox.props().with("team", user.current_team_id))
+}
+```
+
+:::
 
 Then pass the name of the prop to the `NotificationList` component as `data`:
 
@@ -63,7 +95,7 @@ The list reads the filter and category from the same query parameters. Notificat
 
 ## Loading the Notifications Yourself
 
-The `Inbox::page` method loads the notifications with `Inbox::scroll`, which returns the scroll prop on its own. It accepts the notifiable model, the filter, the category, and a `perPage` argument. You may load the notifications with it yourself. Then pass the filter and category that you loaded them with to the component as the `filter` and `category` props, which take the place of the query parameters.
+To provide scroll data from another handler, use `Inbox::scroll` in PHP or pass the page from `center.inbox.paginate` to the Rust adapter’s `scroll`. Give the component the `filter` and `category` you used if they differ from the current query parameters.
 
 ## What the List Shows
 
@@ -75,7 +107,7 @@ The component accepts the following props:
 
 | Prop | Default | Description |
 | --- | --- | --- |
-| `data` | | The name of the page prop that holds the notifications, such as `notifications` with `Inbox::page`. Required. |
+| `data` | | The name of the page prop that holds the notifications, such as `notifications`. Required. |
 | `filter` | The URL's `filter` | The filter the prop was loaded with, or `'all'` without one. |
 | `category` | The URL's `category` | The category the prop was loaded with, which keeps real-time notifications of other categories out. Pass `null` for every category. |
 | `buffer` | `250` | How far from the end of the list, in pixels, the next page starts loading. |

@@ -6,7 +6,9 @@ Digests let users receive a category of notifications once an hour, once a day, 
 
 ## Setup
 
-Digests build on the [preferences](preferences-setup.md). Add `'digest' => true` to each category that users may receive in a digest:
+Digests use the [preferences configuration](preferences-setup.md#list-the-categories). Enable digests on each category that users may receive in a digest.
+
+**Laravel PHP**
 
 ```php
 // config/inertia-notifications.php
@@ -22,23 +24,56 @@ return [
 ];
 ```
 
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications_core::preferences::Category;
+
+let categories = &mut preferences.categories;
+categories.insert("comments".into(), Category {
+    label: Some("Comments".into()), digest: true, ..Default::default()
+});
+categories.insert("reports".into(), Category {
+    label: Some("Weekly reports".into()), channels: Some(vec!["mail".into()]),
+    digest: true, ..Default::default()
+});
+categories.insert("security".into(), Category {
+    label: Some("Security".into()), locked: true, ..Default::default()
+});
+```
+
 The `NotificationPreferences` component then shows a **Frequency** menu for each of these categories, starting at **Instantly**, followed by the [frequencies that you offer](#choosing-the-frequencies), such as **Hourly digest**. Locked categories, and categories without a channel that [digests hold](#which-channels-wait), get no menu. The menu is disabled while the user receives the category on none of those channels.
 
 ### Run the Migration
 
-The held notifications wait in their own `notification_digest_items` table, which the package publishes with its other migrations. Publish and run the migrations:
+Store held deliveries before starting the scheduled sender. PHP’s published migrations create `notification_digest_items`. The Laravel Rust service provider creates the SQLite digest table at boot. Register the provider once for the inbox, preferences and digests.
+
+**Laravel PHP**
 
 ```bash
 php artisan vendor:publish --tag=inertia-notifications-migrations
 php artisan migrate
 ```
 
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications::Notifications;
+use laravel::Application;
+
+let app = Application::configure().with_providers(|providers| {
+    providers.add(Notifications::<User>::sqlite());
+});
+```
+
 > [!WARNING] UUID and ULID keys
-> Notifiable models with UUID or ULID keys need a change to the published `notification_digest_items` migration before you run it, as the [notification center setup](notification-center-setup.md#run-the-migration) describes.
+> In PHP, notifiable models with UUID or ULID keys need a change to the published `notification_digest_items` migration before you run it, as the [notification center setup](notification-center-setup.md#run-the-migration) describes.
 
 ### Schedule the Command
 
-The `inertia-notifications:send-digests` command sends the digests whose time has come. Each user receives their digest at the digest time in their own timezone, so schedule the command every minute in your `routes/console.php` file:
+Run the digest sender every minute so email goes out when each recipient’s local delivery time arrives. Schedule the Artisan command in Laravel PHP. In Laravel Rust, schedule a worker that calls `DigestQueue::send_due`. The worker example in `rust/examples/digests.rs` runs one pass and writes mail to a local SQLite outbox. Run it manually to try it, then schedule your worker executable every minute.
+
+**Laravel PHP**
 
 ```php
 use Illuminate\Support\Facades\Schedule;
@@ -48,38 +83,49 @@ Schedule::command('inertia-notifications:send-digests')
     ->withoutOverlapping();
 ```
 
+**Laravel Rust**
+
+```bash
+# From the notifications monorepo, run one pass against a local SQLite outbox.
+cargo run --manifest-path rust/Cargo.toml --example digests -- notifications.sqlite outbox.sqlite
+```
+
+The example configures a `reports` category. In an application worker, load the same `PreferenceConfig` as the web process. Give `send_due` a callback that hands each `DigestBatch` to the transport for its `owner` and `channel`. Return `Ok(())` after delivery or durable handoff and `Err(String)` on failure. Failed batches stay queued and appear in `DigestReport::failures`. Use the item IDs for idempotent retries.
+
 ## Configuration
 
-The `digests` section of the configuration file has the following options:
+Choose the delivery channels, the frequencies recipients can select and the local time at which daily and weekly digests go out.
 
-| Option | Default | Description |
-| --- | --- | --- |
-| `table` | `'notification_digest_items'` | The table of the held notifications. Set it before you run the migration. |
-| `channels` | `['mail']` | The [channels that digests hold](#which-channels-wait), as keys of the preference channels. |
-| `frequencies` | `['hourly', 'daily', 'weekly']` | The [digest frequencies that users may choose](#choosing-the-frequencies), besides receiving a category right away. |
-| `time` | `'08:00'` | The time of day that digests are sent, in the timezone of each user. |
-| `weekday` | `'monday'` | The day of the week that weekly digests are sent. |
-| `notification` | `NotificationDigest::class` | The notification that sends a digest. See [The Digest Notification](#the-digest-notification). |
-| `inbox_url` | `null` | The page with every notification, which the [digest mail links to](#linking-to-your-pages). |
-| `preferences_url` | `null` | The page where users change their preferences, which the [digest mail links to](#linking-to-your-pages). |
+| Setting | Laravel PHP (`digests` section) | Laravel Rust (`center.config.preferences`) | Default |
+| --- | --- | --- | --- |
+| Channels eligible for a digest | `channels` | `digest_channels` | Mail |
+| Available frequencies | `frequencies` | `frequencies` | Hourly, daily, weekly |
+| Daily and weekly delivery time | `time` | `digest_time` (`jiff::civil::Time`) | 08:00 local |
+| Weekly delivery day | `weekday` | `digest_weekday` (`jiff::civil::Weekday`) | Monday |
+
+PHP’s `table` option defaults to `notification_digest_items` and must match its migration. The Rust store uses `inertia_notification_digests`. Configure a PHP digest sender with `notification` or pass a Rust sender to `send_due`. Both renderers accept optional inbox and preferences URLs. [Linking to your pages](#linking-to-your-pages)
 
 ## Which Channels Wait
 
-Digests hold the channels in the `digests.channels` option, as keys of the [preference channels](preferences-setup.md#list-the-categories), such as `mail`. The notification center's own `inbox` channel stores the notification right away, and the notification's other channels send as usual.
+Choose the channels that users may receive in a digest, such as email. The inbox stores each notification immediately, keeping the bell current while those channels wait. Other channels follow their normal delivery rules.
 
-A notification that the user turned off, or that [`once`](notification-center-sending-notifications.md#sending-a-notification-once) or [`unlessReadWithin`](notification-center-sending-notifications.md#waiting-for-a-read) holds back, does not wait for a digest. The digest shows the notification's `toInbox` message, so a notification without a `toInbox` method sends right away, such as one that only Laravel's `database` channel stores.
+For an external Rust channel, call `center.delivery_decision` before sending. Route the inbox through `center.deliver` using the same stable ID. A `Held` decision means the message is queued. A `Send` decision lets the job call its transport.
+
+Both backends apply the user’s channel choices, duplicate suppression and read-delay rules before holding a delivery. PHP’s digest listener obtains the message from `toInbox`. A PHP notification without that method follows its normal delivery path. [Duplicate suppression](notification-center-sending-notifications.md#sending-a-notification-once) · [Waiting for a read](notification-center-sending-notifications.md#waiting-for-a-read)
 
 ## When Digests Are Sent
 
-Hourly digests are sent at the start of every hour in each user's timezone, daily digests at the `time` option in that timezone, and weekly digests at that time on the `weekday` option. Hourly, daily, and weekly digests that are due at the same time go out as one.
+Hourly digests go out at the start of the hour in the recipient’s timezone. Daily and weekly digests use the configured local time. If several frequencies are due on the same channel, the recipient receives a single digest.
 
 An hour starts at a different minute in some timezones, so a user in `Asia/Kolkata` receives the hourly digest at half past the hour in UTC. A digest whose time falls outside the user's [notification hours](preferences-notification-hours.md), or within a [pause](preferences-pausing.md), waits until notifications reach the user again.
 
-Changing a category's frequency moves its held notifications to the next digest of the new frequency. Changing it back to **Instantly** sends them with the next run of the command.
+Changing a category’s frequency moves held notifications to the next digest of that frequency. Switching to **Instantly** makes them eligible for the next delivery run.
 
 ### Choosing the Frequencies
 
 Users may choose an hourly, daily, or weekly digest for each category by default. To offer fewer frequencies, list the ones users may choose in the `frequencies` option:
+
+**Laravel PHP**
 
 ```php
 // config/inertia-notifications.php
@@ -91,11 +137,21 @@ return [
 ];
 ```
 
-Users may always receive a category right away, so the menu starts with **Instantly** whatever you list. The responses of the [preferences endpoint](preferences-custom-forms.md#json-endpoints) list the offered frequencies in their `frequencies` key, such as `["instant", "daily", "weekly"]`, for your own forms. The `update` method ignores a frequency that you do not offer, and the endpoint rejects it with a `422` response. A user who chose a frequency that you stop offering receives the category right away until they choose another one.
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications_core::preferences::Frequency;
+
+preferences.frequencies = vec![Frequency::Daily, Frequency::Weekly];
+```
+
+Users may always receive a category right away, so the menu starts with **Instantly** whatever you list. The responses of the [preferences endpoint](preferences-custom-forms.md#json-endpoints) list the offered frequencies in their `frequencies` key, such as `["instant", "daily", "weekly"]`, for your own forms. The HTTP endpoint rejects an unoffered frequency with `422`. The PHP programmatic update ignores it, and the Rust store returns `PreferenceError::Invalid`. A user who chose a frequency that you stop offering receives the category right away until they choose another one.
 
 ### The Timezone of Each User
 
-The component sends the browser's timezone whenever the user changes a frequency or the notification hours. To use a timezone that your application stores, pass a callback to the `resolveTimezoneUsing` method, typically in the `boot` method of your `AppServiceProvider`:
+The component sends the browser’s timezone when a user changes a frequency or their notification hours. If the time on their profile should take precedence, register a timezone resolver. A PHP resolver receives the model. A Rust resolver receives the `Recipient::owner()` key and returns `Option<TimeZone>` synchronously.
+
+**Laravel PHP**
 
 ```php
 use App\Models\User;
@@ -104,9 +160,24 @@ use InertiaUI\Notifications\NotificationPreferences;
 NotificationPreferences::resolveTimezoneUsing(fn (User $user): ?string => $user->timezone);
 ```
 
-The timezone of the browser applies while the callback returns `null`, and the application's timezone applies without either.
+**Laravel Rust**
 
-Held notifications keep the digest time of the timezone they were held in, and the package does not notice a change of the timezone that your callback returns. Call the `Digest::reschedule` method once that timezone changes, such as in a model event, to move them to the digest time in the new timezone:
+```rust
+use std::{collections::HashMap, sync::Arc};
+use jiff::tz::TimeZone;
+
+// Populate this map from your user records before registering the center.
+let zones = HashMap::from([(recipient.owner(), TimeZone::get("Europe/Amsterdam")?)]);
+center.config.preferences.resolve_timezone = Some(Arc::new(move |owner| {
+    zones.get(owner).cloned()
+}));
+```
+
+An empty resolver result falls back to the saved browser timezone, then to the application default. The Rust fallback is `center.config.preferences.timezone`, initially UTC.
+
+An updated resolver affects future notifications. To move items already queued after a profile edit, PHP offers `Digest::reschedule`. In Rust, leave the resolver unset and persist the profile timezone through `PreferenceStore::update` when it changes. Updating stored preferences reschedules held items when the effective timezone changes.
+
+**Laravel PHP**
 
 ```php
 use App\Models\User;
@@ -119,27 +190,42 @@ User::updated(function (User $user) {
 });
 ```
 
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications_core::preferences::PreferenceUpdate;
+
+// For rescheduling on profile edits, store the profile timezone in preferences
+// and leave resolve_timezone unset. Run this when the profile change commits.
+let update = PreferenceUpdate {
+    timezone: Some("Europe/Amsterdam".into()), ..Default::default()
+};
+center.preferences_for(&recipient).update(update).await?;
+```
+
 ## What the Digest Leaves Out
 
-The command checks each held notification again before it sends the digest, and leaves out the following notifications:
+Delivery checks the recipient’s current preferences and inbox before preparing a digest. It skips these items.
 
 - Notifications whose category the user turned off on the channel since they were held, also with the [channel switch](preferences-categories.md#turning-off-a-channel).
-- Notifications that wait with [`unlessReadWithin`](notification-center-sending-notifications.md#waiting-for-a-read) for the channel, once the user has read them.
-- Notifications that the notification center stored, once they are gone from it, such as after [`Inbox::retract`](notification-center-reading-and-changing.md#updating-and-retracting-notifications) or after the user deleted them.
+- Notifications whose delivery was waiting for a read, once the recipient has read them. [Waiting for a read](notification-center-sending-notifications.md#waiting-for-a-read)
+- Notifications that previously had an inbox entry but were deleted or retracted. [Updating and retracting](notification-center-reading-and-changing.md#updating-and-retracting-notifications)
 
-Other notifications stay in the digest even after the user reads them. A notification that you changed with `Inbox::update` shows its new message, and notifications that [collapsed](notification-center-sending-notifications.md#collapsing-notifications) into one show once, with the collapsed message. A user whose held notifications were all left out receives no digest.
+Reading an item affects its digest only when that channel waits for a read. Updated inbox messages appear with their latest content, and multiple notifications collapsed into one inbox entry appear once. The sender skips an empty digest. [Collapsing notifications](notification-center-sending-notifications.md#collapsing-notifications)
 
 ## The Digest Notification
 
-The package sends the digest with the `InertiaUI\Notifications\Notifications\NotificationDigest` notification, through each channel that held a notification. Its mail has a subject such as "You have 5 new notifications", and opens with the number of notifications in each category when there are several. Then each category lists its notifications, newest first, with the actor's avatar or initials and the time in the user's timezone. Each title links to the notification's URL:
+A digest email lists the newest messages first within each category. Its subject includes the total, such as “You have 5 new notifications”. It includes local times, links to the original notifications, and a count for each category when several categories are present. The PHP Blade template also displays actor avatars or initials.
 
 ![The digest mail, which leads with 3 in Comments and 2 in Billing, and then lists the comments and the billing notifications under their own headings, each with an avatar or initials and a time](https://inertiaui.com/inertia-notifications/docs/screenshots/digest-mail.png)
 
-The mail also has a plain text version with the same content. Its own text, such as "View all notifications", passes through Laravel's `__` helper, so you may translate it in your application's `lang` JSON files.
+Use the default renderer for HTML and plain text. Laravel PHP sends `InertiaUI\Notifications\Notifications\NotificationDigest` and translates its labels through the application’s `lang` JSON files. In Laravel Rust, call `DigestBatch::mail` with the recipient’s preferences and translated `InboxScope`. Fetch the preferences with `center.preferences.get(&batch.owner).await?` and use the same owner for the scope.
 
 ### Linking to Your Pages
 
-The mail links to your notifications page and your preferences page once you set the `inbox_url` and `preferences_url` options. A mail without them leaves out the **View all notifications** button and the **Manage your preferences** link:
+Give the email a link to the inbox, the preferences page, or both. Each link appears when its URL is set.
+
+**Laravel PHP**
 
 ```php
 // config/inertia-notifications.php
@@ -153,7 +239,21 @@ return [
 ];
 ```
 
-The URLs are the same for every user. To link each user to their own pages, such as the pages of their team, extend the notification and override the `inboxUrl` and `preferencesUrl` methods:
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications_core::digest::DigestMailOptions;
+
+let options = DigestMailOptions {
+    app_name: "Acme", origin: &center.config.origin,
+    inbox_url: Some("/notifications"),
+    preferences_url: Some("/settings/notifications"),
+};
+```
+
+For links that depend on the recipient’s team, override the PHP notification’s URL methods or construct the Rust mail options inside the send callback.
+
+**Laravel PHP**
 
 ```php
 namespace App\Notifications;
@@ -174,19 +274,43 @@ class TeamDigest extends NotificationDigest
 }
 ```
 
-Then set your class as the `notification` option.
+**Laravel Rust**
+
+```rust
+// Resolve the team for this batch's recipient in your sender.
+let inbox = format!("/teams/{team_id}/notifications");
+let preferences = format!("/teams/{team_id}/settings/notifications");
+let options = inertiaui_notifications_core::digest::DigestMailOptions {
+    app_name: "Acme", origin: &center.config.origin,
+    inbox_url: Some(&inbox), preferences_url: Some(&preferences),
+};
+```
+
+In PHP, select your subclass with the `notification` option. In Rust, pass the recipient-specific options to `batch.mail`.
 
 ### Changing the Mail
 
-You may publish the views of the mail to change its markup and styles:
+To change how digest messages look, publish the PHP Blade views or render the batch in the Rust delivery callback.
+
+**Laravel PHP**
 
 ```bash
 php artisan vendor:publish --tag=inertia-notifications-views
 ```
 
-The HTML version is then in `resources/views/vendor/inertia-notifications/mail/digest.blade.php`, and the plain text version in `digest-text.blade.php` next to it.
+**Laravel Rust**
 
-To change the subject or the views of the mail, extend the notification, override its `buildMailMessage` method, and set your class as the `notification` option. The method receives the number of notifications, the sections of the mail, and the two links:
+```rust
+// In the worker's send callback, render the batch for its owner.
+let mail = batch.mail(&center.config.preferences, &stored, &scope, &options, jiff::Timestamp::now());
+// mail.html and mail.text are the two parts to hand to your mail transport.
+```
+
+The published Blade templates are `resources/views/vendor/inertia-notifications/mail/digest.blade.php` and `digest-text.blade.php`. The Rust renderer returns both bodies in `DigestMail`.
+
+Customize the subject while keeping the default message layout.
+
+**Laravel PHP**
 
 ```php
 namespace App\Notifications;
@@ -208,9 +332,20 @@ class AcmeDigest extends NotificationDigest
 }
 ```
 
-Each section is a category, in the order of the configuration, with its `label` and its `messages`, newest first. Each message has the fields of a notification item, such as `title`, `body`, and `url`, along with the actor's `avatar` and `initials` and the `time` as the mail shows it. A link is `null` while its option is not set, and the mail then leaves out its button or footer link.
+**Laravel Rust**
 
-To build the mail from scratch, override the `toMail` method instead. The `messages` method returns the held notifications of a channel, oldest first, with keys such as `title`, `body`, `url`, `category`, and `createdAt`, in the user's [preferred locale](https://laravel.com/docs/notifications#user-preferred-locales):
+```rust
+let mut mail = batch.mail(&center.config.preferences, &stored, &scope, &options, jiff::Timestamp::now());
+let count = batch.items.len();
+let noun = if count == 1 { "notification" } else { "notifications" };
+mail.subject = format!("Your Acme digest: {count} {noun}");
+```
+
+Each section groups the newest messages first and follows the configured order of categories. The PHP view receives translated messages with the avatar, initials and formatted time. A Rust `DigestBatch` carries the stored message data, category and creation time for your renderer.
+
+To use your own template, read the messages from each category section. PHP’s `messages('mail')` returns the channel’s messages oldest first in the preferred locale. Rust’s `sections` returns the category label and its messages newest first. In the example, `render_digest_template` is your application’s HTML renderer. Escape notification titles and other user-provided content in your template.
+
+**Laravel PHP**
 
 ```php
 namespace App\Notifications;
@@ -229,4 +364,11 @@ class DailyDigest extends NotificationDigest
 }
 ```
 
-The held notifications are plain arrays, so your class may implement `ShouldQueue` to send the digest on a queue. To hold another channel, such as text messages, add its key to the `channels` option and give your class the matching method, such as `toVonage`.
+**Laravel Rust**
+
+```rust
+let sections = batch.sections(&center.config.preferences);
+let html = render_digest_template(&sections);
+```
+
+For another delivery channel, add its preference key to the digest channels and provide a sender. A PHP digest notification can implement `ShouldQueue` and provide channel methods such as `toVonage`. A Rust worker dispatches by `DigestBatch::channel`.

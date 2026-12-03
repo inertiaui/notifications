@@ -1,0 +1,60 @@
+[package]
+name = "inertiaui-notifications"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "Inertia Notifications for Laravel Rust: toasts, a notification center, preferences and Web Push for Inertia apps. The Laravel Rust counterpart of inertiaui/notifications."
+authors = ["Pascal Baljet <pascal@protone.media>"]
+keywords = ["laravel", "inertia", "notifications", "toasts", "web-push"]
+categories = ["web-programming", "web-programming::http-server"]
+documentation = "https://inertiaui.com/inertia-notifications/docs"
+repository = "https://github.com/inertiaui/notifications"
+publish = false
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lib]
+path = "../../src/laravel.rs"
+
+[[bin]]
+name = "notifications-demo"
+path = "src/main.rs"
+required-features = ["demo"]
+
+[features]
+default = ["database-sqlite"]
+database-sqlite = ["laravel-rust/database-sqlite"]
+demo = ["database-sqlite"]
+
+[dependencies]
+axum = "0.8"
+inertiaui-notifications-core = { path = "../.." }
+inertia-adapter = { package = "inertia-laravel-rust", version = "0.1.1", default-features = false, features = ["axum"] }
+laravel-rust = { version = "0.1", default-features = false, features = ["inertia"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite-bundled"] }
+tower = { version = "0.5", features = ["util"] }
+tokio = { version = "1", features = ["rt"] }
+
+[dev-dependencies]
+jiff = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+uuid = { version = "1", features = ["v4"] }
+
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+return_self_not_must_use = "warn"
+redundant_clone = "warn"
+manual_let_else = "warn"
+cloned_instead_of_copied = "warn"
+flat_map_option = "warn"
+needless_pass_by_ref_mut = "warn"
+
+[workspace]

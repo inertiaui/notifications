@@ -5,9 +5,11 @@ description: Send Laravel notifications to the notification center with the inbo
 
 # Sending Notifications
 
-To send a [Laravel notification](https://laravel.com/docs/notifications) to the notification center, add the `inbox` channel to its `via` method. Then describe the notification in a `toInbox` method that returns an `InboxMessage`:
+Send notifications through the inbox channel and build their content with `InboxMessage`. Give the message a title and add the body, destination, actions and category that the recipient should see.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use Illuminate\Notifications\Notification;
 use InertiaUI\Notifications\InboxMessage;
 use InertiaUI\Notifications\ToastAction;
@@ -32,92 +34,173 @@ class InvoicePaid extends Notification
 }
 ```
 
-The `inbox` channel throws a `LogicException` for a notification without a `toInbox` method, or for one whose `toInbox` method returns something other than an `InboxMessage`.
+```rust [Laravel Rust]
+use inertiaui_notifications::{Inbox, InboxDelivery, InboxMessage, ToastAction};
+use laravel::notification;
 
-You may generate such a notification using the `make:inbox-notification` Artisan command. The command places the new class in your application's `app/Notifications` directory, with the `inbox` channel, a `toInbox` method, and the `InteractsWithInbox` trait that [waiting for a read](#waiting-for-a-read) needs:
+struct InvoicePaid {
+    invoice_id: i64,
+    number: String,
+}
 
-```bash
-php artisan make:inbox-notification InvoicePaid
+#[laravel::notification]
+impl InvoicePaid {
+    #[via(Inbox)]
+    fn inbox(&self, _: &User) -> laravel::Result<InboxDelivery> {
+        let message = InboxMessage::new("Invoice :number paid")
+            .title_param("number", self.number.as_str())
+            .body("Paid by card.")
+            .url(format!("/invoices/{}", self.invoice_id))
+            .try_action(ToastAction::new("Send receipt")
+                .post(format!("/invoices/{}/receipt", self.invoice_id)))?
+            .category("billing");
+
+        Ok(InboxDelivery::new("invoice-paid", message))
+    }
+}
 ```
 
-Send it like any other Laravel notification:
+:::
 
-```php
+In PHP the channel calls `toInbox` and requires an `InboxMessage`. A missing method or invalid return value raises a `LogicException`. In Rust, `InboxDelivery::new` gives each prepared message a UUID. Laravel stores it in the queued payload and reuses it on every job retry. To identify the same event across separate calls to `send` or `queue`, use `InboxDelivery::with_id(event_uuid, "invoice-paid", message)`.
+
+In PHP, run `php artisan make:inbox-notification InvoicePaid` to generate the notification in `app/Notifications`. The generator includes the `inbox` channel and the trait for delayed delivery. In Rust, `#[laravel::notification]` builds the channel implementation from the method marked `#[via(Inbox)]`.
+
+Deliver the notification to its recipient.
+
+::: code-group
+
+```php [Laravel PHP]
 $invoice = Invoice::find(1);
 
 $invoice->user->notify(new InvoicePaid($invoice));
 ```
 
+```rust [Laravel Rust]
+# use laravel::notification;
+# let invoice = Invoice::default();
+let paid = InvoicePaid {
+    invoice_id: invoice.id,
+    number: invoice.number.clone(),
+};
+notification::to(&user).send(paid).await?;
+```
+
+:::
+
+To send another channel alongside the inbox copy, apply the same delivery rules to it. PHP integrates those rules with [Laravel notifications](https://laravel.com/docs/notifications). In Rust, check `center.delivery_decision` in your mail or other external channel job.
+
 ## Available Methods
 
-The `InboxMessage` class has the following methods:
+Use the message builder to describe what the user sees and how later deliveries affect the stored row.
 
-| Method | Description |
-| --- | --- |
-| `make($title, $replace)` | Creates the message with its title, translated with the replacements. See [Translation](#translation). |
-| `body($body, $replace)` | Text below the title, translated with the replacements. |
-| `url($url)` | Where the notification leads. Opening the notification marks it as read and visits this URL with Inertia. |
-| `action($action, $url)`, `actions($actions)` | Buttons below the body. They take the same `ToastAction` objects as toasts, and `action` also takes a label with the URL that the button visits. See [Actions](/toasts/actions). |
-| `icon($icon)` | The name of an icon from the `icons` prop of the component or an [icon resolver](/icons). |
-| `image($url)` | An image below the body. |
-| `actor($actor, $name, $avatar)` | Who caused the notification. The name defaults to the model's `name` attribute, and the avatar to its `avatar_url`, `profile_photo_url`, or `avatar` attribute. For an actor that is not a model, pass only the name and avatar, such as `actor(name: 'GitHub')`. |
-| `category($category)` | A category, stored in its own column. The panel [filters by category](/notification-center/component#filtering-by-category), and users may turn categories off in their [preferences](/preferences/setup). |
-| `group($key)` | A group key, stored in its own column. Notifications with the same key show as one. See [Grouping](/notification-center/component#grouping). |
-| `for($context)` | The team, tenant, or other model the notification belongs to. See [Teams and Tenants](/notification-center/teams-and-tenants). |
-| `once($key)` | Stores and sends the notification only once per user under the key. See [Sending a Notification Once](#sending-a-notification-once). |
-| `mention($mention)` | Marks the notification as a mention, which reaches the user even in a [muted thread](/notification-center/component#muting-threads). |
-| `collapse($minutes)` | Later notifications with the same group key update this one for the given minutes, 60 by default. See [Collapsing Notifications](#collapsing-notifications). |
-| `toast($type)` | Also shows the notification as a toast. See [Showing a Toast](#showing-a-toast). |
-| `push($push)` | Also pushes the notification to the user's devices. See [Web Push](/notification-center/web-push). |
-| `unlessReadWithin($minutes, $channels)` | Sends the given channels only to users who have not read the notification by then. See [Waiting for a Read](#waiting-for-a-read). |
-| `with($data)` | Extra data for your own frontend code, available as `item.data`. |
+| Laravel PHP | Laravel Rust | Purpose |
+| --- | --- | --- |
+| `make($title, $replace)` | `new(title)`, `title_param(name, value)` | Set the title and its [translation replacements](#translation). |
+| `body($body, $replace)` | `body(body)`, `body_param(name, value)` | Add text below the title and its replacements. |
+| `url($url)` | `url(url)` | Visit this URL with Inertia when the user opens the notification and marks it as read. |
+| `action($action, $url)`, `actions($actions)` | `try_action(action)?`, `action(json)` | Add [action buttons](/toasts/actions). PHP also accepts a label and URL. |
+| `icon($icon)` | `icon(name)` | Select an icon from the component’s `icons` prop or an [icon resolver](/icons). |
+| `image($url)` | `image(url)` | Display an image below the body. |
+| `actor($actor, $name, $avatar)` | `actor(Actor { key, name, avatar })` | Identify who caused the notification. PHP can read the name and avatar from a model. Both accept a name for an external actor such as a service. |
+| `category($category)` | `category(category)` | Use a [category filter](/notification-center/component#filtering-by-category) and the user’s [channel preferences](/preferences/setup). |
+| `group($key)` | `group(key)` | [Group related notifications](/notification-center/component#grouping) in the panel. |
+| `for($context)` | `context(key)` | Associate the notification with a [team or tenant](/notification-center/teams-and-tenants). |
+| `key($key)` | `key(key)` | [Replace a stored notification](#replacing-a-notification) using a stable key. |
+| `once($key)` | `once(key)` | Deliver [once per recipient](#sending-a-notification-once). |
+| `mention($mention)` | `mention()` or `mention` field | Reach a user directly in a [muted thread](/notification-center/component#muting-threads). |
+| `collapse($minutes)` | `collapse(minutes)` | [Collapse later notifications](#collapsing-notifications) in the same group for this many minutes. PHP defaults to 60. |
+| `toast($type)` | `toast(kind)` | [Show the notification as a toast](#showing-a-toast). |
+| `push($push)` | `push()` or `push` field | Send [web push](/notification-center/web-push) to subscribed devices. |
+| `unlessReadWithin($minutes, $channels)` | `unless_read_within(minutes, channels)?` | [Wait for a read](#waiting-for-a-read) before sending the named channels. |
+| `with($data)` | `with(data)` | Attach extra frontend data, available as `item.data`. |
 
 ## Translation
 
-The title, body, and action labels of a message go through Laravel's translator, like the text of [toasts](/toasts/flashing-from-laravel#translation). The notification center stores the translation keys with their replacements, and translates them each time it shows the notification, in the locale of the user who reads it:
+Store translation keys and replacements on the message so the title, body and action labels can be rendered in the reader’s current locale.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // In the toInbox() method of an InvoicePaid notification
 return InboxMessage::make('invoices.paid', ['number' => $this->invoice->number])
     ->body('invoices.paid_by', ['method' => 'card'])
     ->action(ToastAction::make('invoices.receipt')->url(route('invoices.receipt', $this->invoice)));
 ```
 
-A user who switches to another language sees their notifications in that language too, and text without a translation shows as it is written. Toasts, emails, and broadcasts use the locale that Laravel sends the notification in, such as the user's `preferredLocale`.
+```rust [Laravel Rust]
+# use inertiaui_notifications::{InboxMessage, ToastAction};
+# let invoice = Invoice::default();
+# let receipt_url = String::new();
+let message = InboxMessage::new("invoices.paid")
+    .title_param("number", invoice.number.clone())
+    .body("invoices.paid_by")
+    .body_param("method", "card")
+    .try_action(ToastAction::new("invoices.receipt").url(receipt_url))?;
+```
+
+:::
+
+PHP resolves keys through Laravel’s translator. In Rust, set `recipient.translate` to a closure that resolves keys in the reader’s locale. A queued Rust delivery carries the recipient identity and locale. For translated worker-generated messages, resolve the locale in the job or supply translated content.
+
+A user who changes language sees previously stored notifications in the new language. Text without a translation keeps its original wording. Toasts, emails and broadcasts use the locale in effect when they are sent.
 
 ## Showing a Toast
 
 You may show the notification as a toast as well using the `toast` method of the message:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use InertiaUI\Notifications\ToastType;
 
 InboxMessage::make('Deployment finished')->toast(ToastType::Success);
 ```
 
+```rust [Laravel Rust]
+# use inertiaui_notifications::InboxMessage;
+let message = InboxMessage::new("Deployment finished").toast("success");
+```
+
+:::
+
 The package flashes the toast when the notification is sent during a request of the user who receives it, such as after a form submission. With [real-time updates](/notification-center/real-time-updates), the toast also shows when the notification arrives in the browser. Both toasts share one ID, so the user sees the toast only once.
 
-The toast is an info toast unless you pass a `ToastType` or the name of a [custom type](/toasts/custom-toasts#custom-types), such as `toast('deployment')`. A message with a URL and no actions gets a **View** action. Its alternative text, "Also in your notifications.", tells screen reader users where else to find the notification, so the toast closes after its duration like a toast without actions.
+Use a built-in type such as `success` or the name of a [custom type](/toasts/custom-toasts#custom-types), such as `deployment`. For an info toast, use `toast()` in PHP or `toast("info")` in Rust. A message with a URL and no actions gets a **View** action. Its alternative text, "Also in your notifications.", tells screen reader users where else to find the notification.
 
 The panel of the `NotificationCenter` shows the same notifications. Opening the panel closes their toasts, except one whose action is still running, and notifications that arrive while the panel is open show no toast. A notification sent during the user's own request while the panel is open shows in the panel instead of as a toast, also without real-time updates.
 
 ## Waiting for a Read
 
-You may send other channels, such as email, only to users who have not read the notification in the notification center within a given time. Pass the minutes to wait and the waiting channels to the `unlessReadWithin` method:
+To send a reminder only if a notification is still unread, choose the waiting channels and how long they should wait. The inbox copy arrives immediately.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // In the toInbox() method of an InvoicePaid notification
 return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->number])
     ->unlessReadWithin(minutes: 10, channels: ['mail']);
 ```
 
+```rust [Laravel Rust]
+# use inertiaui_notifications::InboxMessage;
+# let invoice = Invoice::default();
+let message = InboxMessage::new("Invoice :number paid")
+    .title_param("number", invoice.number.clone())
+    .unless_read_within(10, vec!["mail".into()])?;
+```
+
+:::
+
 The notification center stores the notification right away. Ten minutes later, the `mail` channel sends only when the notification is still unread. Seeing or archiving the notification does not count as reading it. Any channel except `inbox` may wait, and so may the [push](/notification-center/web-push#waiting-for-a-read) of the message.
 
 ### Queueing the Notification
 
-The queue delays the waiting channels, so the notification must implement `ShouldQueue` and use the `InteractsWithInbox` trait:
+Schedule the waiting channel for the end of the delay. PHP notifications use `ShouldQueue` and `InteractsWithInbox`. Rust applications enqueue the external channel job with the delay returned by `read_delay`.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -136,11 +219,25 @@ class InvoicePaid extends Notification implements ShouldQueue
 }
 ```
 
-The trait delays the waiting channels in its own `withDelay` method. The other channels keep the delay of a `withDelay` method on a parent class, or else the delay that the notification sets with the `delay` method or the `Delay` attribute. A `withDelay` method on a parent or child class must use the signature of the trait's method, `withDelay(object $notifiable, string $channel): mixed`, or PHP refuses to load the class.
+```rust [Laravel Rust]
+# use inertiaui_notifications_core::InboxMessage;
+# let id = String::new();
+# let message = InboxMessage::new("Invoice paid");
+// Deliver the inbox copy before enqueuing the external channel job.
+center.deliver(&recipient, &id, "invoice-paid", &message).await?;
+let delay_minutes = message.read_delay("mail").unwrap_or(0);
+// Enqueue your application's mail job for that delay, carrying id and message.
+```
 
-You may also define a `withDelay` method on the notification itself, as long as it returns the delay of the `inboxDelay` method for the waiting channels:
+:::
 
-```php
+The PHP trait delays the waiting channels in its own `withDelay` method. The other channels keep the delay of a `withDelay` method on a parent class, or else the delay that the notification sets with the `delay` method or the `Delay` attribute. A `withDelay` method on a parent or child class must use the signature of the trait's method, `withDelay(object $notifiable, string $channel): mixed`, or PHP refuses to load the class.
+
+When your notification defines its own PHP `withDelay` method, keep the delay returned by `inboxDelay` for the waiting channels. A Rust worker calls `delivery_decision` when the job runs and sends only on `DeliveryDecision::Send`.
+
+::: code-group
+
+```php [Laravel PHP]
 class InvoicePaid extends Notification implements ShouldQueue
 {
     use InteractsWithInbox, Queueable;
@@ -152,7 +249,24 @@ class InvoicePaid extends Notification implements ShouldQueue
 }
 ```
 
-A waiting channel throws a `LogicException` once it sends without having waited, such as for a notification:
+```rust [Laravel Rust]
+# use inertiaui_notifications_core::InboxMessage;
+# let id = String::new();
+# let message = InboxMessage::new("Invoice paid");
+use inertiaui_notifications_core::digest::DeliveryDecision;
+
+// Inside the mail job, after the delay.
+let decision = center.delivery_decision(
+    &recipient, &id, "invoice-paid", &message, "mail", true,
+).await?;
+if decision == DeliveryDecision::Send {
+    // Deliver mail through your application's transport.
+}
+```
+
+:::
+
+A PHP waiting channel throws a `LogicException` once it sends without having waited, such as for a notification:
 
 - That does not implement `ShouldQueue` or does not use the `InteractsWithInbox` trait.
 - That you send with `notifyNow`.
@@ -165,11 +279,21 @@ The `notify` and `notifyNow` methods throw the exception for a channel that runs
 
 You may store and send a notification only once per user, even when the code that sends it runs twice, such as a retried job or a webhook that arrives twice. Pass a key that names the notification to the `once` method:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // In the toInbox() method of an InvoicePaid notification
 return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->number])
     ->once("invoice-{$this->invoice->id}-paid");
 ```
+
+```rust [Laravel Rust]
+# use inertiaui_notifications::InboxMessage;
+# let invoice = Invoice::default();
+let message = InboxMessage::new("Invoice paid").once(format!("invoice-{}-paid", invoice.id));
+```
+
+:::
 
 The package stores no later notification with the same key for the same user, and none of its channels send, such as `mail`. A unique index on the `unique_key` column holds the key per user, even for notifications sent at the same time, until [pruning](/notification-center/configuration#pruning) deletes the notification.
 
@@ -177,7 +301,9 @@ The package stores no later notification with the same key for the same user, an
 
 You may keep one notification per thing, such as one per export, that each later notification about it replaces. Pass a key that names the thing to the `key` method:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // In the toInbox() method of an ExportStarted notification
 return InboxMessage::make('Exporting your files…')
     ->key("export-{$this->export->id}");
@@ -188,9 +314,21 @@ return InboxMessage::make('Your files are ready')
     ->key("export-{$this->export->id}");
 ```
 
+```rust [Laravel Rust]
+# use inertiaui_notifications::InboxMessage;
+# let export = Record::default();
+let key = format!("export-{}", export.id);
+let started = InboxMessage::new("Exporting your files…").key(&key);
+let ready = InboxMessage::new("Your files are ready")
+    .url(format!("/exports/{}/download", export.id))
+    .key(&key);
+```
+
+:::
+
 The first notification with the key is stored as a new one. A later notification with the same key for the same user replaces it instead of adding one, also when it is another notification class. The notification takes the new message, type, category, group key, and context, and moves to the top as unread, so the bell counts it once. It comes back from the archive or a snooze, and loses the result of an earlier action.
 
-The toast, the [throttle](/notification-center/real-time-updates#throttling-a-category), the [notification hours](/preferences/notification-hours), and the user's preferences apply as they do for a new notification, and the other channels send, such as `mail`. To change the message without alerting the user again, use [`Inbox::update`](/notification-center/reading-and-changing#updating-and-retracting-notifications) instead.
+Replacing an item applies the usual [throttle](/notification-center/real-time-updates#throttling-a-category), [notification hours](/preferences/notification-hours) and channel preferences. To edit the content quietly and keep the item in place, [update the stored notification](/notification-center/reading-and-changing#updating-and-retracting-notifications).
 
 A notification that a later one replaced no longer sends what still waits, since the notification center shows the later message in its place. That covers its channels that [wait for a read](#waiting-for-a-read), its mail held for a [digest](/preferences/digests), and its delayed [push](/notification-center/web-push). Its other channels send as usual.
 
@@ -198,12 +336,24 @@ A notification that a later one replaced no longer sends what still waits, since
 
 A notification with a key may also call the `once` method, for code that may send it twice, such as a retried job or a webhook that arrives twice. The stored notification remembers every `once` key that replaced it, so a notification whose `once` key replaced it before doesn't replace it again, and none of its channels send:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // In the toInbox() method of an ExportReady notification
 return InboxMessage::make('Your files are ready')
     ->key("export-{$this->export->id}")
     ->once("export-{$this->export->id}:ready");
 ```
+
+```rust [Laravel Rust]
+# use inertiaui_notifications::InboxMessage;
+# let export = Record::default();
+let message = InboxMessage::new("Your files are ready")
+    .key(format!("export-{}", export.id))
+    .once(format!("export-{}:ready", export.id));
+```
+
+:::
 
 The notification remembers its `once` keys until it is retracted or [pruned](/notification-center/configuration#pruning), and a later notification stores a new one then. A user who turned off the notification center for the category stores nothing, so the notifications sent to that user meanwhile don't remember their `once` keys, and a replay of one sends its other channels again.
 
@@ -214,7 +364,9 @@ The notification remembers its `once` keys until it is retracted or [pruned](/no
 
 You may collapse the notifications about one thing into one notification, such as the comments on a pull request, so the bell counts one notification instead of one per comment. Give the message a group key and call the `collapse` method with the minutes that later notifications collapse into it:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // In the toInbox() method of a CommentPosted notification
 $comment = $this->comment;
 
@@ -227,13 +379,35 @@ return InboxMessage::make(':name commented on pull request #:number', [
     ->collapse(minutes: 60);
 ```
 
+```rust [Laravel Rust]
+# use inertiaui_notifications_core::InboxMessage;
+# let comment = Comment::default();
+use inertiaui_notifications_core::inbox::Actor;
+
+let actor = Actor {
+    key: Some(comment.author_id.to_string()),
+    name: Some(comment.author_name.clone()),
+    avatar: comment.author_avatar.clone(),
+};
+let message = InboxMessage::new(":name commented on pull request #:number")
+    .title_param("name", comment.author_name.as_str())
+    .title_param("number", comment.pull_request_number)
+    .actor(actor)
+    .group(format!("pull-request:{}", comment.pull_request_id))
+    .collapse(60);
+```
+
+:::
+
 For the next 60 minutes, a notification with the same group key updates the stored one instead of adding one. It takes the new message, moves to the top as unread, and keeps the newest actors, such as "Sophie and 3 others". After 60 minutes, the next notification starts a new one.
 
 ### Naming Every Actor
 
 The title of the collapsed notification is the newest message's, so a title that names one actor reads as if only that actor commented. To name all of them, write `:actors` in the title instead:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // In the toInbox() method of a CommentPosted notification
 $comment = $this->comment;
 
@@ -245,9 +419,23 @@ return InboxMessage::make(':actors commented on pull request #:number', [
     ->collapse(minutes: 60);
 ```
 
-The package replaces `:actors` with the actors, newest first, such as "Sophie", "Sophie and Maria", or "Sophie and 3 others". The title reads the same in the panel, the `NotificationList`, toasts, pushes, and [digest](/preferences/digests) mails. You may translate the `:name and :other` and `:name and :count others` strings in your application's `lang` JSON files.
+```rust [Laravel Rust]
+# use inertiaui_notifications_core::InboxMessage;
+# use inertiaui_notifications_core::inbox::Actor;
+# let comment = Comment::default();
+# let actor = Actor::default();
+let message = InboxMessage::new(":actors commented on pull request #:number")
+    .title_param("number", comment.pull_request_number)
+    .actor(actor)
+    .group(format!("pull-request:{}", comment.pull_request_id))
+    .collapse(60);
+```
+
+:::
+
+The package replaces `:actors` with the names, newest first, such as "Sophie", "Sophie and Maria", or "Sophie and 3 others". The panel, full list, toasts, pushes and [digests](/preferences/digests) use the same title. Add `:name and :other` and `:name and :count others` to your application’s translations.
 
 Notifications only collapse into one that is still in the inbox and belongs to the same [context](/notification-center/teams-and-tenants), not one the user archived or snoozed. Each notification still sends its other channels, such as `mail`. A [digest](/preferences/digests) lists the notifications that collapsed into one only once, with the newest message.
 
 > [!WARNING] Group keys, key(), and once()
-> A message without a group key, or with a [`key`](#replacing-a-notification) or a [`once` key](#sending-a-notification-once), cannot collapse. Storing one throws a `LogicException`.
+> A message without a group key, or with a [`key`](#replacing-a-notification) or a [`once` key](#sending-a-notification-once), cannot collapse. The store rejects invalid combinations in both backends.

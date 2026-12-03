@@ -368,7 +368,7 @@ The column of switches of the push channel, whose `push` is `true`, works like a
 
 ## JSON Endpoints
 
-`Route::inertiaNotifications` registers the following routes, named `inertia-notifications.preferences` and `inertia-notifications.preferences.update`. They have the same prefix and middleware as the [notification center's routes](/notification-center/custom-interfaces#json-endpoints):
+To load or save preferences directly, use the authenticated URL in the shared inbox prop. Vue and React already use that URL. In Laravel PHP the route names are `inertia-notifications.preferences` and `inertia-notifications.preferences.update`. [Notification center endpoints](/notification-center/custom-interfaces#json-endpoints)
 
 | Method | Path | Description |
 | --- | --- | --- |

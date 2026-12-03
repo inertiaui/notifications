@@ -1,13 +1,13 @@
 ---
 title: Introduction
-description: Inertia Notifications is a free and open source package for toasts, a notification center, and notification preferences in Laravel + Inertia.js apps, with Vue and React components.
+description: Use Inertia Notifications from Laravel PHP or Laravel Rust to send toasts and inbox notifications to the same Vue and React components.
 ---
 
 # Introduction
 
-Inertia Notifications adds toasts, a notification center, and notification preferences to Laravel applications that use [Inertia.js](https://inertiajs.com). You may use it with Vue 3 or React 19. It's part of [Inertia UI](https://inertiaui.com), a suite of packages for Laravel, Inertia.js, and Tailwind CSS.
+Inertia Notifications adds toasts, an inbox, and notification preferences to [Inertia.js](https://inertiajs.com) applications. Flash a toast or send a notification from Laravel PHP or Laravel Rust, and display it with Vue or React. The package is part of [Inertia UI](https://inertiaui.com).
 
-- [Toasts flashed from Laravel](/toasts/flashing-from-laravel) with the `Toast` class, which use Inertia flash data, so they never show again when the user navigates back
+- [Toasts flashed from Laravel](/toasts/flashing-from-laravel) with `Toast`, which use Inertia flash data, so they never show again when the user navigates back
 - [Toasts from Vue or React](/toasts/browser-toasts) with `toast`, including promises and Inertia visits
 - [Actions](/toasts/actions) that visit a URL, send a request, dispatch a browser event, or run a callback
 - [Descriptions, durations, progress bars, images, icons, positions](/toasts/options), and IDs that replace an open toast
@@ -26,54 +26,81 @@ Inertia Notifications adds toasts, a notification center, and notification prefe
 - [Hourly, daily, or weekly digest emails](/preferences/digests) in the timezone of each user
 - [Notification hours](/preferences/notification-hours) for each day of the week, and [pausing](/preferences/pausing) notifications until a time the user chooses
 - [Translations](/translations), [Tailwind CSS v4 theme tokens](/styling), dark mode, custom markup, and keyboard and screen reader support
-- Pest and PHPUnit helpers for testing [toasts](/toasts/testing), the [notification center](/notification-center/testing), and [preferences](/preferences/testing)
-- A Laravel Boost skill for AI coding agents
+- Test helpers for [toasts](/toasts/testing), the [notification center](/notification-center/testing), and [preferences](/preferences/testing)
 - The same features in Vue and React
 
 ## Quick Example
 
-You may flash a toast from any controller. The `Toaster` component shows it after the next Inertia response:
+After saving a profile, flash a toast and redirect back. The `Toaster` component shows it after the next Inertia response:
 
-```php
-use App\Http\Requests\UpdateProfileRequest;
+::: code-group
+
+```php [Laravel PHP]
 use InertiaUI\Notifications\Toast;
 
-class ProfileController extends Controller
-{
-    public function update(UpdateProfileRequest $request)
-    {
-        $request->user()->update($request->validated());
+// After the profile has been saved:
+Toast::success('Profile saved')
+    ->description('Your changes are live.')
+    ->flash();
 
-        Toast::success('Profile saved')
-            ->description('Your changes are live.')
-            ->flash();
-
-        return back();
-    }
-}
+return back();
 ```
 
-The notification center keeps Laravel notifications for users to read later. Its `NotificationCenter` component shows them in a panel under a bell that counts new notifications. A notification whose `via` method returns the `inbox` channel appears in the panel once you send it:
+```rust [Laravel Rust]
+# async fn update() -> laravel::Result<laravel::http::Redirect> {
+use inertiaui_notifications::Toast;
+use laravel::http::Redirect;
 
-```php
-$invoice = Invoice::find(1);
+// After the profile has been saved:
+Toast::success("Profile saved")
+    .description("Your changes are live.")
+    .flash()?;
 
-$invoice->user->notify(new InvoicePaid($invoice));
+Ok(Redirect::back())
+# }
 ```
+
+:::
+
+The notification center keeps Laravel notifications for users to read later. Its `NotificationCenter` component shows them in a panel under a bell that counts new notifications. Define `InvoicePaid` with the [inbox channel](/notification-center/sending-notifications), then send it to the invoice owner.
+
+::: code-group
+
+```php [Laravel PHP]
+$owner->notify(new InvoicePaid($invoice));
+```
+
+```rust [Laravel Rust]
+# let owner = user;
+# let invoice = Invoice::default();
+use laravel::notification;
+
+notification::to(&owner)
+    .send(InvoicePaid {
+        invoice_id: invoice.id,
+        number: invoice.number,
+    })
+    .await?;
+```
+
+:::
 
 ## Getting Started
 
-The package has three parts:
+| Application | Package |
+| --- | --- |
+| Laravel PHP | `inertiaui/notifications` (Composer) |
+| Laravel Rust | Inertia Notifications for Laravel Rust (`inertiaui-notifications` and `inertiaui-notifications-core` via Cargo) |
+| Vue 3 | `@inertiaui/notifications-vue` |
+| React 19 | `@inertiaui/notifications-react` |
 
-- The `inertiaui/notifications` Composer package, with the `Toast` class and the `inbox` notification channel.
-- The `@inertiaui/notifications-vue` package for Vue 3.
-- The `@inertiaui/notifications-react` package for React 19.
+See [requirements](/requirements) and [installation](/installation) to get started. [Backend differences](/backend-differences) lists storage options, delivery hooks and background workers.
 
-Continue with the [requirements](/requirements) and the [installation](/installation).
+In the Laravel Rust examples, `center` is the application's `NotificationCenter`, `recipient` is the signed-in user's `Recipient`, and `user` is the signed-in `User` model. Configuration examples run in the application builder's `with_config` callback, where `config` is the application's configuration. Examples that use `?` belong in a function that returns `laravel::Result`.
 
-## Free and Open Source
+## License and Community
 
-Inertia Notifications is free and open source under the MIT license, so you may use it in personal and commercial projects. Its source code is on [GitHub](https://github.com/inertiaui/notifications), where you may report issues and send pull requests. To support its development, you may [sponsor it on GitHub](https://github.com/sponsors/pascalbaljet).
+Inertia Notifications uses the MIT license. To support development, you may [sponsor the project](https://github.com/sponsors/pascalbaljet).
 
 ## Other Inertia UI Packages
 

@@ -16,11 +16,23 @@ You may add toast types of your own, render the toasts of a type with your own c
 
 To give a toast a type of your own, such as `deployment`, pass its name wherever you pass a built-in type. A name has lowercase letters, digits, and dashes, and starts with a letter:
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 Toast::make('Deployed to production', 'deployment')->flash();
 
 InboxMessage::make('Deployment finished')->toast('deployment');
 ```
+
+```rust [Laravel Rust]
+use inertiaui_notifications::{InboxMessage, Toast};
+
+Toast::make("Deployed to production", "deployment".parse()?).flash()?;
+
+let message = InboxMessage::new("Deployment finished").toast("deployment");
+```
+
+:::
 
 In the browser, pass the name as the `type` option:
 

@@ -10,17 +10,32 @@ import LiveToastActionDemo from '../.vitepress/theme/components/LiveToastActionD
 
 # Toast Actions
 
-An action is a button on the toast. To visit a URL with Inertia, pass a label and the URL to the `action` method:
+Add an action button to let the user act on a toast. For an Inertia link, give the action a label and a destination.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 Toast::success('Invoice sent')
     ->action('View invoice', route('invoices.show', $invoice))
     ->flash();
 ```
 
-For other requests, you may pass a `ToastAction` instead:
+```rust [Laravel Rust]
+# let invoice = Invoice::default();
+use inertiaui_notifications::Toast;
 
-```php
+Toast::success("Invoice sent")
+    .action(("View invoice", format!("/invoices/{}", invoice.id)))
+    .flash()?;
+```
+
+:::
+
+To send a request such as Undo, build an action with its HTTP method and URL.
+
+::: code-group
+
+```php [Laravel PHP]
 use InertiaUI\Notifications\ToastAction;
 
 Toast::make('Message archived')
@@ -30,25 +45,37 @@ Toast::make('Message archived')
     ->flash();
 ```
 
-The `ToastAction` class has the following methods:
+```rust [Laravel Rust]
+# use inertiaui_notifications::Toast;
+# let message = Record::default();
+use inertiaui_notifications::ToastAction;
 
-| Method | Description |
-| --- | --- |
-| `url($url)` | Visit the URL with Inertia. Actions that visit with GET render as links. |
-| `post($url, $data)`, `put()`, `patch()`, `delete()` | Visit the URL with another method and data. |
-| `external()` | Load the URL in the browser instead of visiting it with Inertia, such as for a download or another site. |
-| `openUrlInNewTab()` | Open the URL in a new tab. |
-| `event($name, $payload)` | Dispatch a `CustomEvent` with this name on `window`, with the payload as its `detail`. |
-| `preserveScroll()`, `preserveState()`, `only([...])` | Options for the Inertia visit. See [Preserving State and Scroll](#preserving-state-and-scroll). |
-| `keepOpen()` | Keep the toast open after the action ran. |
-| `altText($text)` | Tell screen reader users how to do the same without the toast, such as "Undo from the Trash page". A toast whose actions all have one closes after its duration. |
-| `result($text, $replace)` | Set what a notification shows in place of its actions once this action succeeds, such as "Approved". See [Action Results](/notification-center/reading-and-changing#action-results). |
+Toast::new("Message archived")
+    .action(ToastAction::new("Undo").post(format!("/messages/{}/restore", message.id)))
+    .flash()?;
+```
 
-An action needs a URL or an event, so flashing a toast with an action that has neither throws a `LogicException`. The browser loads a URL only with GET, so an action that combines `external` or `openUrlInNewTab` with `post`, `put`, `patch`, or `delete` throws one too.
+:::
+
+Choose the action behavior and visit options your button needs.
+
+| Laravel PHP | Laravel Rust | Description |
+| --- | --- | --- |
+| `url($url)` | `url(url)` | Visit the URL with Inertia. Actions that visit with GET render as links. |
+| `post($url, $data)`, `put()`, `patch()`, `delete()` | `post(url).data(fields)`, `put`, `patch`, `delete` | Visit the URL with another method and data. |
+| `external()` | `external()` | Load the URL in the browser instead of visiting it with Inertia, such as for a download or another site. |
+| `openUrlInNewTab()` | `open_url_in_new_tab()` | Open the URL in a new tab. |
+| `event($name, $payload)` | `event(name, payload)` | Dispatch a `CustomEvent` with this name on `window`, with the payload as its `detail`. |
+| `preserveScroll()`, `preserveState()`, `only([...])` | `preserve_scroll(true)`, `preserve_state(true)`, `only(props)` | Options for the Inertia visit. See [Preserving State and Scroll](#preserving-state-and-scroll). |
+| `keepOpen()` | `keep_open()` | Keep the toast open after the action ran. |
+| `altText($text)` | `alt_text(text)` | Tell screen reader users how to do the same without the toast, such as "Undo from the Trash page". A toast whose actions all have one closes after its duration. |
+| `result($text, $replace)` | `result(text)` | Set what a notification shows in place of its actions once this action succeeds, such as "Approved". See [Action Results](/notification-center/reading-and-changing#action-results). |
+
+Give each action a URL or an event. External links and links that open a new tab must use GET. Flashing an invalid action raises a `LogicException` in PHP or returns a `ToastError` in Rust.
 
 While the visit runs, the button shows a spinner and the toast stays open. The toast closes once the visit succeeds, and stays open after a failed visit so the user may try again.
 
-A toast with actions stays open until the user dismisses it, unless you set a duration or each action has an `altText`, which tells where else to do the same.
+A toast with actions stays open until the user dismisses it, unless you set a duration or give every action alternative text explaining where else to do the same.
 
 > [!WARNING] Actions need a fallback
 > A toast may close before a keyboard or screen reader user reaches it. Make sure the user can do the same thing somewhere else in your app.
@@ -57,9 +84,11 @@ A toast with actions stays open until the user dismisses it, unless you set a du
 
 An action that sends a POST, PUT, PATCH, or DELETE request keeps the page's state and scroll position once it lands on the page the user is on, such as an Undo that redirects back. Inertia updates the page with the new props instead of mounting it again, so form input stays and animations do not restart. An action that lands on another page, or on the same page with another query string, starts fresh at the top, like a GET visit.
 
-You may override this per action with the `preserveState` and `preserveScroll` methods, such as to reset a form that reads its values from the props when it mounts:
+Override the visit options for an individual action when needed. For example, reset the page state to let a form read its new values from the props when it mounts.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 Toast::make('Post saved')
     ->action(ToastAction::make('Revert')
         ->put(route('posts.revert', $post))
@@ -67,6 +96,20 @@ Toast::make('Post saved')
     )
     ->flash();
 ```
+
+```rust [Laravel Rust]
+# use inertiaui_notifications::{Toast, ToastAction};
+# let post = Record::default();
+Toast::new("Post saved")
+    .action(
+        ToastAction::new("Revert")
+            .put(format!("/posts/{}/revert", post.id))
+            .preserve_state(false),
+    )
+    .flash()?;
+```
+
+:::
 
 Actions from the browser take the same options in their `visit` field, such as `visit: { preserveState: false }`.
 

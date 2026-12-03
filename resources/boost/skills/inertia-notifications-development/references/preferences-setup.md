@@ -4,23 +4,38 @@
 
 Preferences let users choose which categories of notifications they receive on each channel, such as comments in the app but not by email. You list the categories and channels in the configuration, and the `NotificationPreferences` component shows a switch for each category and channel.
 
-Preferences build on the [notification center setup](notification-center-setup.md), since the component needs its shared prop and the routes of `Route::inertiaNotifications`.
+The settings page needs the notification center’s routes and shared inbox prop. Register `Route::inertiaNotifications` in Laravel PHP or the `Notifications<User>` service provider in Laravel Rust. [Notification center setup](notification-center-setup.md)
 
 ## Run the Migration
 
-The preferences live in their own `notification_preferences` table, which the package publishes with its other migrations. Publish and run the migrations:
+Create the preference table before accepting changes from the settings page. Publish and run the migrations in Laravel PHP. In Laravel Rust, register the provider for your [inbox recipient](notification-center-setup.md). At boot it creates the tables on the application’s default SQLite connection.
+
+**Laravel PHP**
 
 ```bash
 php artisan vendor:publish --tag=inertia-notifications-migrations
 php artisan migrate
 ```
 
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications::Notifications;
+use laravel::Application;
+
+let app = Application::configure().with_providers(|providers| {
+    providers.add(Notifications::<User>::sqlite());
+});
+```
+
 > [!WARNING] UUID and ULID keys
-> Notifiable models with UUID or ULID keys need a change to the published `notification_preferences` migration before you run it, as the [notification center setup](notification-center-setup.md#run-the-migration) describes.
+> In PHP, notifiable models with UUID or ULID keys need a change to the published `notification_preferences` migration before you run it, as the [notification center setup](notification-center-setup.md#run-the-migration) describes.
 
 ## List the Categories
 
-Publish the configuration with `php artisan vendor:publish --tag=inertia-notifications-config`. Then list your categories under the `preferences` key:
+Choose which notifications users can manage. For Laravel PHP, publish the configuration with `php artisan vendor:publish --tag=inertia-notifications-config` and edit `preferences`. For Laravel Rust, edit the provider’s `CenterConfig` section in your application’s configuration callback. The default configuration already includes the inbox and mail channels.
+
+**Laravel PHP**
 
 ```php
 // config/inertia-notifications.php
@@ -42,19 +57,45 @@ return [
 ];
 ```
 
-Each channel is a column of switches and may have the following keys:
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications_core::{CenterConfig, preferences::Category};
+
+let app = app.with_config(|config, _| {
+    let preferences = &mut config.section_mut::<CenterConfig>().preferences;
+    preferences.categories.insert("comments".into(), Category {
+        label: Some("Comments".into()), description: Some("Replies to the issues you follow.".into()),
+        ..Default::default()
+    });
+    preferences.categories.insert("billing".into(), Category {
+        label: Some("Billing".into()), channels: Some(vec!["mail".into()]),
+        ..Default::default()
+    });
+    preferences.categories.insert("security".into(), Category {
+        label: Some("Security".into()), locked: true, ..Default::default()
+    });
+    preferences.categories.insert("product".into(), Category {
+        label: Some("Product updates".into()), opt_in: true, ..Default::default()
+    });
+});
+```
+
+The other preferences guides use `preferences` for this Rust configuration section. When building a center yourself, the same settings are available at `center.config.preferences`.
+
+Each configured channel adds a column of switches.
 
 | Key | Description |
 | --- | --- |
-| `label` | The name of the channel. Defaults to its key. |
-| `via` | The Laravel channels that the channel covers, as a notification's `via` method names them. Defaults to the channel's key. |
+| `label` | The name displayed above the column. PHP defaults to the key. Rust takes the label as the first argument to `Channel::new`. |
+| `via` | The delivery channel names controlled by this switch. PHP defaults to the channel key. In Rust, pass the names to `Channel::new` and use those names when checking external delivery. |
 | `global_switch` | Whether users may turn the channel off for [every category at once](preferences-categories.md#turning-off-a-channel). Defaults to `true`. |
 
 With the configuration above, turning off **In the app** for comments skips the `inbox`, `database`, and `broadcast` channels of comment notifications, and so their [pushes](notification-center-web-push.md#how-it-works) too. The package adds a **Push** channel while [web push](notification-center-web-push.md#configuration) is enabled, unless one of your channels covers `push`.
 
-The keys of the channels and categories may be up to 100 characters long, and may not be `*`, which the package reserves.
+The package reserves `*` for settings that apply across categories or channels. PHP migration columns allow up to 100 characters per key.
 
-Each category is a row and may have the following keys:
+Each category adds a row. Its options determine how users can change delivery.
 
 | Key | Description |
 | --- | --- |
@@ -66,7 +107,7 @@ Each category is a row and may have the following keys:
 | `opt_in` | Whether the category is an [opt-in category](preferences-categories.md#opt-in-categories), which is off until the user turns it on. |
 | `digest` | Whether users may receive the category in an [hourly, daily, or weekly digest](preferences-digests.md). |
 
-The labels of the channels and the labels and descriptions of the categories go through Laravel's translator, like the text of [toasts](toasts-flashing-from-laravel.md#translation).
+Channel and category labels and descriptions pass through PHP’s translator or the Rust recipient’s `translate` callback. [Toast translations](toasts-flashing-from-laravel.md#translation)
 
 ## Render the Component
 

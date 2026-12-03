@@ -5,13 +5,15 @@ description: Make categories opt-in, group them under headings, let users turn o
 
 # Categories and Channels
 
-The categories and channels in the configuration decide what the `NotificationPreferences` component shows and which notifications Laravel sends.
+Choose which notifications appear as rows on the settings page and which delivery channels each row controls. For example, users might keep comment notifications in the app while turning off comment emails.
 
 ## Opt-In Categories
 
-A category is on for every user until they turn it off. You may send a category only to the users who ask for it, such as product news, by making it an opt-in category:
+Use the [preferences configuration](/preferences/setup#list-the-categories) to define categories, groups, and channels. Most categories start on. Set `opt_in` to offer a category such as product news only to users who choose it.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // config/inertia-notifications.php
 
 return [
@@ -23,15 +25,30 @@ return [
 ];
 ```
 
+```rust [Laravel Rust]
+use inertiaui_notifications_core::preferences::Category;
+
+preferences.categories.insert("product".into(), Category {
+    label: Some("Product updates".into()),
+    description: Some("New features and tips.".into()),
+    opt_in: true,
+    ..Default::default()
+});
+```
+
+:::
+
 Its switches show as off until the user turns them on. Adding or removing `opt_in` later only changes the switches that a user never changed.
 
 A locked category always sends, so `locked` wins over `opt_in`.
 
 ## Grouping Categories
 
-You may show categories in groups, such as **Activity** and **Account**, by giving each category the key of its group and listing the groups under the `groups` key:
+Give each category a `group` key to collect related switches under a heading, such as **Activity** or **Account**.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // config/inertia-notifications.php
 
 return [
@@ -50,9 +67,30 @@ return [
 ];
 ```
 
+```rust [Laravel Rust]
+use inertiaui_notifications_core::preferences::{Category, Group};
+
+preferences.groups.insert("activity".into(), Group {
+    label: Some("Activity".into()), description: Some("What happens in your projects.".into()),
+});
+preferences.groups.insert("account".into(), Group { label: Some("Account".into()), description: None });
+for (key, label, group, locked) in [
+    ("comments", "Comments", "activity", false),
+    ("deployments", "Deployments", "activity", false),
+    ("billing", "Billing", "account", false),
+    ("security", "Security", "account", true),
+] {
+    preferences.categories.insert(key.into(), Category {
+        label: Some(label.into()), group: Some(group.into()), locked, ..Default::default()
+    });
+}
+```
+
+:::
+
 The component shows each group's categories below a heading with the group's label and description, translated like those of categories. Categories without a group come first, followed by the groups in the order of the `groups` key. A group that the `groups` key does not list comes last, labeled with its key.
 
-Groups only change how the categories are shown, not how notifications are sent.
+Grouping affects the settings page. Delivery still follows each category’s channel choices.
 
 ## Turning Off a Channel
 
@@ -62,9 +100,11 @@ While a channel is off, the package skips it for every category except the locke
 
 The channel switches only cover the categories in the configuration. A notification without a listed category, such as a password reset, still sends while its channel is off.
 
-Each channel has this switch by default. You may leave it out with the `global_switch` key, so users only turn the channel off per category:
+A channel offers its global switch by default. Set `global_switch` to `false` to keep only the per-category switches.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 // config/inertia-notifications.php
 
 return [
@@ -77,15 +117,25 @@ return [
 ];
 ```
 
+```rust [Laravel Rust]
+if let Some(inbox) = preferences.channels.get_mut("inbox") {
+    inbox.global_switch = false;
+}
+```
+
+:::
+
 The component leaves out the **All notifications** row when no channel has the switch.
 
 ## Which Notifications Are Sent
 
-The package listens to Laravel's `NotificationSending` event and skips each channel that the user turned off for the notification's category, or for every category. The notification's other channels still send.
+Check the recipient’s category and channel choices when a notification is about to send. A disabled channel is skipped while the notification’s other channels continue.
 
-A notification takes its category from the `category` method of its `toInbox` message. A notification without a `toInbox` method, such as one that only sends mail, may return its category from a `notificationCategory` method:
+Laravel PHP checks `NotificationSending` and reads the category from the notification. Laravel Rust’s inbox channel checks the `InboxMessage` category. Set the category when constructing the notification.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 class PaymentFailed extends Notification
 {
     public function notificationCategory(object $notifiable): ?string
@@ -95,17 +145,30 @@ class PaymentFailed extends Notification
 }
 ```
 
-A notification with both methods takes its category from the `notificationCategory` method. You may read the category that the package finds with `NotificationPreferences::category($notifiable, $notification)`.
+```rust [Laravel Rust]
+use inertiaui_notifications_core::InboxMessage;
+use inertiaui_notifications::InboxDelivery;
 
-> [!WARNING] Side effects in toInbox()
-> The package calls the `toInbox` method for each channel to read the category, so keep that method free of side effects.
+let payment_failed = InboxDelivery::new(
+    "PaymentFailed",
+    InboxMessage::new("Payment failed").category("billing"),
+);
+```
 
-A notification always sends in the following cases:
+:::
+
+For a PHP notification, `notificationCategory` takes precedence over its `toInbox` message. Read the selected key with `NotificationPreferences::category($notifiable, $notification)`. In a Rust mail job, call `center.delivery_decision` with that message and its delivery ID. Send mail on `Send`. A `Disabled` decision skips the channel, and `Held` means the digest queue already has the message. [Routing digest channels](/preferences/digests#which-channels-wait)
+
+> [!WARNING] Building a PHP inbox message
+> PHP calls the `toInbox` method for each channel to read the category, so keep that method free of side effects.
+
+The preference check allows delivery in these cases. Other delivery rules, such as a thread mute, still apply.
 
 - It has no category, or a category that the configuration does not list.
 - Its category is locked.
-- No channel in the configuration covers the Laravel channel. For example, the configuration above does not cover `slack`.
+- No configured preference channel covers the delivery channel, such as `slack` in the configuration above.
 - The category does not offer the channel, such as **In the app** for billing in the configuration of the [setup](/preferences/setup#list-the-categories).
-- The notifiable is not an Eloquent model, such as an on-demand notification.
+
+PHP also permits on-demand recipients and other objects outside Eloquent. In Rust the preference store identifies a recipient by the owner key returned by `Recipient::owner()`.
 
 A notification in a [thread that the user muted](/notification-center/component#muting-threads) sends none of its channels, unless it mentions the user or its category is locked.

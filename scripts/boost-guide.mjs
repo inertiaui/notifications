@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'no
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { hideRustSetupLines } from '../docs/.vitepress/rust-setup-lines.mjs'
 import { docsSections } from '../docs/.vitepress/sections.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -26,7 +27,7 @@ const pages = docsSections.flatMap(({ name, items }) =>
             link,
             file: fileName(link),
             description: /^---\n[\s\S]*?^description: (.+)$/m.exec(source)?.[1] ?? '',
-            lines: source
+            lines: hideRustSetupLines(source)
                 .replace(/^---\n[\s\S]*?\n---\n+/, '')
                 // The page's imports and its live examples only render on the docs site.
                 .replace(/^<script setup>\n[\s\S]*?\n<\/script>\n+/, '')
@@ -61,17 +62,32 @@ const convert = ({ link, lines }) => {
     for (let index = 0; index < lines.length; index++) {
         const line = lines[index]
 
-        if (line.startsWith('```')) {
-            // A tab of a code group becomes a code block that names the tab in a comment on its first line.
-            const tab = fenced ? null : /^```(\S*) \[(.+)\]$/.exec(line)
+        const trimmed = line.trimStart()
+        const indent = line.slice(0, line.length - trimmed.length)
+
+        if (trimmed.startsWith('```')) {
+            const tab = fenced ? null : /^```(\S*) \[(.+)\]$/.exec(trimmed)
             fenced = !fenced
-            output.push(...(tab ? [`\`\`\`${tab[1]}`, tabComment(tab[1], tab[2])] : [line]))
+
+            if (!tab) {
+                output.push(line)
+            } else if (tab[2] === 'Laravel PHP' || tab[2] === 'Laravel Rust') {
+                // A backend tab can contain code, configuration, commands, or a note about a missing feature.
+                output.push(indent + '**' + tab[2] + '**', '', indent + '```' + tab[1])
+            } else {
+                output.push(indent + '```' + tab[1], indent + tabComment(tab[1], tab[2]))
+            }
         } else if (fenced) {
             output.push(line)
-        } else if (line === '::: code-group' || line === ':::') {
+        } else if (trimmed === '::: code-group' || trimmed === ':::') {
             index += lines[index + 1] === '' ? 1 : 0
         } else {
-            output.push(line.replace(/\]\((\/[^)\s]*)\)/g, (_, path) => `](${target(path)})`))
+            const heading = /^(#{1,6} .+) \{#([\w-]+)\}$/.exec(line)
+            if (heading) {
+                output.push(`<a id="${heading[2]}"></a>`, '', heading[1])
+            } else {
+                output.push(line.replace(/\]\((\/[^)\s]*)\)/g, (_, path) => `](${target(path)})`))
+            }
         }
     }
 

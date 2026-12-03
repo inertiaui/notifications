@@ -2,7 +2,9 @@
 
 # Toasts From JSON Endpoints
 
-A request from Inertia's `useHttp` returns JSON instead of a page, so a toast that you flash during such a request waits for the next page. To show it as soon as the response arrives, append the `AddFlashedToastsToResponseHeaders` middleware to the `web` middleware group in your application's `bootstrap/app.php` file. Add it before Inertia's middleware, so it sees the response that Inertia's middleware sends:
+To show a toast as soon as a `useHttp` request returns, register toast handling in the session-backed web middleware group. It reads the final response after Inertia and attaches the toasts to the JSON response headers.
+
+**Laravel PHP**
 
 ```php
 use App\Http\Middleware\HandleInertiaRequests;
@@ -20,7 +22,20 @@ return Application::configure(basePath: dirname(__DIR__))
     ->create();
 ```
 
-The middleware moves the toasts that you flash during the request to the `X-InertiaUI-Toasts` response header, and the frontend shows them:
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications as notifications;
+
+// In the application's with_middleware callback
+middleware.web(|web| {
+    web.append(notifications::middleware::<User>(HandleInertiaRequests));
+});
+```
+
+Flash a toast in the handler as usual. The middleware sends it in the `X-InertiaUI-Toasts` response header, which the frontend reads.
+
+**Laravel PHP**
 
 ```php
 use App\Models\Message;
@@ -39,9 +54,25 @@ class MessageController extends Controller
 }
 ```
 
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications::Toast;
+use laravel::http::Json;
+use serde_json::{Value, json};
+
+async fn archive() -> laravel::Result<Json<Value>> {
+    // Archive the message here.
+    Toast::new("Message archived").flash()?;
+    Ok(Json(json!({"archived": true})))
+}
+```
+
 The middleware only handles the requests of Inertia's HTTP client, which sends the same header to say that it reads toasts from responses. A response that renders a page, redirects, or sends the browser to another URL leaves the toasts flashed for the next page. Toasts that an earlier request flashed for the next page go in the header too, so they show right away.
 
-You may also add toasts to the header of a response with the `withToasts` method, such as a response that a plain `fetch` call receives. This method does not need the middleware:
+You can attach toasts directly to a JSON or empty response, including on stateless routes called with `fetch`.
+
+**Laravel PHP**
 
 ```php
 return response()
@@ -51,6 +82,23 @@ return response()
 return response()
     ->noContent()
     ->withToasts(Toast::success('Deleted'));
+```
+
+**Laravel Rust**
+
+```rust
+use axum::{Json, http::StatusCode};
+use inertiaui_notifications_core::toast::{Toast, ToastResponseExt};
+use serde_json::json;
+
+let copied = Json(json!({"copied": true})).with_toasts([
+    Toast::success("Copied"), Toast::new("Shared with your team"),
+])?;
+
+let deleted = StatusCode::NO_CONTENT.with_toasts([Toast::success("Deleted")])?;
+
+// Return the chosen Axum response from a Laravel handler.
+let response = laravel::http::Response::new(copied);
 ```
 
 The frontend reads the header from every response that goes through Inertia's HTTP client. For a `fetch` response, pass its headers to `toast.fromHeaders`:

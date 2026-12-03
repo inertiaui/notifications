@@ -2,7 +2,9 @@
 
 # Pausing Notifications
 
-Pausing lets users silence their notifications for a while, such as for an hour during a meeting or until tomorrow morning. You may offer it with the `enabled` option of the `pause` section:
+Pausing lets users silence their notifications for a while, such as for an hour during a meeting or until tomorrow morning. Enable pausing in the [preferences configuration](preferences-setup.md#list-the-categories) to offer it in the notification center.
+
+**Laravel PHP**
 
 ```php
 // config/inertia-notifications.php
@@ -14,9 +16,15 @@ return [
 ];
 ```
 
-The **More actions** menu in the header of the `NotificationCenter` panel then offers **For 30 minutes**, **For 1 hour**, **For 2 hours**, and **Until tomorrow**. While the notifications are paused, the top of the panel shows until when, with a **Resume** button, and the bell shows that notifications are paused. You may change the times with the `presets` option, as described in [Pausing Notifications](notification-center-component.md#pausing-notifications).
+**Laravel Rust**
 
-Pausing does not need [notification hours](preferences-notification-hours.md), but like them, it holds emails in the table of the [digests](preferences-digests.md) until the `inertia-notifications:send-digests` command sends them. Follow the [setup of digests](preferences-digests.md#setup) to run the migration and schedule the command.
+```rust
+preferences.pause_enabled = true;
+```
+
+The **More actions** menu in the notification center offers **For 30 minutes**, **For 1 hour**, **For 2 hours**, and **Until tomorrow**. During a pause the bell shows the paused state, and the panel shows its end time and a **Resume** button. Customize the menu with `pause.presets` in PHP or `center.config.preferences.pause_presets` in Rust. [Pause controls](notification-center-component.md#pausing-notifications)
+
+A pause works with or without notification hours. Configure digest delivery so queued email can go out when the pause ends. [Digest setup](preferences-digests.md#setup)
 
 ## What Waits During a Pause
 
@@ -30,13 +38,17 @@ The emails that wait during a pause are sent once the pause has ended and the no
 
 ## Resuming
 
-A user who resumes before the end of the pause receives the emails that waited with the next run of the command. A digest that came due during the pause goes out with that run too, and the other held notifications wait for the time of their own digest. Outside the notification hours, they wait until the hours start.
+Resuming early makes emails held by the pause eligible for the next digest run. A digest already due can go out on that run. Other items keep their original delivery times. If notification hours are also enabled, delivery waits until those hours begin.
 
 A pause stops on its own once its time has come, so the package treats a pause that has passed as no pause at all.
 
-## Pausing in PHP
+<a id="pausing-in-php"></a>
 
-You may pause and resume the notifications of a notifiable model with the `NotificationPreferences` class:
+## Pausing from the Backend
+
+Pause one recipient until a future time, or for a duration such as two hours. In Rust, use `pause_until(until)` when the end time is already known. Resume the recipient explicitly to allow delivery sooner.
+
+**Laravel PHP**
 
 ```php
 use App\Models\User;
@@ -51,11 +63,24 @@ DoNotDisturb::active($user); // true while paused or outside the notification ho
 NotificationPreferences::resume($user);
 ```
 
-The `pause` method throws an `InvalidArgumentException` for a time that is not in the future. Both methods save the change while the application does not offer pausing, but the package ignores the pause until it does, so the `pausedUntil` method returns `null` until then.
+**Laravel Rust**
+
+```rust
+use jiff::SignedDuration;
+
+let prefs = center.preferences_for(&recipient);
+let saved = prefs.pause_for(SignedDuration::from_hours(2)).await?;
+let until = saved.paused_until();
+prefs.resume().await?;
+```
+
+A past end time raises `InvalidArgumentException` in PHP or returns `PreferenceError::Invalid` in Rust. A programmatically saved pause takes effect while the application offers pausing.
 
 ### Listening for Pauses
 
-The package dispatches the `NotificationsPaused` event when a user pauses their notifications or changes the end of a pause, and the `NotificationsResumed` event when a user resumes a pause. You may listen for them to show the pause elsewhere, such as in your team's chat:
+To reflect a pause elsewhere, listen for a change to the recipient’s pause or an early resumption. Register the PHP listener or attach the Rust callback to the preference store before booting the service provider.
+
+**Laravel PHP**
 
 ```php
 namespace App\Listeners;
@@ -74,11 +99,23 @@ class ShowPausedStatus
 }
 ```
 
-Both events live in the `InertiaUI\Notifications\Events` namespace and have a `notifiable` property. The `NotificationsPaused` event also has the `until` time. Resuming without a pause, or after the pause has passed, dispatches no event. Within a database transaction, both events wait until the transaction commits.
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications_core::preferences::PreferenceEvent;
+
+center.preferences = center.preferences.clone().with_events(move |event| match event {
+    PreferenceEvent::Paused { owner, until } => chat.set_paused_until(&owner, Some(until)),
+    PreferenceEvent::Resumed { owner } => chat.set_paused_until(&owner, None),
+    PreferenceEvent::Changed { .. } => {}
+});
+```
+
+The `chat` object in the Rust callback is your application’s team chat integration. A pause event identifies the recipient and carries the new end time. A resumption identifies the recipient whose active pause ended early. PHP exposes the recipient as `notifiable`. Rust supplies its owner key. Handlers run after the change commits. Resuming an expired pause produces no event.
 
 ## JSON Endpoints
 
-`Route::inertiaNotifications` registers the following routes, named `inertia-notifications.pause` and `inertia-notifications.resume`. They have the same prefix and middleware as the [notification center's routes](notification-center-custom-interfaces.md#json-endpoints), and both answer with a `404` response while the application does not offer pausing:
+The pause endpoints use the notification center’s prefix and authentication. Each returns `404` while pausing is disabled. PHP route names are `inertia-notifications.pause` and `inertia-notifications.resume`. [Notification center endpoints](notification-center-custom-interfaces.md#json-endpoints)
 
 | Method | Path | Description |
 | --- | --- | --- |
@@ -105,7 +142,9 @@ With [changes in other sessions](notification-center-real-time-updates.md#change
 
 ## Testing
 
-The `InteractsWithNotificationCenter` trait from the [testing page](preferences-testing.md#digests-and-notification-hours) asserts the pause of a notifiable model with the `assertNotificationsPaused` and `assertNotificationsNotPaused` methods. The first takes the end of the pause as an optional second argument:
+To test a pause, enable pausing, set a future end time and check that a mail delivery is held. Resume the recipient and verify that the active pause is cleared.
+
+**Laravel PHP**
 
 ```php
 use App\Models\User;
@@ -131,4 +170,24 @@ it('holds the comment emails while the user is paused', function () {
 });
 ```
 
-Both assertions fail while the application does not offer pausing.
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications_core::digest::DeliveryDecision;
+use inertiaui_notifications_core::InboxMessage;
+use jiff::{SignedDuration, Timestamp};
+
+let now = Timestamp::now();
+let prefs = center.preferences_for(&recipient).at(now);
+let until = now.checked_add(SignedDuration::from_hours(1))?;
+let paused = prefs.pause_until(until).await?;
+assert_eq!(paused.paused_until(), Some(until));
+
+let message = InboxMessage::new("Sophie commented on your post").category("comments");
+let stored = center.deliver(&recipient, &id, "CommentPosted", &message).await?.is_some();
+let decision = center.delivery_decision(&recipient, &id, "CommentPosted", &message, "mail", stored).await?;
+assert_eq!(decision, DeliveryDecision::Held);
+assert!(prefs.resume().await?.paused_until().is_none());
+```
+
+PHP’s `assertNotificationsPaused` accepts the expected end time as a second argument. In Rust, `at(now)` fixes the time used by the scoped preference operations and their snapshots. [Testing preferences](preferences-testing.md#digests-and-notification-hours)

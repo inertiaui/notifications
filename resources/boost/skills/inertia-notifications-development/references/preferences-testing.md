@@ -2,7 +2,9 @@
 
 # Testing Preferences
 
-The `InteractsWithNotificationCenter` trait from the [notification center's testing section](notification-center-testing.md) also asserts the choices of a notifiable model. The `assertPreferenceSet` method takes the keys of a category and a channel in the configuration, as the `enabled` method does:
+To test a category choice, turn off its mail channel for one recipient. Verify that delivery is disabled for that category and still enabled for another. Use the same configured categories and authenticated recipient throughout the test.
+
+**Laravel PHP**
 
 ```php
 use App\Models\User;
@@ -19,9 +21,30 @@ it('turns off billing emails', function () {
 });
 ```
 
-Like the `enabled` method, the assertion checks whether the user receives the category. It fails for a category that the configuration does not list or a channel that the category does not offer, so a misspelled key fails instead of passing.
+**Laravel Rust**
 
-To assert a [channel switch](preferences-categories.md#turning-off-a-channel), use the `assertChannelPreferenceSet` method. It fails for a channel that the configuration does not list or that has no switch:
+```rust
+use laravel::testing::MakesHttpRequests;
+use serde_json::json;
+
+app.post("/_inertia-notifications/preferences")
+    .acting_as(&user)
+    .json(json!({"preferences": {"billing": {"mail": false}}}))
+    .await
+    .assert_ok();
+
+let saved = center.preferences_for(&recipient).get().await?;
+assert!(!saved.allows("billing", "mail"));
+assert!(saved.allows("comments", "mail"));
+```
+
+Use the application’s normal preference configuration in the test. The Rust service provider migrates the test database at boot. Resolve the registered `NotificationCenter` from the application and use the same recipient as the test user’s inbox route. PHP’s `InteractsWithNotificationCenter` trait adds the preference assertions to a Pest or PHPUnit test. [Notification center test setup](notification-center-testing.md)
+
+PHP’s `assertPreferenceSet` requires a configured category and a channel it offers. When testing the Rust store directly, use a configured key in the assertion. Unknown categories allow delivery by design.
+
+To test a global channel switch, turn off mail and check the global state as well as a category that offers mail. [Turning off a channel](preferences-categories.md#turning-off-a-channel)
+
+**Laravel PHP**
 
 ```php
 use App\Models\User;
@@ -38,9 +61,28 @@ it('turns off every email', function () {
 });
 ```
 
+**Laravel Rust**
+
+```rust
+use laravel::testing::MakesHttpRequests;
+use serde_json::json;
+
+app.post("/_inertia-notifications/preferences")
+    .acting_as(&user)
+    .json(json!({"channels": {"mail": false}}))
+    .await
+    .assert_ok();
+
+let saved = center.preferences_for(&recipient).get().await?;
+assert!(!saved.channel_enabled("mail"));
+assert!(!saved.allows("billing", "mail"));
+```
+
 ## Digests and Notification Hours
 
-The trait also asserts the digests. The `assertHeldForDigest` method takes a title or a callback, which receives each held notification with the fields of a notification item, the time of its digest in `sendAt`, and the held channels in `channels`:
+To test a digest, select a frequency, route the notification and check the result after its due time. A Rust test can run the worker with a future timestamp and inspect the batch in the sender callback. In a PHP test, fake the final notification after the package has held the original delivery.
+
+**Laravel PHP**
 
 ```php
 use App\Models\User;
@@ -68,20 +110,57 @@ it('sends the comments of the day in one digest', function () {
 });
 ```
 
-The trait has the following assertions:
+**Laravel Rust**
 
-| Assertion | Passes when |
-| --- | --- |
-| `assertDigestFrequency($notifiable, $category, $frequency)` | The model receives the category with the frequency. It fails for a category that the configuration does not list. |
-| `assertHeldForDigest($notifiable, $callback, $times)` | The model has a matching notification held for a digest, or exactly `$times` of them. |
-| `assertNothingHeldForDigest($notifiable)` | The model has no notifications held for a digest. |
-| `assertDigestSent($notifiable, $callback)` | A digest with a matching notification was sent to the model. Without a title or callback, any digest passes. |
-| `assertNoDigestSent($notifiable)` | No digest was sent to the model. |
-| `assertWithinNotificationHours($notifiable)` | Notifications reach the model now, within its [notification hours](preferences-notification-hours.md) or while it turned them off. It fails while the application does not offer notification hours. |
-| `assertOutsideNotificationHours($notifiable)` | Notifications arrive silently for the model now, outside its notification hours. It fails while the application does not offer notification hours. |
-| `assertNotificationsPaused($notifiable, $until)` | The model [paused its notifications](preferences-pausing.md), until the given time to the second when you pass one. It fails while the application does not offer pausing. |
-| `assertNotificationsNotPaused($notifiable)` | The model did not pause its notifications, or its pause has passed. It fails while the application does not offer pausing. |
+```rust
+use inertiaui_notifications_core::digest::DeliveryDecision;
+use inertiaui_notifications_core::preferences::{Frequency, PreferenceUpdate};
+use inertiaui_notifications::{InboxDelivery, InboxMessage};
+use jiff::{SignedDuration, Timestamp};
+
+let update = PreferenceUpdate {
+    frequencies: [("comments".into(), Frequency::Daily)].into(), ..Default::default()
+};
+center.preferences_for(&recipient).update(update).await?;
+
+let delivery = InboxDelivery::new(
+    "CommentPosted",
+    InboxMessage::new("Sophie commented on your post").category("comments"),
+);
+let stored = center.deliver(&recipient, &delivery.id, &delivery.kind, &delivery.message).await?;
+assert!(stored.is_some());
+let decision = center.delivery_decision(
+    &recipient, &delivery.id, &delivery.kind, &delivery.message, "mail", true,
+).await?;
+assert_eq!(decision, DeliveryDecision::Held);
+
+let due = Timestamp::now().checked_add(SignedDuration::from_hours(48))?;
+let config = &center.config.preferences;
+let report = center.digests.send_due(config, &center.inbox, due, |batch| async move {
+    assert_eq!(batch.channel, "mail");
+    assert_eq!(batch.items[0].data["title"], "Sophie commented on your post");
+    Ok(())
+}).await?;
+assert_eq!(report.recipients_sent, 1);
+assert!(report.failures.is_empty());
+
+let retry = center.digests.send_due(config, &center.inbox, due, |_| async {
+    panic!("The digest was already sent");
+}).await?;
+assert_eq!(retry.recipients_sent, 0);
+```
+
+| What to verify | Laravel PHP | Laravel Rust |
+| --- | --- | --- |
+| Category frequency | `assertDigestFrequency($notifiable, $category, $frequency)` | Compare `saved.frequency(category)` with a `Frequency` value. |
+| A delivery was held | `assertHeldForDigest($notifiable, $callback, $times)` | Check for `DeliveryDecision::Held` from the external channel decision. |
+| No matching deliveries remain | `assertNothingHeldForDigest($notifiable)` | Run `send_due` past all expected due times in an isolated test database and check that the sender receives no batches. |
+| Digest content and count | `assertDigestSent($notifiable, $callback)`, `assertNoDigestSent($notifiable)` | Inspect the sender callback’s `DigestBatch` and the returned report’s `recipients_sent` and `failures`. |
+| Inside or outside the schedule | `assertWithinNotificationHours($notifiable)`, `assertOutsideNotificationHours($notifiable)` | Read a snapshot with `prefs.at(instant).get().await?` and check `saved.within_notification_hours()`. |
+| Paused until a time, resumed, or expired | `assertNotificationsPaused($notifiable, $until)`, `assertNotificationsNotPaused($notifiable)` | Compare `saved.paused_until()` on a snapshot at the test instant with `Some(until)` or `None`. |
+
+For PHP assertions, a digest matcher can be a title or a callback. Held-message callbacks also receive the scheduled time in `sendAt` and channel names in `channels`. The PHP pause and notification-hours assertions require the corresponding feature to be enabled.
 
 `Notification::fake` keeps every channel from running, also the one that holds the notification, so send the notification before you fake. The `assertDigestSent` and `assertNoDigestSent` methods need the fake.
 
-The notification hours assertions read the notification hours alone, so they leave out a pause. The [Pausing Notifications](preferences-pausing.md#testing) page shows a test of a pause.
+A notification-hours check covers the schedule alone. Check the recipient’s pause separately when testing whether delivery should wait. [Testing a pause](preferences-pausing.md#testing)

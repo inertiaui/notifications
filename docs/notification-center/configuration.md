@@ -1,38 +1,41 @@
 ---
 title: Configuring the Notification Center
-description: The inbox options of the configuration file, the shared prop with the counts of the notification center, and pruning old notifications.
+description: Configure inbox actions, filters, broadcasts, shared counts and retention for your notification center.
 ---
 
 # Configuring the Notification Center
 
-You may publish the configuration file using the `vendor:publish` Artisan command:
+Choose which actions the inbox offers, how many items the panel loads, and which events reach open pages. Configure the `inbox` section in PHP’s published package file or `CenterConfig` in the Rust application.
 
-```bash
+::: code-group
+
+```bash [Laravel PHP]
 php artisan vendor:publish --tag=inertia-notifications-config
 ```
 
-The `inbox` section of the file has the following options:
+```rust [Laravel Rust]
+use inertiaui_notifications_core::CenterConfig;
+
+// Inside Application::configure().with_config(|config, _| { ... })
+let center = config.section_mut::<CenterConfig>();
+center.per_page = 20;
+```
+
+:::
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `table` | `'inbox_notifications'` | The table of the notifications. |
-| `model` | `InboxNotification::class` | The model class. See [Notifications in PHP](/notification-center/reading-and-changing). |
-| `shared_prop` | `'inertiauiInbox'` | The shared prop with the counts. Keep it a top-level key. See [The Shared Prop](#the-shared-prop). |
-| `per_page` | `20` | Notifications per page, in the panel and with `Inbox::page` and `Inbox::scroll`. |
-| `prune_after_days` | `90` | The age in days at which [pruning](#pruning) deletes a notification. Set it to `null` to keep notifications for good. |
-| `broadcast_notifications` | `false` | Broadcast every stored notification to the user's open pages. Needs Laravel broadcasting and Echo. See [Broadcast Notifications](/notification-center/real-time-updates#broadcast-notifications). |
-| `broadcast_changes` | `false` | Broadcast every change to the user's other sessions. Needs Laravel broadcasting and Echo. See [Changes in Other Sessions](/notification-center/real-time-updates#changes-in-other-sessions). |
+| `per_page` | `20` | Notifications per page in the panel and on the full inbox page. |
+| `broadcast_notifications` | `false` | Broadcast new arrivals to the user's open pages, subject to category throttling. Needs Laravel broadcasting and Echo. See [Broadcast Notifications](/notification-center/real-time-updates#broadcast-notifications). |
+| `broadcast_changes` | `false` | Broadcast inbox actions and server-side changes to the user's other sessions. Needs Laravel broadcasting and Echo. See [Changes in Other Sessions](/notification-center/real-time-updates#changes-in-other-sessions). |
 | `actions` | `['snooze', 'archive', 'mute']` | What users may do with their notifications besides reading them: `'snooze'`, `'archive'`, `'mute'`, and `'delete'`. See [Choosing the Actions](/notification-center/component#choosing-the-actions). |
 | `selectable` | `true` | Let users select notifications to change them together. See [Selecting Notifications](/notification-center/component#selecting-notifications). |
-| `category_filter` | `false` | The categories to filter by in the panel, optionally with their labels by key, or `true` for every category of the preferences. See [Filtering by Category](/notification-center/component#filtering-by-category). |
+| `category_filter` | No buttons | The categories and labels shown below the tabs. PHP also accepts `true` for all preference categories. See [Filtering by Category](/notification-center/component#filtering-by-category). |
 | `tabs` | `[]` | Tabs that list the notifications of a category or with given data. See [Custom Tabs](/notification-center/component#custom-tabs). |
 | `throttle` | `[]` | The most toasts, real-time arrivals, and pushes per user for each category. See [Throttling a Category](/notification-center/real-time-updates#throttling-a-category). |
-| `announcements_table` | `'inbox_announcements'` | The table of the [announcements](/notification-center/announcements). |
-| `announcement_states_table` | `'inbox_announcement_states'` | The table of each user's announcement state. |
 | `broadcast_announcements` | `false` | Broadcast each published announcement to open pages. Needs Laravel broadcasting and Echo. See [Real-Time Updates](/notification-center/announcements#real-time-updates). |
-| `mutes_table` | `'inbox_mutes'` | The table of the [threads that users muted](/notification-center/component#muting-threads). |
 
-You should set the table names before you run the migrations.
+PHP’s storage options also include `table` (default `inbox_notifications`), `mutes_table` (`inbox_mutes`), `announcements_table` (`inbox_announcements`) and `announcement_states_table` (`inbox_announcement_states`). Set custom names before running migrations. The `model` option defaults to `InboxNotification::class`. Rust’s SQLite store manages its own tables for notifications, announcements, state and mutes.
 
 ## The Shared Prop
 
@@ -69,24 +72,36 @@ The `push` key holds the setup of [web push](/notification-center/web-push): the
 
 The browser uses the `latest`, `latestIds`, `user`, and `revision` keys to keep its notifications up to date. With a [context](/notification-center/teams-and-tenants) resolver, the prop also holds the opaque `context` key of the current context, or `null`.
 
-Keep `shared_prop` a top-level key, such as `notificationCounts` instead of `app.notifications`. Inertia leaves nested shared props out of partial reloads, such as the pages that infinite scroll loads, so the counts would not refresh on those requests.
+Keep the shared prop at the top level, such as `notificationCounts`. Inertia omits nested shared props from partial reloads, including pages loaded by infinite scroll.
 
-To rename the prop, change `shared_prop` and pass the same name to `initNotifications`:
+To rename the prop, change `shared_prop` in PHP or use the Rust toast-only wrapper `inertia_with_toasts::<User>` and insert `shared_inbox::<User>(request).await?` under the new key in your Inertia middleware. Pass the same name to `initNotifications`.
 
 ```js
 initNotifications({ inbox: { prop: 'notificationCounts' } })
 ```
 
 > [!WARNING] Disabling the shared prop
-> Set `shared_prop` to `null` only when you do not render the notification center components. They read the URL of the JSON endpoints from this prop.
+> The components use this prop to find the JSON endpoints. An application that renders none of them can use the Rust toast-only wrapper on its own or set `shared_prop` to `null` in PHP.
 
 ## Pruning
 
-Laravel's `model:prune` command deletes the notifications older than `prune_after_days`. You may schedule the command for the package's model in your application's `routes/console.php` file:
+Run a scheduled cleanup to delete notifications older than your retention period. PHP’s `model:prune` reads `inbox.prune_after_days` (90 by default). In Rust, pass the cutoff in Unix seconds when calling `center.inbox.prune`.
 
-```php
+::: code-group
+
+```php [Laravel PHP]
 use Illuminate\Support\Facades\Schedule;
 use InertiaUI\Notifications\Models\InboxNotification;
 
 Schedule::command('model:prune', ['--model' => [InboxNotification::class]])->daily();
 ```
+
+```rust [Laravel Rust]
+// In your application's scheduled cleanup job.
+let now = jiff::Timestamp::now().as_second();
+center.inbox.prune(now, Some(now - 90 * 86_400)).await?;
+```
+
+:::
+
+To retain old notifications, set `prune_after_days` to `null` in PHP or pass `None` as the Rust cutoff. Expired announcements can still be pruned.

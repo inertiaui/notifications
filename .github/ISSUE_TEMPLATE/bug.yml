@@ -1,0 +1,66 @@
+name: Laravel Rust bug report
+description: Report a reproducible problem with the Laravel Rust crates
+labels: [bug]
+body:
+    - type: textarea
+      id: what-happened
+      attributes:
+          label: What happened?
+          description: Describe what you expected to happen and what happened instead.
+      validations:
+          required: true
+
+    - type: textarea
+      id: reproduction
+      attributes:
+          label: How can we reproduce the bug?
+          description: Include a minimal Rust example and the Cargo features you enabled. For a frontend problem, include the Vue or React code too.
+          render: rust
+      validations:
+          required: true
+
+    - type: input
+      id: crate-version
+      attributes:
+          label: Inertia Notifications version
+          description: The release or Git revision of `inertiaui-notifications` and `inertiaui-notifications-core`.
+      validations:
+          required: true
+
+    - type: input
+      id: laravel-rust-version
+      attributes:
+          label: laravel-rust version
+          description: The output of `cargo tree -i laravel-rust --depth 0`.
+      validations:
+          required: true
+
+    - type: textarea
+      id: rust-version
+      attributes:
+          label: Rust version
+          description: The output of `rustc --version`.
+          render: text
+      validations:
+          required: true
+
+    - type: input
+      id: frontend-versions
+      attributes:
+          label: Frontend versions
+          description: The versions of `@inertiaui/notifications-vue` or `@inertiaui/notifications-react`, Vue or React, and Inertia.js.
+
+    - type: dropdown
+      id: operating-systems
+      attributes:
+          label: Operating systems
+          multiple: true
+          options:
+              - Linux
+              - macOS
+              - Windows
+
+    - type: textarea
+      id: notes
+      attributes:
+          label: Additional context

@@ -23,7 +23,7 @@ initNotifications({
 | `dedupe` | `true` | Show a counter on an open toast instead of adding an identical one. |
 | `removeDelay` | `200` | Milliseconds that a closing toast stays rendered for its exit animation. |
 | `errorToasts` | `false` | Show a toast when a request fails. See [Error Toasts](#error-toasts). |
-| `flashKey` | `'inertiaui'` | The Inertia flash key that carries toasts. Must match `flash_key` in `config/inertia-notifications.php`. |
+| `flashKey` | `'inertiaui'` | The Inertia flash key that carries toasts. Use the same [flash key on the server](toasts-flashing-from-laravel.md#how-flashing-works). |
 
 The `inbox` option configures the notification center, as described in [Real-Time Updates](notification-center-real-time-updates.md#options).
 

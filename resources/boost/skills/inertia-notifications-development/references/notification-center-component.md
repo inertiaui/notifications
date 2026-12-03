@@ -10,7 +10,7 @@ The panel has four tabs: **All**, **Unread**, **Snoozed**, and **Archived**, fol
 
 The header has a **Mark all as read** button in the **All** and **Unread** tabs, and a **More actions** menu with **Archive all** in the **All** tab. You may target them with the `data-inbox-read-all` and `data-inbox-archive-all` attributes.
 
-The [configuration file](notification-center-configuration.md) decides what users may do and which tabs and category buttons the panel shows, so every component and endpoint agrees. The props of the `NotificationCenter` component only change how it looks and behaves in the browser:
+The [server configuration](notification-center-configuration.md) decides what users may do and which tabs and category buttons the panel shows, so every component and endpoint agrees. The props of the `NotificationCenter` component only change how it looks and behaves in the browser:
 
 | Prop | Default | Description |
 | --- | --- | --- |
@@ -124,7 +124,9 @@ Next to the built-in tabs, you may add tabs of your own, a row of category butto
 
 ### Custom Tabs
 
-You may add tabs in the `tabs` option of the configuration file. A tab lists the notifications of its `category`, the notifications whose [`with` data](notification-center-sending-notifications.md) has its `data` values, or both:
+Add a tab for a category, for notifications whose [extra data](notification-center-sending-notifications.md) matches specific values, or for both. Define the tab once in the application configuration.
+
+**Laravel PHP**
 
 ```php
 // config/inertia-notifications.php
@@ -143,13 +145,28 @@ return [
 ];
 ```
 
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications_core::{CenterConfig, InboxTab};
+
+let inbox = config.section_mut::<CenterConfig>();
+inbox.tabs.insert("production".into(), InboxTab {
+    label: "Production".into(),
+    category: Some("deployments".into()),
+    data: [("environment".into(), serde_json::json!("production"))].into_iter().collect(),
+});
+```
+
 Custom tabs show after the built-in tabs. Like **All**, they leave out snoozed and archived notifications, and their labels are translated.
 
-A tab's key may only contain letters, numbers, dashes, and underscores, and may not be the name of a built-in tab. The keys of its `data` may only contain letters, numbers, and underscores, and the values must be strings, numbers, or booleans. The package throws an `InvalidArgumentException` for a tab that breaks these rules. The `NotificationList` and `Inbox::scroll` accept the tab keys as their filter too.
+Tab keys may contain letters, numbers, dashes and underscores. Built-in tab names are reserved. Data keys may contain letters, numbers and underscores, and their values must be strings, numbers or booleans. The full inbox page can use the same tab keys.
 
 ### Filtering by Category
 
-To show a row of category buttons below the tabs, list the categories in the `category_filter` option of the configuration file. The keys are the values you pass to `InboxMessage::category`, and the buttons show in the order of the list:
+Choose the notification categories to show below the tabs. Supply the keys used when sending the messages, in the order the buttons should appear.
+
+**Laravel PHP**
 
 ```php
 // config/inertia-notifications.php
@@ -162,9 +179,20 @@ return [
 ];
 ```
 
-Each button has the translated label of its category in the [preferences](preferences-setup.md#list-the-categories), so a key that the preferences do not list shows no button. To show a button for every category of the preferences, set the option to `true`.
+**Laravel Rust**
+
+```rust
+let inbox = config.section_mut::<CenterConfig>();
+for (key, label) in [("comments", "Comments"), ("billing", "Billing"), ("deployments", "Deployments")] {
+    inbox.category_filter.insert(key.into(), label.into());
+}
+```
+
+Each button displays a translated label. PHP accepts a list of [preference category](preferences-setup.md#list-the-categories) keys or `true` for all preference categories. Rust’s `category_filter` takes an ordered map of keys to labels.
 
 To give a button a shorter label than the preferences use, such as "Reviews" for "Review requests", list the category with its label. The label is translated, and a category with its own label shows even when the preferences do not list it:
+
+**Laravel PHP**
 
 ```php
 // config/inertia-notifications.php
@@ -177,11 +205,22 @@ return [
 ];
 ```
 
+**Laravel Rust**
+
+```rust
+let inbox = config.section_mut::<CenterConfig>();
+for (key, label) in [("comments", "Comments"), ("review", "Reviews"), ("versions", "Versions")] {
+    inbox.category_filter.insert(key.into(), label.into());
+}
+```
+
 Each button shows the unread count of its category. While a category is selected, **Mark all as read** and **Archive all** only change that category.
 
 ### Grouping
 
-Notifications with the same `InboxMessage::group` key show as one: the newest notification, with a **Show 2 more** button for the others. You may group the notifications about one thing, such as the comments on an issue:
+Notifications with the same group key show as one: the newest notification, with a **Show 2 more** button for the others. You may group the notifications about one thing, such as the comments on an issue:
+
+**Laravel PHP**
 
 ```php
 // In the toInbox() method of a CommentPosted notification
@@ -191,6 +230,15 @@ return InboxMessage::make(':name commented on issue #:number', [
     'name' => $comment->author->name,
     'number' => $comment->issue->number,
 ])->group("issue:{$comment->issue->id}");
+```
+
+**Laravel Rust**
+
+```rust
+let message = InboxMessage::new(":name commented on issue #:number")
+    .title_param("name", comment.author_name.as_str())
+    .title_param("number", comment.issue_number)
+    .group(format!("issue:{}", comment.issue_id));
 ```
 
 Each notification in a group keeps its own state, so the user may read or archive one without the others. To show every notification on its own, pass `:group="false"` in Vue or `group={false}` in React.
@@ -203,7 +251,9 @@ Users act on one notification with its buttons, or on several notifications at o
 
 ### Choosing the Actions
 
-Users may snooze, archive, and mute their notifications, and mark them as read or unread. You may choose the actions that your application offers with the `actions` option of the configuration file, such as to let users delete notifications for good, or to offer only archiving:
+Users may snooze, archive, and mute their notifications, and mark them as read or unread. You may choose the actions that your application offers with the `actions` option of the server configuration, such as to let users delete notifications for good, or to offer only archiving:
+
+**Laravel PHP**
 
 ```php
 // config/inertia-notifications.php
@@ -216,6 +266,12 @@ return [
 ];
 ```
 
+**Laravel Rust**
+
+```rust
+config.section_mut::<CenterConfig>().actions = vec!["archive".into(), "delete".into()];
+```
+
 The actions are `snooze`, `archive`, `mute`, and `delete`, and an empty list leaves only marking as read or unread. An action that the list leaves out has no buttons in the panel, the `NotificationList`, or the selection bar, and its endpoints answer with a `404` response, as if they did not exist. Without snoozing, the panel has no **Snoozed** tab, and without archiving, it has no **Archived** tab and its menu has no **Archive all**.
 
 Leaving out an action keeps what users did with it:
@@ -224,7 +280,7 @@ Leaving out an action keeps what users did with it:
 - Archived notifications stay archived, and show in the **Archived** tab again once you add `archive` back.
 - Muted threads reach users again on every channel. The package keeps the mutes, so they apply again once you add `mute` back.
 
-A [custom item](notification-center-custom-markup.md#custom-item-markup) receives the actions as its `allowedActions` prop, and `useNotifications` returns them as `allowedActions`. The methods of `Inbox` and of the models, such as `Inbox::mute`, keep working in your own code.
+A [custom item](notification-center-custom-markup.md#custom-item-markup) receives the actions as its `allowedActions` prop, and `useNotifications` returns them as `allowedActions`. Your application can still call the backend APIs directly, for example to mute a thread.
 
 ### Snoozing
 
@@ -234,12 +290,23 @@ The snooze button of a notification offers three times:
 - **Tomorrow** at 9:00.
 - **Next week**, on Monday at 9:00, unless Monday is tomorrow.
 
-A snoozed notification leaves the inbox and its counts until that time, and shows in the **Snoozed** tab, where its snooze button moves it back. To bring it back as a new, unread notification at the top of the list, schedule the `inertia-notifications:unsnooze` command in your `routes/console.php` file:
+A snoozed notification leaves the inbox and its counts until that time, and shows in the **Snoozed** tab, where its snooze button moves it back. To bring it back as a new, unread notification at the top of the list, schedule the `inertia-notifications:unsnooze` command. The PHP schedule belongs in `routes/console.php`, and the Rust schedule belongs on the application builder.
+
+**Laravel PHP**
 
 ```php
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('inertia-notifications:unsnooze')->everyMinute();
+```
+
+**Laravel Rust**
+
+```rust
+// On the application builder.
+.with_schedule(|schedule, _| {
+    schedule.command("inertia-notifications:unsnooze").every_minute();
+})
 ```
 
 Without the command, the notification returns in its old place with its old read state. With [changes in other sessions](notification-center-real-time-updates.md#changes-in-other-sessions) turned on, open pages show it right away.
@@ -259,7 +326,9 @@ Pass it as `:snooze="snoozeTimes"` in Vue or `snooze={snoozeTimes}` in React. Bo
 
 A notification with a group key has a mute button. Muting the thread stops later notifications with the same key from reaching the user, such as the replies in a discussion that no longer interests them. The same button unmutes it.
 
-The package skips every channel of a notification in a muted thread, so nothing is stored, mailed, or broadcast. A notification still goes out when its message mentions the user, or when its category is [locked](preferences-setup.md#list-the-categories):
+The delivery policy skips a notification in a muted thread. PHP applies it to every channel. In Rust, apply `center.delivery_decision` in your external channel jobs as well. A notification still goes out when its message mentions the user, or when its category is [locked](preferences-setup.md#list-the-categories):
+
+**Laravel PHP**
 
 ```php
 // In the toInbox() method of a ReplyPosted notification
@@ -273,7 +342,19 @@ $message = InboxMessage::make(':name replied in ":title"', [
 return $message->mention($reply->mentionedUsers->contains($notifiable));
 ```
 
-Muting covers the notifications that Laravel sends with `notify`, not the ones you store with `Inbox::record`. You may also mute threads from your own code, such as from a settings page:
+**Laravel Rust**
+
+```rust
+let mut message = InboxMessage::new(":name replied in “:title”")
+    .title_param("name", reply.author_name.as_str())
+    .title_param("title", reply.discussion_title.as_str())
+    .group(format!("discussion:{}", reply.discussion_id));
+message.mention = reply.mentioned_user_ids.contains(&user.id);
+```
+
+Send through the inbox channel or `center.deliver` to apply the recipient’s mute rules. Direct record operations write the row without running the delivery policy. You can also mute or unmute a thread from your own settings page.
+
+**Laravel PHP**
 
 ```php
 use InertiaUI\Notifications\Inbox;
@@ -281,6 +362,15 @@ use InertiaUI\Notifications\Inbox;
 Inbox::mute($user, 'discussion:3');
 Inbox::unmute($user, 'discussion:3');
 Inbox::isMuted($user, 'discussion:3'); // false
+```
+
+**Laravel Rust**
+
+```rust
+let owner = recipient.owner();
+center.inbox.set_muted(&owner, "discussion:3", true).await?;
+center.inbox.set_muted(&owner, "discussion:3", false).await?;
+assert!(!center.inbox.muted(&owner, "discussion:3").await?);
 ```
 
 Each notification item has a `muted` field, and `useNotifications` has `mute(item)` and `unmute(item)` for [custom items](notification-center-custom-markup.md#custom-item-markup) and [your own interface](notification-center-custom-interfaces.md).
@@ -291,7 +381,9 @@ Users may select a notification with the checkbox that shows over its avatar on 
 
 The bar's snooze button shows the [snooze times](#snoozing) of the `snooze` prop below the bar. In the **Snoozed** tab, the bar moves the selected notifications back to the inbox instead. Archived notifications have no snooze button, so the **Archived** tab offers neither.
 
-Each request changes up to 100 notifications, and a larger selection is sent in several requests. The selection clears once the user picks another tab or category, or closes the panel. The [`NotificationList`](notification-center-notifications-page.md#what-the-list-shows) offers the same selection. To leave out the checkboxes and the bar in both, disable the `selectable` option of the configuration file:
+Each request changes up to 100 notifications, and a larger selection is sent in several requests. The selection clears once the user picks another tab or category, or closes the panel. The [`NotificationList`](notification-center-notifications-page.md#what-the-list-shows) offers the same selection. To leave out the checkboxes and the bar in both, disable the `selectable` option of the server configuration:
+
+**Laravel PHP**
 
 ```php
 // config/inertia-notifications.php
@@ -302,6 +394,12 @@ return [
         'selectable' => false,
     ],
 ];
+```
+
+**Laravel Rust**
+
+```rust
+config.section_mut::<CenterConfig>().selectable = false;
 ```
 
 The `POST /batch` endpoint then answers with a `404` response. The panel and the list still mark the notifications that they show as seen.
@@ -320,7 +418,9 @@ During a pause, notifications still show in the panel, but without a toast, a so
 
 The top of the panel shows the end of the pause, such as "Notifications paused until 9:00 AM", with a **Resume** button. The bell shows a bell with a slash and has a `data-paused` attribute of `true`. The pause ends by itself once its time passes, also in the user's other tabs.
 
-To offer other times, list numbers of minutes, and `'tomorrow'`, in the `presets` of the `pause` option of the configuration file:
+To offer other times, list numbers of minutes, and `'tomorrow'`, in the `presets` of the `pause` option of the server configuration:
+
+**Laravel PHP**
 
 ```php
 // config/inertia-notifications.php
@@ -331,6 +431,14 @@ return [
         'presets' => [15, 60, 240, 'tomorrow'],
     ],
 ];
+```
+
+**Laravel Rust**
+
+```rust
+let preferences = &mut config.section_mut::<CenterConfig>().preferences;
+preferences.pause_enabled = true;
+preferences.pause_presets = vec![15.into(), 60.into(), 240.into(), "tomorrow".into()];
 ```
 
 The `useNotifications` composable and hook return `pausedUntil`, `canPause`, `pause(until)`, and `resume` for [your own interface](notification-center-custom-interfaces.md).

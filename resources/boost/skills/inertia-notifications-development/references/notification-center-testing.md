@@ -2,7 +2,9 @@
 
 # Testing the Notification Center
 
-To assert on the notification center in your tests, add the `InteractsWithNotificationCenter` trait to your base test case:
+Exercise a delivery, then check what the recipient can read from the inbox. In PHP, add the inbox assertions to the base test case. In Rust, create a notification center backed by an isolated SQLite database for each test.
+
+**Laravel PHP**
 
 ```php
 namespace Tests;
@@ -16,7 +18,26 @@ abstract class TestCase extends BaseTestCase
 }
 ```
 
-Most assertions take the notifiable model and a title or a callback. The trait compares a title with the translated title in the current locale, and passes a callback the [fields of a notification item](notification-center-custom-markup.md#custom-item-markup):
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications_core::{NotificationCenter, Recipient};
+use sqlx::sqlite::SqlitePoolOptions;
+
+async fn test_center() -> Result<NotificationCenter, Box<dyn std::error::Error>> {
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await?;
+    let center = NotificationCenter::new(pool);
+    center.migrate().await?;
+    Ok(center)
+}
+```
+
+Check the title as it appears to the recipient, along with fields such as the category and read timestamp. PHP assertions also accept a callback that receives the [item fields](notification-center-custom-markup.md#custom-item-markup).
+
+**Laravel PHP**
 
 ```php
 use App\Models\Invoice;
@@ -33,7 +54,28 @@ it('tells the customer that the invoice was paid', function () {
 });
 ```
 
-The trait has the following assertions. They cover the model's notifications in every context, including archived and snoozed ones, and leave out [announcements](notification-center-announcements.md):
+**Laravel Rust**
+
+```rust
+#[tokio::test]
+async fn the_customer_receives_an_unread_invoice() -> Result<(), Box<dyn std::error::Error>> {
+    let center = test_center().await?;
+    let recipient = Recipient::new("user", 1);
+    let id = uuid::Uuid::new_v4().to_string();
+    let message = inertiaui_notifications_core::InboxMessage::new("Invoice INV-7 paid").category("billing");
+
+    center.deliver(&recipient, &id, "invoice-paid", &message).await?;
+    let scope = center.scope(&recipient).await?;
+    let item = center.inbox.find(&scope, &id).await?.expect("stored invoice");
+    assert_eq!(item["title"], "Invoice INV-7 paid");
+    assert_eq!(item["category"], "billing");
+    assert!(item["readAt"].is_null());
+    assert_eq!(center.inbox.counts(&scope).await?.unread, 1);
+    Ok(())
+}
+```
+
+For more targeted checks, PHP’s `InteractsWithNotificationCenter` trait queries a model’s personal notifications across contexts, including archived and snoozed rows. Rust’s `find_personal` looks up an exact personal ID across contexts. Use `paginate` with a filter to check the list shown to the recipient. The PHP assertion names below are available on the test case.
 
 | Assertion | Passes when |
 | --- | --- |
@@ -45,6 +87,6 @@ The trait has the following assertions. They cover the model's notifications in 
 | `assertArchived($notifiable, $callback)` | At least one notification matches, and each match is archived. Without a title or callback, every notification must be archived. |
 
 > [!WARNING] Notification fakes
-> The assertions read what the `inbox` channel stored, so they find nothing after `Notification::fake`, which keeps every channel from running.
+> To verify the stored inbox row, let the inbox channel execute. In PHP, `Notification::fake` prevents that write.
 
-The trait also has the assertions of [preferences](preferences-testing.md), [digests and notification hours](preferences-testing.md#digests-and-notification-hours), and [web push](notification-center-web-push.md#testing).
+See also the testing guides for [preferences](preferences-testing.md), [digests and notification hours](preferences-testing.md#digests-and-notification-hours), and [web push](notification-center-web-push.md#testing).
