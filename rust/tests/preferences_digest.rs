@@ -218,6 +218,59 @@ async fn calendar_honors_dst_local_hour_and_pause_boundary() {
 }
 
 #[tokio::test]
+async fn a_batch_that_fails_to_load_stays_queued_while_other_recipients_get_theirs() {
+    let (store, queue, inbox) = stores().await;
+    let cfg = config();
+    let now = time("2026-11-16T09:00:00Z");
+    let due = time("2026-11-17T08:00:00Z");
+    for owner in ["anne", "bob"] {
+        let input = update(json!({"frequencies":{"comments":"daily"}}));
+        store.update(owner, &cfg, input, now).await.unwrap();
+        let held = DigestMessage {
+            id: format!("{owner}-comment"),
+            kind: "Comment".into(),
+            data: InboxMessage::new("New comment").category("comments").data(),
+            unless_read: false,
+            in_inbox: false,
+        };
+        queue
+            .route(owner, &cfg, Some("comments"), "mail", Some(&held), now)
+            .await
+            .unwrap();
+    }
+    sqlx::query("UPDATE inertia_notification_digests SET data='{' WHERE owner='anne'")
+        .execute(&inbox.pool)
+        .await
+        .unwrap();
+
+    let mut received = vec![];
+    let result = queue
+        .send_due(&cfg, &inbox, due, |batch| {
+            received.push(batch.owner);
+            async { Ok(()) }
+        })
+        .await
+        .unwrap();
+    assert_eq!(received, ["bob"]);
+    assert_eq!(result.recipients_sent, 1);
+    assert_eq!(result.failures.len(), 1);
+    assert_eq!(result.failures[0].0, "anne");
+
+    sqlx::query("UPDATE inertia_notification_digests SET data='{}' WHERE owner='anne'")
+        .execute(&inbox.pool)
+        .await
+        .unwrap();
+    let result = queue
+        .send_due(&cfg, &inbox, due, |batch| {
+            assert_eq!(batch.owner, "anne");
+            async { Ok(()) }
+        })
+        .await
+        .unwrap();
+    assert_eq!(result.recipients_sent, 1);
+}
+
+#[tokio::test]
 async fn digest_retries_failed_channels_and_rechecks_inbox_rows_and_preferences() {
     let (store, queue, inbox) = stores().await;
     let mut cfg = config();

@@ -317,7 +317,8 @@ impl DigestBatch {
 pub struct DigestReport {
     /// The number of recipients with at least one batch sent.
     pub recipients_sent: usize,
-    /// Failed deliveries, with owner, channel and sender error. These groups remain queued.
+    /// Failed batches, with owner, channel and the sender's error, or the error that stopped the batch
+    /// before it was sent. These groups remain queued.
     pub failures: Vec<(String, String, String)>,
 }
 
@@ -558,19 +559,24 @@ impl DigestQueue {
             };
             let result = match select(pin!(deliver), pin!(self.renew(&token))).await {
                 Either::Left((result, _)) => result,
-                Either::Right((error, _)) => return Err(error),
+                Either::Right((error, _)) => Err(error),
             };
-            match result? {
-                BatchDelivery::Failed(error) => {
-                    sqlx::query("UPDATE inertia_notification_digests SET lease=NULL,lease_until=NULL WHERE lease=?")
-                        .bind(&token).execute(&self.pool).await?;
-                    failures.push((owner, channel, error));
-                    continue;
+            // A batch that fails, also on a database error, keeps its notifications for the next
+            // run, and the other recipients' batches still go out in this one.
+            let error = match result {
+                Ok(BatchDelivery::Sent) => {
+                    sent.insert(owner.clone());
+                    None
                 }
-                BatchDelivery::Sent => {
-                    sent.insert(owner);
-                }
-                BatchDelivery::Empty => {}
+                Ok(BatchDelivery::Empty) => None,
+                Ok(BatchDelivery::Failed(error)) => Some(error),
+                Err(error) => Some(error.to_string()),
+            };
+            if let Some(error) = error {
+                sqlx::query("UPDATE inertia_notification_digests SET lease=NULL,lease_until=NULL WHERE lease=?")
+                    .bind(&token).execute(&self.pool).await?;
+                failures.push((owner, channel, error));
+                continue;
             }
             sqlx::query("DELETE FROM inertia_notification_digests WHERE lease=?")
                 .bind(&token)
