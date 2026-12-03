@@ -212,8 +212,9 @@ impl<T: Into<String>> From<T> for ToastText {
 type Translator = dyn Fn(&str, &Replacements) -> String + Send + Sync;
 type Configure = dyn Fn(Toast) -> Toast + Send + Sync;
 
+/// Replace the `:name`, `:Name` and `:NAME` placeholders in a text as Laravel's translator does.
 /// Without a catalog, Laravel uses the literal key and still replaces its placeholders.
-fn literal(key: &str, replacements: &Replacements) -> String {
+pub(crate) fn replace_placeholders(key: &str, replacements: &Replacements) -> String {
     if replacements.is_empty() || !key.contains(':') {
         return key.to_owned();
     }
@@ -282,7 +283,7 @@ impl Default for ToastConfig {
     fn default() -> Self {
         Self {
             flash_key: DEFAULT_FLASH_KEY.into(),
-            translator: Arc::new(literal),
+            translator: Arc::new(replace_placeholders),
             defaults: Vec::new(),
             recorder: None,
         }
@@ -621,7 +622,7 @@ impl ToastAction {
 
 impl Serialize for ToastAction {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.wire(|text| literal(&text.key, &text.replacements))
+        self.wire(|text| replace_placeholders(&text.key, &text.replacements))
             .map_err(S::Error::custom)?
             .serialize(serializer)
     }
@@ -860,7 +861,7 @@ impl Toast {
 
 impl Serialize for Toast {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.wire(|text| literal(&text.key, &text.replacements))
+        self.wire(|text| replace_placeholders(&text.key, &text.replacements))
             .map_err(S::Error::custom)?
             .serialize(serializer)
     }

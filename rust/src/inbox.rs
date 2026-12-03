@@ -86,44 +86,10 @@ impl InboxScope {
     }
 
     /// Translate a key and replace its `:name`, `:NAME` and `:Name` placeholders, as Laravel's
-    /// translator does. Only string, number and bool replacements are substituted.
+    /// translator does. Strings and numbers are substituted as they are, `true` as `1`, and `false`
+    /// and `null` as an empty string.
     pub fn text(&self, key: &str, replacements: &Replacements) -> String {
-        let translated = (self.translate)(key);
-        // Match the longest placeholder first and substitute in one pass so values stay literal.
-        let mut tokens = Vec::new();
-        for (name, value) in replacements {
-            let value = match value {
-                Value::String(value) => value.clone(),
-                Value::Bool(_) | Value::Number(_) => value.to_string(),
-                _ => continue,
-            };
-            let capitalized = |text: &str| {
-                let mut chars = text.chars();
-                chars
-                    .next()
-                    .map(|c| c.to_uppercase().collect::<String>() + chars.as_str())
-                    .unwrap_or_default()
-            };
-            tokens.push((format!(":{name}"), value.clone()));
-            tokens.push((format!(":{}", name.to_uppercase()), value.to_uppercase()));
-            tokens.push((format!(":{}", capitalized(name)), capitalized(&value)));
-        }
-        tokens.sort_by_key(|(name, _)| std::cmp::Reverse(name.len()));
-        let mut rest = translated.as_str();
-        let mut output = String::new();
-        while let Some(at) = rest.find(':') {
-            output.push_str(&rest[..at]);
-            rest = &rest[at..];
-            if let Some((token, value)) = tokens.iter().find(|(token, _)| rest.starts_with(token)) {
-                output.push_str(value);
-                rest = &rest[token.len()..];
-            } else {
-                output.push(':');
-                rest = &rest[1..];
-            }
-        }
-        output.push_str(rest);
-        output
+        crate::toast::replace_placeholders(&(self.translate)(key), replacements)
     }
 }
 

@@ -100,6 +100,18 @@ async fn inbox_retries_collapse_and_replacements_preserve_delivery_identity() {
     assert!(inbox.lookup("two", "7").await.unwrap().is_some());
 }
 
+#[test]
+fn inbox_text_replaces_booleans_and_null_as_laravel_does() {
+    let replacements = json!({"name": "anne", "on": true, "off": false, "none": null});
+    assert_eq!(
+        InboxScope::new("one").text(
+            ":Name [:on] [:off] [:none]",
+            replacements.as_object().unwrap()
+        ),
+        "Anne [1] [] []"
+    );
+}
+
 #[tokio::test]
 async fn retracting_by_id_deletes_only_the_owners_notification() {
     let inbox = store().await;
