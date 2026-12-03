@@ -393,8 +393,11 @@ pub fn inertia_with_toasts<U: Authenticatable + Receives<Inbox>>(
                 && let Some(config) = request
                     .extensions()
                     .get::<Arc<Config>>()
-                    .and_then(|app| app.get::<ToastConfig>())
                     .cloned()
+                    // Since laravel-rust 0.1.5, the application's config may be in the request's
+                    // context instead of its extensions.
+                    .or_else(|| laravel::context::Context::current().map(|_| laravel::config()))
+                    .and_then(|app| app.get::<ToastConfig>().cloned())
             {
                 request.extensions_mut().insert(config);
             }
