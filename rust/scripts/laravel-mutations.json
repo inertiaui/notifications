@@ -16,5 +16,17 @@
         "file": "../../src/adapter/toast.rs",
         "old": "flashed.push(&self.0)?;",
         "new": "let _ = flashed.push(&self.0);"
+    },
+    {
+        "name": "updating one user's notification changes every user's",
+        "file": "../../src/adapter.rs",
+        "old": "change_by_key(Some(&route.0), key.as_ref(), KeyChange::Update(&message))",
+        "new": "change_by_key(None, key.as_ref(), KeyChange::Update(&message))"
+    },
+    {
+        "name": "retracting one user's notification retracts every user's",
+        "file": "../../src/adapter.rs",
+        "old": "change_by_key(Some(&route.0), key.as_ref(), KeyChange::Retract)",
+        "new": "change_by_key(None, key.as_ref(), KeyChange::Retract)"
     }
 ]

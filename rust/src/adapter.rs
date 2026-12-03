@@ -4,6 +4,7 @@ use std::marker::PhantomData;
 use std::pin::Pin;
 use std::sync::Arc;
 
+use crate::store::KeyChange;
 use crate::toast::{FlashedToasts, SESSION_FLASH_KEY, ToastConfig, ToastMiddleware};
 use crate::{Broadcast, CenterConfig, InboxCounts, InboxMessage, NotificationCenter, Recipient};
 use axum::extract::Request as AxumRequest;
@@ -119,6 +120,57 @@ impl Inbox {
         let center = laravel::resolve::<NotificationCenter>().await?;
         Ok(center.counts_for(&route.0).await?)
     }
+
+    /// Replace the message of every user's notification with this `key()` or `once()` key, and
+    /// return how many notifications changed. The notifications keep their state, place in the
+    /// list, category, group and context. With `broadcast_changes` on, open panels and toasts show
+    /// the new message right away.
+    ///
+    /// The broadcast reaches each user on the default private channel of their model. To reach an
+    /// inbox route with its own channel, context or locale, use [`Inbox::update_for`].
+    pub async fn update(key: impl AsRef<str>, message: InboxMessage) -> laravel::Result<u64> {
+        change_by_key(None, key.as_ref(), KeyChange::Update(&message)).await
+    }
+
+    /// Replace the message of the user's notifications with this key. A user without an inbox
+    /// route has none to change.
+    pub async fn update_for(
+        user: &impl Receives<Inbox>,
+        key: impl AsRef<str>,
+        message: InboxMessage,
+    ) -> laravel::Result<u64> {
+        let Some(route) = user.route() else {
+            return Ok(0);
+        };
+        change_by_key(Some(&route.0), key.as_ref(), KeyChange::Update(&message)).await
+    }
+
+    /// Delete every user's notification with this key for good, and return how many were
+    /// deleted. Mail that was already sent stays sent. The broadcast reaches each user as
+    /// [`Inbox::update`] describes.
+    pub async fn retract(key: impl AsRef<str>) -> laravel::Result<u64> {
+        change_by_key(None, key.as_ref(), KeyChange::Retract).await
+    }
+
+    /// Delete the user's notifications with this key for good.
+    pub async fn retract_for(
+        user: &impl Receives<Inbox>,
+        key: impl AsRef<str>,
+    ) -> laravel::Result<u64> {
+        let Some(route) = user.route() else {
+            return Ok(0);
+        };
+        change_by_key(Some(&route.0), key.as_ref(), KeyChange::Retract).await
+    }
+}
+
+async fn change_by_key(
+    recipient: Option<&Recipient>,
+    key: &str,
+    change: KeyChange<'_>,
+) -> laravel::Result<u64> {
+    let center = laravel::resolve::<NotificationCenter>().await?;
+    Ok(center.change_by_key(recipient, key, change).await?)
 }
 
 type RequestInbox = Pin<Box<dyn Future<Output = laravel::Result<axum::http::Extensions>> + Send>>;
