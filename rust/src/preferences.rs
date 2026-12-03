@@ -413,7 +413,9 @@ pub struct PreferenceUpdate {
     pub frequencies: BTreeMap<String, Frequency>,
     /// The recipient's IANA timezone name, such as `Europe/Amsterdam`.
     pub timezone: Option<String>,
-    /// Changes to the recipient's notification hours.
+    /// Changes to the recipient's notification hours. Unknown days and malformed ranges are
+    /// errors. While the application does not offer notification hours, a valid change is
+    /// ignored, as in the PHP package.
     pub notification_hours: Option<HoursUpdate>,
 }
 
