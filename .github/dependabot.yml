@@ -13,7 +13,7 @@ updates:
               patterns:
                   - '*'
 
-    # The core crate and the Laravel example are separate Cargo workspaces with their own lock files.
+    # The published crates and the demo app are separate Cargo workspaces with their own lock files.
     - package-ecosystem: 'cargo'
       directories:
           - '/rust'

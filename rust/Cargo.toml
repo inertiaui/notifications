@@ -1,6 +1,6 @@
 [package]
 name = "inertiaui-notifications-core"
-version = "0.1.0"
+version = "0.1.0-beta.1"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -10,7 +10,7 @@ keywords = ["laravel", "inertia", "notifications", "toasts", "web-push"]
 categories = ["web-programming", "web-programming::http-server"]
 documentation = "https://inertiaui.com/inertia-notifications/docs"
 repository = "https://github.com/inertiaui/notifications"
-publish = false
+exclude = ["scripts/", "rust-toolchain.toml"]
 
 [package.metadata.docs.rs]
 all-features = true
@@ -53,3 +53,7 @@ manual_let_else = "warn"
 cloned_instead_of_copied = "warn"
 flat_map_option = "warn"
 needless_pass_by_ref_mut = "warn"
+
+[workspace]
+members = ["laravel"]
+exclude = ["examples/laravel"]

@@ -63,7 +63,7 @@ jobs:
 
             - name: Check formatting
               run: |
-                  cargo fmt --manifest-path rust/Cargo.toml --check
+                  cargo fmt --manifest-path rust/Cargo.toml --all --check
                   cargo fmt --manifest-path rust/examples/laravel/Cargo.toml --check
 
             - name: Cache Cargo
@@ -74,23 +74,27 @@ jobs:
                       rust/examples/laravel -> target
                   cache-on-failure: true
 
-            # The Laravel example is a workspace of its own, which also builds the inertiaui_notifications library.
+            # rust/ holds the two published crates. The demo app in rust/examples/laravel is a workspace of its own.
             - name: Run Clippy
               run: |
-                  cargo clippy --manifest-path rust/Cargo.toml --locked --all-targets --all-features -- -D warnings
+                  cargo clippy --manifest-path rust/Cargo.toml --workspace --locked --all-targets --all-features -- -D warnings
                   cargo clippy --manifest-path rust/examples/laravel/Cargo.toml --locked --all-targets --all-features -- -D warnings
 
             - name: Run Clippy without default features
               run: |
-                  cargo clippy --manifest-path rust/Cargo.toml --locked --all-targets --no-default-features -- -D warnings
+                  cargo clippy --manifest-path rust/Cargo.toml --workspace --locked --all-targets --no-default-features -- -D warnings
                   cargo clippy --manifest-path rust/examples/laravel/Cargo.toml --locked --all-targets --no-default-features -- -D warnings
 
             - name: Build the API documentation
               env:
                   RUSTDOCFLAGS: -D warnings
               run: |
-                  cargo doc --manifest-path rust/Cargo.toml --locked --no-deps --all-features
+                  cargo doc --manifest-path rust/Cargo.toml --workspace --locked --no-deps --all-features
                   cargo doc --manifest-path rust/examples/laravel/Cargo.toml --locked --no-deps --all-features
+
+            # Builds both crates from their packaged files only, as crates.io receives them.
+            - name: Check the crates package
+              run: cargo publish --manifest-path rust/Cargo.toml --workspace --locked --dry-run
 
     tests:
         name: Tests (${{ matrix.name }})

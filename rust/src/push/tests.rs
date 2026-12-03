@@ -299,3 +299,11 @@ fn debug_output_redacts_the_private_key_endpoints_and_tokens() {
     assert!(outputs[0].contains(&public), "{}", outputs[0]);
     assert!(outputs[1].contains("3 bytes"), "{}", outputs[1]);
 }
+
+#[test]
+fn the_worker_script_matches_the_one_laravel_php_serves() {
+    assert!(
+        WORKER_SCRIPT == include_str!("../../../resources/push/worker.js"),
+        "copy resources/push/worker.js to rust/src/push/worker.js"
+    );
+}

@@ -4,7 +4,7 @@ This crate supplies the Rust backend for the Vue and React packages in this mono
 
 ## Laravel integration
 
-The companion crate registers the notification center as a Laravel service provider, exposes an inbox delivery channel, and connects Inertia flash data, always-shared props, cursor pagination and private broadcasts. The example uses session authentication and the application's web middleware for state-changing requests. It depends on the published `laravel-rust` crate and shares Laravel’s Inertia adapter. [Laravel adapter and example](examples/laravel/)
+The companion crate registers the notification center as a Laravel service provider, exposes an inbox delivery channel, and connects Inertia flash data, always-shared props, cursor pagination and private broadcasts. The example uses session authentication and the application's web middleware for state-changing requests. It depends on the published `laravel-rust` crate and shares Laravel’s Inertia adapter. [Laravel adapter](laravel/) and [example](examples/laravel/)
 
 1. Register `Notifications::<User>::sqlite()` to use Laravel’s default SQLite connection. For a registered `SqlitePool` use `Notifications::default()`, or supply a prepared `NotificationCenter` with `Notifications::new(center)`. The provider creates the notification tables at boot.
 2. Implement `Receives<Inbox>` on the authenticated model. Return `Some(InboxRoute::for_model(self))` for the model’s own inbox. The route can also carry verified team context, announcement audiences, locale and a translator.

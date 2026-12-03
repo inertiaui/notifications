@@ -19,7 +19,7 @@ pub use sender::{DeliveryResult, PushFuture, PushRequest, PushResponse, PushTran
 /// The name of the cookie that holds the current browser's signed device hash.
 pub const DEVICE_COOKIE: &str = "inertiaui_push_device";
 /// The service worker script, served at `{prefix}/push/worker.js`.
-pub const WORKER_SCRIPT: &str = include_str!("../../../resources/push/worker.js");
+pub const WORKER_SCRIPT: &str = include_str!("worker.js");
 
 /// An error from Web Push setup, subscriptions or delivery.
 #[derive(Debug, Error)]
