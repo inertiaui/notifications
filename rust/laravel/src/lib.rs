@@ -1,7 +1,6 @@
 //! Inertia Notifications for Laravel Rust.
 //!
 //! Registers the Laravel service provider, Inertia shared prop, and inbox notification channel.
-//! The companion Cargo manifest lives in `examples/laravel`.
 #![warn(missing_docs)]
 
 use std::marker::PhantomData;

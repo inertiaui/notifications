@@ -42,7 +42,7 @@ The repository holds the Laravel PHP package, the Vue and React packages, and th
 
 `composer all` runs the PHP checks and tests, the JavaScript lint, format, unit test and type checks, and the check that the Boost guide matches the docs. `composer build` also builds the packages, the demo app and the docs.
 
-The Rust crates are two Cargo workspaces: the core crate in `rust/`, and the Laravel adapter with its example app in `rust/examples/laravel`. CI runs these commands in both directories:
+The Rust crates are in two Cargo workspaces. `rust/` holds the core crate and the Laravel adapter in `rust/laravel`, and `rust/examples/laravel` holds the demo app, which tests the adapter and compiles the docs examples. CI runs these commands in both directories, with `--workspace` in `rust/`:
 
 ```sh
 cargo fmt --check
@@ -53,6 +53,8 @@ cargo test --locked --all-features --no-fail-fast
 cargo test --locked --no-default-features --no-fail-fast
 cargo audit
 ```
+
+In `rust/`, `cargo publish --workspace --locked --dry-run` builds both crates from the files crates.io receives. `rust/src/push/worker.js` is a copy of `resources/push/worker.js`, so a change to one belongs in both.
 
 The example's ignored test serves its frontend build. Run `node rust/examples/laravel/frontend/build.mjs` first, then `cargo test --locked --all-features -- --include-ignored` in `rust/examples/laravel`.
 
