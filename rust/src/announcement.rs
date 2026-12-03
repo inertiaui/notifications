@@ -41,10 +41,25 @@ impl Announcement {
         self
     }
     /// Store the announcement and return its new UUID, without broadcasting it.
-    /// Fails when an action has a result or the expiry is not a valid timestamp.
+    /// Fails when an action has a result, the message uses an option that only applies when
+    /// sending to one recipient (`key`, `once`, `collapse`, `mention`, `push` or
+    /// `unless_read_within`), or the expiry is not a valid timestamp.
     pub async fn publish(&self, store: &InboxStore) -> Result<String, sqlx::Error> {
         if self.message.actions.iter().any(|a| !a["result"].is_null()) {
             return Err(invalid("announcement actions cannot have a result"));
+        }
+        let message = &self.message;
+        if message.key.is_some()
+            || message.once.is_some()
+            || message.collapse_minutes.is_some()
+            || message.mention
+            || message.push
+            || message.read_within.is_some()
+            || !message.waiting_channels.is_empty()
+        {
+            return Err(invalid(
+                "announcements cannot use key, once, collapse, mention, push or unless_read_within",
+            ));
         }
         self.expires_at.map(iso).transpose()?;
         let id = Uuid::new_v4().to_string();

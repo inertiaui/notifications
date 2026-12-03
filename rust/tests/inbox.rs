@@ -126,6 +126,31 @@ async fn retracting_by_id_deletes_only_the_owners_notification() {
 }
 
 #[tokio::test]
+async fn announcements_reject_options_that_only_apply_to_one_recipient() {
+    let inbox = store().await;
+    let message = InboxMessage::new("Maintenance tonight").group("ops");
+    for rejected in [
+        message.clone().key("maintenance"),
+        message.clone().once("maintenance"),
+        message.clone().collapse(60),
+        message.clone().mention(),
+        message.clone().push(),
+        message
+            .clone()
+            .unless_read_within(30, vec!["mail".into()])
+            .unwrap(),
+    ] {
+        assert!(Announcement::new(rejected).publish(&inbox).await.is_err());
+    }
+    let id = Announcement::new(message).publish(&inbox).await.unwrap();
+    let stored: Vec<String> = sqlx::query_scalar("SELECT id FROM iun_items")
+        .fetch_all(&inbox.pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, [id]);
+}
+
+#[tokio::test]
 async fn inbox_scope_pagination_translation_counts_and_filters() {
     let inbox = store().await;
     let center = NotificationCenter::new(inbox.pool.clone());
