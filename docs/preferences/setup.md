@@ -67,7 +67,7 @@ return [
 
 ```rust [Laravel Rust]
 # let app = laravel::Application::configure();
-use inertiaui_notifications_core::{CenterConfig, preferences::Category};
+use inertiaui_notifications::{CenterConfig, preferences::Category};
 
 let app = app.with_config(|config, _| {
     let preferences = &mut config.section_mut::<CenterConfig>().preferences;

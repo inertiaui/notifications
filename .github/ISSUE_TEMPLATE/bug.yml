@@ -1,5 +1,5 @@
 name: Laravel Rust bug report
-description: Report a reproducible problem with the Laravel Rust crates
+description: Report a reproducible problem with the Laravel Rust crate
 labels: [bug]
 body:
     - type: textarea
@@ -23,7 +23,7 @@ body:
       id: crate-version
       attributes:
           label: Inertia Notifications version
-          description: The release or Git revision of `inertiaui-notifications` and `inertiaui-notifications-core`.
+          description: The release or Git revision of `inertiaui-notifications`.
       validations:
           required: true
 

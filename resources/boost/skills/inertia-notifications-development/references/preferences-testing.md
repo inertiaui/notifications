@@ -113,8 +113,8 @@ it('sends the comments of the day in one digest', function () {
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::digest::DeliveryDecision;
-use inertiaui_notifications_core::preferences::{Frequency, PreferenceUpdate};
+use inertiaui_notifications::digest::DeliveryDecision;
+use inertiaui_notifications::preferences::{Frequency, PreferenceUpdate};
 use inertiaui_notifications::{InboxDelivery, InboxMessage};
 use jiff::{SignedDuration, Timestamp};
 

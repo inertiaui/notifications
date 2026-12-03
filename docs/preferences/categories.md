@@ -26,7 +26,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::preferences::Category;
+use inertiaui_notifications::preferences::Category;
 
 preferences.categories.insert("product".into(), Category {
     label: Some("Product updates".into()),
@@ -68,7 +68,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::preferences::{Category, Group};
+use inertiaui_notifications::preferences::{Category, Group};
 
 preferences.groups.insert("activity".into(), Group {
     label: Some("Activity".into()), description: Some("What happens in your projects.".into()),
@@ -146,8 +146,7 @@ class PaymentFailed extends Notification
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::InboxMessage;
-use inertiaui_notifications::InboxDelivery;
+use inertiaui_notifications::{InboxDelivery, InboxMessage};
 
 let payment_failed = InboxDelivery::new(
     "PaymentFailed",

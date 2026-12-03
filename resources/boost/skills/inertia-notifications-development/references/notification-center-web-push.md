@@ -44,8 +44,7 @@ An open tab can also show [desktop notifications](notification-center-browser-al
     **Laravel Rust**
 
     ```rust
-    use inertiaui_notifications_core::{NotificationCenter, push::PushConfig};
-    use inertiaui_notifications::Notifications;
+    use inertiaui_notifications::{NotificationCenter, Notifications, push::PushConfig};
     use std::env;
 
     let push = PushConfig::new(
@@ -283,7 +282,7 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::{InboxMessage, inbox::Actor};
+use inertiaui_notifications::{InboxMessage, inbox::Actor};
 
 let message = InboxMessage::new("Invoice :number paid")
     .title_param("number", invoice.number.clone())
@@ -416,7 +415,7 @@ return [
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::preferences::Channel;
+use inertiaui_notifications::preferences::Channel;
 
 // Configure the center before registering its provider.
 center.config.preferences.channels.insert(
@@ -457,7 +456,7 @@ it('pushes the paid invoice to the customer', function () {
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::{InboxMessage, Recipient, push::*};
+use inertiaui_notifications::{InboxMessage, Recipient, push::*};
 use std::sync::Arc;
 
 struct AcceptPush;

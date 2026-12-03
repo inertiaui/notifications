@@ -7,7 +7,7 @@ use axum::response::{Redirect, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use http::{HeaderMap, StatusCode};
-use inertiaui_notifications_core::toast::*;
+use inertiaui_notifications::toast::*;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -158,7 +158,7 @@ fn defaults_translation_and_recorder_are_scoped_and_capture_delivery() {
         .url("/")
         .alt_text(text("Elsewhere"))
         .result(text("Done"));
-    let message = inertiaui_notifications_core::InboxMessage::new("welcome")
+    let message = inertiaui_notifications::InboxMessage::new("welcome")
         .body("Due in :days days")
         .body_param("days", 3)
         .try_action(action.clone())

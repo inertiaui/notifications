@@ -1201,7 +1201,7 @@ impl<S: Send + Sync> FromRequestParts<S> for FlashedToasts {
 /// ```
 /// use axum::Router;
 /// use inertia::{Config, Session, axum::{InertiaLayer, is_render}};
-/// use inertiaui_notifications_core::toast::{ToastMiddleware, SESSION_FLASH_KEY};
+/// use inertiaui_notifications::toast::{ToastMiddleware, SESSION_FLASH_KEY};
 ///
 /// fn with_toasts<S: Session + Clone>(routes: Router, config: Config) -> Router {
 ///     let inertia = InertiaLayer::new(config)

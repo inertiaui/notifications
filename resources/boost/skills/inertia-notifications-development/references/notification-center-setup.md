@@ -96,7 +96,7 @@ Route::inertiaNotifications('account/notifications', ['auth', 'verified']);
 
 ```rust
 .with_config(|config, _| {
-    config.section_mut::<inertiaui_notifications_core::CenterConfig>().prefix =
+    config.section_mut::<inertiaui_notifications::CenterConfig>().prefix =
         "/account/notifications".into();
 })
 ```

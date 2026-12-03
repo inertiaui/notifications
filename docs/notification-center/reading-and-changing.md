@@ -66,7 +66,7 @@ $notification->isCompleted();
 
 ```rust [Laravel Rust]
 # let id = String::new();
-use inertiaui_notifications_core::inbox::Mutation;
+use inertiaui_notifications::inbox::Mutation;
 
 let scope = center.scope(&recipient).await?;
 center.inbox.mutate(&scope, &id, Mutation::Read).await?;
@@ -124,7 +124,7 @@ return InboxMessage::make('Expense #:number needs your approval', ['number' => $
 ```rust [Laravel Rust]
 # let expense = Expense::default();
 # let id = expense.id;
-use inertiaui_notifications_core::{InboxMessage, toast::ToastAction};
+use inertiaui_notifications::{InboxMessage, toast::ToastAction};
 
 let message = InboxMessage::new("Expense #:number needs your approval")
     .title_param("number", expense.number.clone())
@@ -161,7 +161,7 @@ Inbox::complete($expense->submitter->inbox()->first(), 'Approved');
 # let expense = Expense::default();
 # let admin = Person::default();
 # let submitter = recipient.clone();
-use inertiaui_notifications_core::store::KeyChange;
+use inertiaui_notifications::store::KeyChange;
 
 let key = format!("expense-{}", expense.id);
 let replacements = [("name".into(), serde_json::json!(admin.name))].into_iter().collect();
@@ -182,7 +182,7 @@ Inbox::revertResult("expense-{$expense->id}");
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::store::KeyChange;
+# use inertiaui_notifications::store::KeyChange;
 # let key = String::new();
 center.change_by_key(None, &key, KeyChange::Result(None)).await?;
 ```
@@ -209,22 +209,22 @@ Inbox::update("build-{$build->id}", InboxMessage::make('Build #:number passed', 
 
 ```rust [Laravel Rust]
 # let build = Build::default();
-use inertiaui_notifications_core::{InboxMessage, store::KeyChange};
+use inertiaui_notifications::{Inbox, InboxMessage};
 
-let key = format!("build-{}", build.id);
 let message = InboxMessage::new("Build #:number passed")
     .title_param("number", build.number.clone())
     .body("Deployed to production in :seconds seconds.")
     .body_param("seconds", build.duration)
     .url(format!("/builds/{}", build.id));
-center.change_by_key(None, &key, KeyChange::Update(&message)).await?;
+
+Inbox::update(format!("build-{}", build.id), message).await?;
 ```
 
 :::
 
 The new message replaces the title, body, icon, image, URL, actions, actor, toast type, and `with` data. The notification keeps its read, seen, archived, and snoozed state, its place in the list, its category, its group key, and its context.
 
-A key can identify a copy for each recipient. To personalize an update, build the message from that recipient’s data. If a Rust application customizes broadcast channels or translations, `change_by_key_with` can resolve each recipient before broadcasting a change to several users.
+A key can identify a copy for each recipient. To personalize an update, build the message from that recipient's data. On Laravel PHP, the closure receives each user who holds the key. On Laravel Rust, `Inbox::update_for` updates the copy of the user you pass.
 
 ::: code-group
 
@@ -235,12 +235,14 @@ Inbox::update("build-{$build->id}", fn (User $user) => InboxMessage::make('Your 
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::store::KeyChange;
-# let key = String::new();
-# let personalized_messages: Vec<(inertiaui_notifications_core::Recipient, inertiaui_notifications_core::InboxMessage)> = Vec::new();
-// Supply the recipients from your application when content varies by user.
-for (recipient, message) in personalized_messages {
-    center.change_by_key(Some(&recipient), &key, KeyChange::Update(&message)).await?;
+# use inertiaui_notifications::{Inbox, InboxMessage};
+# let build = Build::default();
+# let users: Vec<User> = Vec::new();
+for user in &users {
+    let message = InboxMessage::new("Your build #:number passed")
+        .title_param("number", build.number.clone());
+
+    Inbox::update_for(user, format!("build-{}", build.id), message).await?;
 }
 ```
 
@@ -259,17 +261,21 @@ Inbox::retract("build-{$build->id}", $build->author);
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::store::KeyChange;
-# let key = String::new();
-# let author = recipient.clone();
-center.change_by_key(None, &key, KeyChange::Retract).await?;
-// Or retract the author's copy only.
-center.change_by_key(Some(&author), &key, KeyChange::Retract).await?;
+# use inertiaui_notifications::Inbox;
+# let build = Build::default();
+# let author = user;
+// Every user who received the notification with the key...
+Inbox::retract(format!("build-{}", build.id)).await?;
+
+// One user...
+Inbox::retract_for(&author, format!("build-{}", build.id)).await?;
 ```
 
 :::
 
 Retracting deletes the notification, whatever the [`actions` option](/notification-center/component#choosing-the-actions) says.
+
+On Laravel Rust, `Inbox::update` and `Inbox::retract` broadcast each change on the user's default private channel. To reach an inbox route with its own channel, context, or locale, use `Inbox::update_for` and `Inbox::retract_for`, or pass a resolver to `center.change_by_key_with`.
 
 With [changes in other sessions](/notification-center/real-time-updates#changes-in-other-sessions) turned on, open panels, [notification pages](/notification-center/notifications-page), and toasts update right away. Otherwise, a page shows them the next time it loads the list.
 
@@ -306,7 +312,7 @@ foreach ($user->notifications()->oldest()->cursor() as $notification) {
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 # let historical_notifications: Vec<HistoricalNotification> = Vec::new();
 for row in historical_notifications {
     let mut message = InboxMessage::new(row.title);

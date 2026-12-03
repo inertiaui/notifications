@@ -1,6 +1,6 @@
 # Inertia Notifications for Laravel Rust
 
-This example uses Laravel's session guard, a SQLite-backed user model, and the Vue notification components. It uses the `inertiaui-notifications` crate from `rust/laravel`. The adapter depends on the published `laravel-rust` crate, the same framework used by the [official application starter](https://github.com/laravel/rust).
+This example uses Laravel's session guard, a SQLite-backed user model, and the Vue notification components. It uses the `inertiaui-notifications` crate from `rust/`. The adapter depends on the published `laravel-rust` crate, the same framework used by the [official application starter](https://github.com/laravel/rust).
 
 ## Run the demo
 
@@ -9,7 +9,7 @@ From the notifications monorepo root, with the workspace JavaScript dependencies
 ```sh
 node rust/examples/laravel/frontend/build.mjs
 cd rust/examples/laravel
-export APP_ENV=local APP_URL=http://127.0.0.1:8000
+export APP_ENV=local APP_URL=http://127.0.0.1:8000 QUEUE_CONNECTION=sync
 cargo run --features demo -- key:generate
 cargo run --features demo -- migrate
 cargo run --features demo -- serve --host 127.0.0.1 --port 8000
@@ -17,13 +17,20 @@ cargo run --features demo -- serve --host 127.0.0.1 --port 8000
 
 Generate the key once. Laravel stores it in the local `.env`. The user migration and notification center share `notifications-demo.sqlite` by default. Set `DATABASE_URL` to choose another SQLite file. The provider runs the center's idempotent migrations when the app boots. With the public Cargo dependencies cached, add `--offline` to build without a network connection.
 
-Open [the demo](http://127.0.0.1:8000), create an account, and send a notification. The redirect shows the toast and opens the full inbox. Under notification preferences, turn off **Updates** to suppress subsequent demo deliveries. Laravel serves the built JavaScript and CSS from `public/build/`. The frontend resolves the Inertia components `Home` and `Notifications`.
+Open [the demo](http://127.0.0.1:8000), create an account, and send a notification. The redirect shows the toast and opens the full inbox. **Flash a toast and reload** calls `Toast::success("Welcome back").flash()?` before a redirect, so the next full page load shows the toast. Under notification preferences, turn off **Updates** to suppress subsequent demo deliveries. Laravel serves the built JavaScript and CSS from `public/build/`. The frontend resolves the Inertia components `Home` and `Notifications`.
 
 From this directory, run the session, delivery, flash, scroll, and push-worker integration tests. After building the frontend, include the static asset check as well.
 
 ```sh
 cargo test --features demo
 cargo test --features demo -- --include-ignored
+```
+
+The browser tests sign up, send a notification, and use the toasts, the bell, and the preferences in Chromium. From the monorepo root, after building the frontend, run them with Playwright. It starts the demo on port 8123 with a fresh database.
+
+```sh
+pnpm exec playwright install chromium
+pnpm exec playwright test -c rust/examples/laravel/browser
 ```
 
 The example schedules `inertia-notifications:unsnooze` every minute. Run `schedule:work` in a separate terminal for local scheduling. To process the currently due snoozes once, run the command below.
@@ -34,13 +41,13 @@ cargo run --features demo -- inertia-notifications:unsnooze
 
 ## Use the adapter in another application
 
-Add the two notifications crates to your application. They are in beta, so the command names their version.
+Add the notifications crate to your application. It is in beta, so the command names its version.
 
 ```sh
-cargo add inertiaui-notifications@0.1.0-beta.1 inertiaui-notifications-core@0.1.0-beta.1
+cargo add inertiaui-notifications@0.1.0-beta.2
 ```
 
-Cargo resolves a single `laravel-rust` framework for the application and the companion crate. The companion supports every 0.1 release, so it installs next to crates that pin `laravel-rust` to 0.1.0. The core `inertiaui_notifications_core` library builds independently. Enable this demo's `demo` feature to run its binary.
+Cargo resolves a single `laravel-rust` framework for the application and the notifications crate. The crate supports every 0.1 release, so it installs next to crates that pin `laravel-rust` to 0.1.0. Without its default `laravel` feature, it builds without Laravel. Enable this demo's `demo` feature to run its binary.
 
 1. Implement `Receives<Inbox>` for the authenticated user. Return `Some(InboxRoute::for_model(self))` for its inbox. Derive tenant context, audience memberships, locale and private channel from trusted application data.
 2. Add `Notifications::<User>::sqlite()` to the application’s providers to use its default SQLite connection. To supply a dedicated `SqlitePool` service use `Notifications::default()`. To supply a center with push credentials use `Notifications::new(center)`. Each form applies configuration from `config.section_mut::<CenterConfig>()` and installs the Laravel broadcaster.

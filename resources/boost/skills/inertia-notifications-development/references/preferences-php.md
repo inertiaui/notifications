@@ -25,7 +25,7 @@ NotificationPreferences::for($user); // the preferences as the component reads t
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::{NotificationCenter, preferences::PreferenceUpdate};
+use inertiaui_notifications::{NotificationCenter, preferences::PreferenceUpdate};
 
 let center = laravel::resolve::<NotificationCenter>().await?;
 let prefs = center.preferences_for(&recipient);
@@ -87,7 +87,7 @@ Digest::query($user)->get(); // the held notifications of the user
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::preferences::{Frequency, HoursUpdate, PreferenceUpdate};
+use inertiaui_notifications::preferences::{Frequency, HoursUpdate, PreferenceUpdate};
 use jiff::SignedDuration;
 
 let prefs = center.preferences_for(&recipient);
@@ -143,7 +143,7 @@ class SyncNewsletterSubscription
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::preferences::PreferenceEvent;
+use inertiaui_notifications::preferences::PreferenceEvent;
 
 center.preferences = center.preferences.clone().with_events(move |event| {
     if let PreferenceEvent::Changed { owner, categories, .. } = event

@@ -5,9 +5,9 @@ include!(concat!(env!("OUT_DIR"), "/documentation.rs"));
 
 // The application's models, middleware, forms and notifications, which the examples use by name.
 
+use inertiaui_notifications::NotificationCenter;
+use inertiaui_notifications::digest::DigestItem;
 use inertiaui_notifications::{Inbox, InboxDelivery, InboxMessage};
-use inertiaui_notifications_core::NotificationCenter;
-use inertiaui_notifications_core::digest::DigestItem;
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::{Password, PasswordHash};
 use laravel::inertia::{self, RootPage};

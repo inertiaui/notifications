@@ -288,6 +288,37 @@ describe('tab election', () => {
         await vi.waitFor(async () => expect(await heldLocks()).not.toContain(`election-${elections}`))
     })
 
+    it('lets go of the election when its page is no longer active, such as in the back/forward cache', async () => {
+        const first = tab('visible')
+        await vi.waitFor(() => expect(first.election.elected()).toBe(true))
+
+        // The browser rejects the lock requests of a page that is not fully active. After a few, the stand-in waits
+        // instead, so a tab that keeps asking fails the test instead of hanging it.
+        const request = navigator.locks.request.bind(navigator.locks) as (...args: unknown[]) => Promise<unknown>
+        let rejected = 0
+        const spy = vi.spyOn(navigator.locks, 'request').mockImplementation(((name: string, options: LockOptions, callback: LockGrantedCallback<unknown>) => {
+            if (options.steal || rejected === 10) {
+                return request(name, options, callback)
+            }
+
+            rejected++
+
+            return Promise.reject(new DOMException('The document is not fully active.', 'InvalidStateError'))
+        }) as typeof navigator.locks.request)
+        onTestFinished(() => spy.mockRestore())
+
+        // The page that the browser navigated to takes the lock.
+        const second = tab('visible')
+        await vi.waitFor(() => expect(second.election.elected()).toBe(true))
+        await new Promise((resolve) => setTimeout(resolve, 10))
+
+        expect(first.election.elected()).toBe(false)
+        expect(rejected).toBe(1)
+
+        first.election.stop()
+        second.election.stop()
+    })
+
     it('elects the tab that the user looks at in browsers without Web Locks', () => {
         Object.defineProperty(navigator, 'locks', { value: undefined, configurable: true })
 

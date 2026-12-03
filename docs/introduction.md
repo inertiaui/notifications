@@ -90,7 +90,7 @@ notification::to(&owner)
 | Application | Package |
 | --- | --- |
 | Laravel PHP | `inertiaui/notifications` (Composer) |
-| Laravel Rust | Inertia Notifications for Laravel Rust (`inertiaui-notifications` and `inertiaui-notifications-core` via Cargo) |
+| Laravel Rust | Inertia Notifications for Laravel Rust (`inertiaui-notifications` via Cargo) |
 | Vue 3 | `@inertiaui/notifications-vue` |
 | React 19 | `@inertiaui/notifications-react` |
 

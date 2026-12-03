@@ -106,5 +106,11 @@
         "file": "src/announcement.rs",
         "old": "if message.key.is_some()",
         "new": "if false && message.key.is_some()"
+    },
+    {
+        "name": "writes inside the application's transaction use a savepoint",
+        "file": "src/lib.rs",
+        "old": "Err(sqlx::Error::InvalidSavePointStatement) => pool.begin().await,",
+        "new": "Err(sqlx::Error::InvalidSavePointStatement) => Err(sqlx::Error::InvalidSavePointStatement),"
     }
 ]

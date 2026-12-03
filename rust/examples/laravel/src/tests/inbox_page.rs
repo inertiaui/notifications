@@ -1,5 +1,5 @@
 use super::*;
-use inertiaui_notifications_core::InboxTab;
+use inertiaui_notifications::InboxTab;
 
 #[derive(Clone, Authenticatable)]
 struct WithoutInbox {

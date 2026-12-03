@@ -1,8 +1,8 @@
 use std::marker::PhantomData;
 
+use crate::inbox::{InboxPage as CursorPage, ListOptions};
+use crate::{CenterError, NotificationCenter, Recipient};
 use axum::{extract::FromRequestParts, http::request::Parts};
-use inertiaui_notifications_core::inbox::{InboxPage as CursorPage, ListOptions};
-use inertiaui_notifications_core::{CenterError, NotificationCenter, Recipient};
 use laravel::auth::{Authenticatable, Authenticated};
 use laravel::container::Inject;
 use laravel::http::Query;
@@ -92,7 +92,7 @@ impl<U> InboxPage<U> {
 }
 
 impl<U> IntoProps for InboxPage<U> {
-    fn into_props(self) -> Result<Props, inertia_adapter::PropError> {
+    fn into_props(self) -> Result<Props, ::inertia::PropError> {
         Ok(self.props())
     }
 }

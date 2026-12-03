@@ -10,10 +10,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The values the guide's examples start from, as `docs/introduction.md` describes them.
-const HARNESS: &str = "mut center: ::inertiaui_notifications_core::NotificationCenter, \
-    mut recipient: ::inertiaui_notifications_core::Recipient, \
+const HARNESS: &str = "mut center: ::inertiaui_notifications::NotificationCenter, \
+    mut recipient: ::inertiaui_notifications::Recipient, \
     config: &mut ::laravel::config::Config, \
-    preferences: &mut ::inertiaui_notifications_core::preferences::PreferenceConfig, \
+    preferences: &mut ::inertiaui_notifications::preferences::PreferenceConfig, \
     builder: ::laravel::foundation::ApplicationBuilder, app: ::laravel::Application, user: crate::User";
 
 fn main() {

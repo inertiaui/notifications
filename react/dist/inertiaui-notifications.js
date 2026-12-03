@@ -1397,8 +1397,8 @@ function Vt(e) {
 		};
 		a = l, n.request(e, t ? { steal: !0 } : { signal: s.signal }, () => {
 			if (a === l) return r = !0, new Promise((e) => c = e);
-		}).catch(() => {
-			a === l && !i && o(!1);
+		}).catch((e) => {
+			a !== l || i || (r = !1, e instanceof DOMException && e.name === "AbortError" && o(!1));
 		});
 	}, s = () => {
 		t.visibilityState === "visible" && !r && o(!0);

@@ -434,7 +434,7 @@ impl DigestQueue {
         message: Option<&DigestMessage>,
         now: Timestamp,
     ) -> Result<DeliveryDecision, PreferenceError> {
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         let stored = PreferenceStore::load(&mut tx, owner).await?;
         if !stored.allows(cfg, category, channel) {
             return Ok(DeliveryDecision::Disabled);
@@ -614,7 +614,7 @@ impl DigestQueue {
         cfg: &PreferenceConfig,
         now: Timestamp,
     ) -> Result<Option<(StoredPreferences, Vec<sqlx::sqlite::SqliteRow>)>, PreferenceError> {
-        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let mut tx = crate::begin_write(&self.pool).await?;
         let stored = PreferenceStore::load(&mut tx, owner).await?;
         let next = stored.delivery_time(cfg, now)?;
         let ms = now.as_millisecond();

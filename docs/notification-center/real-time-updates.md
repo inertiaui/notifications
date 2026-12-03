@@ -54,7 +54,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::CenterConfig;
+# use inertiaui_notifications::CenterConfig;
 // Inside Application::configure().with_config(|config, _| { ... })
 config.section_mut::<CenterConfig>().broadcast_notifications = true;
 ```
@@ -160,7 +160,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-use inertiaui_notifications_core::{CenterConfig, Throttle};
+use inertiaui_notifications::{CenterConfig, Throttle};
 
 config.section_mut::<CenterConfig>().throttle.insert(
     "comments".into(), Throttle { limit: 1, seconds: 60 },
@@ -194,7 +194,7 @@ return [
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::CenterConfig;
+# use inertiaui_notifications::CenterConfig;
 config.section_mut::<CenterConfig>().broadcast_changes = true;
 ```
 

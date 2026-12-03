@@ -104,7 +104,7 @@ class ShowPausedStatus
 
 ```rust [Laravel Rust]
 # let chat = Chat;
-use inertiaui_notifications_core::preferences::PreferenceEvent;
+use inertiaui_notifications::preferences::PreferenceEvent;
 
 center.preferences = center.preferences.clone().with_events(move |event| match event {
     PreferenceEvent::Paused { owner, until } => chat.set_paused_until(&owner, Some(until)),
@@ -176,8 +176,7 @@ it('holds the comment emails while the user is paused', function () {
 
 ```rust [Laravel Rust]
 # let id = String::new();
-use inertiaui_notifications_core::digest::DeliveryDecision;
-use inertiaui_notifications_core::InboxMessage;
+use inertiaui_notifications::{InboxMessage, digest::DeliveryDecision};
 use jiff::{SignedDuration, Timestamp};
 
 let now = Timestamp::now();

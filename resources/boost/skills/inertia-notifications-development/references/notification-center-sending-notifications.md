@@ -238,7 +238,7 @@ class InvoicePaid extends Notification implements ShouldQueue
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::digest::DeliveryDecision;
+use inertiaui_notifications::digest::DeliveryDecision;
 
 // Inside the mail job, after the delay.
 let decision = center.delivery_decision(
@@ -359,7 +359,7 @@ return InboxMessage::make(':name commented on pull request #:number', [
 **Laravel Rust**
 
 ```rust
-use inertiaui_notifications_core::inbox::Actor;
+use inertiaui_notifications::inbox::Actor;
 
 let actor = Actor {
     key: Some(comment.author_id.to_string()),

@@ -220,7 +220,7 @@ class InvoicePaid extends Notification implements ShouldQueue
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 # let id = String::new();
 # let message = InboxMessage::new("Invoice paid");
 // Deliver the inbox copy before enqueuing the external channel job.
@@ -250,10 +250,10 @@ class InvoicePaid extends Notification implements ShouldQueue
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 # let id = String::new();
 # let message = InboxMessage::new("Invoice paid");
-use inertiaui_notifications_core::digest::DeliveryDecision;
+use inertiaui_notifications::digest::DeliveryDecision;
 
 // Inside the mail job, after the delay.
 let decision = center.delivery_decision(
@@ -380,9 +380,9 @@ return InboxMessage::make(':name commented on pull request #:number', [
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::InboxMessage;
+# use inertiaui_notifications::InboxMessage;
 # let comment = Comment::default();
-use inertiaui_notifications_core::inbox::Actor;
+use inertiaui_notifications::inbox::Actor;
 
 let actor = Actor {
     key: Some(comment.author_id.to_string()),
@@ -420,8 +420,8 @@ return InboxMessage::make(':actors commented on pull request #:number', [
 ```
 
 ```rust [Laravel Rust]
-# use inertiaui_notifications_core::InboxMessage;
-# use inertiaui_notifications_core::inbox::Actor;
+# use inertiaui_notifications::InboxMessage;
+# use inertiaui_notifications::inbox::Actor;
 # let comment = Comment::default();
 # let actor = Actor::default();
 let message = InboxMessage::new(":actors commented on pull request #:number")

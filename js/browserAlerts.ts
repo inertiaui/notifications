@@ -58,9 +58,17 @@ export function electTab(name: string): TabElection {
 
                 return new Promise<void>((resolve) => (release = resolve))
             })
-            .catch(() => {
-                // Another tab took the lock, so this tab waits for it again. A tab that left ignores the abort.
-                if (leave === attempt && !stopped) {
+            .catch((error: unknown) => {
+                // A tab that left ignores the abort.
+                if (leave !== attempt || stopped) {
+                    return
+                }
+
+                elected = false
+
+                // Another tab took the lock, so this tab waits for it again. A page that is no longer active, such as
+                // one in the back/forward cache, has its requests rejected, so it waits until it shows again.
+                if (error instanceof DOMException && error.name === 'AbortError') {
                     request(false)
                 }
             })
