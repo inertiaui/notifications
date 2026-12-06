@@ -19,15 +19,16 @@ install_php() {
         dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -qx 'install ok installed' || missing+=("$package")
     done
     if ((${#missing[@]})); then
-        if [[ ! -f /etc/apt/sources.list.d/php.list ]]; then
+        if [[ ! -f /usr/share/keyrings/debsuryorg-archive-keyring.gpg ]]; then
             local keyring
             keyring=$(mktemp --suffix=.deb)
             curl -fsSL https://packages.sury.org/debsuryorg-archive-keyring.deb -o "$keyring"
             sudo dpkg -i "$keyring"
             rm -f "$keyring"
-            echo 'deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ bookworm main' |
-                sudo tee /etc/apt/sources.list.d/php.list >/dev/null
         fi
+        # Written each time, so an orb that moved to a newer Debian release gets that release's packages.
+        echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ $(. /etc/os-release && echo "$VERSION_CODENAME") main" |
+            sudo tee /etc/apt/sources.list.d/php.list >/dev/null
         sudo apt-get update -qq
         sudo --preserve-env=DEBIAN_FRONTEND apt-get install -y -qq --no-install-recommends "${missing[@]}"
     fi
