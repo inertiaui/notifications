@@ -116,6 +116,10 @@ it('shows a notification that arrives with Echo on the bell, as a toast, and fir
     // The visit subscribes to the user's channel with the Echo that is now configured.
     $page->click('Inbox')->assertPathIs('/inbox')->assertScript(LIST_ITEMS, 1);
 
+    // A second later, so the deployment is the newest notification. Within one second, the IDs decide the order of the
+    // broadcasts, and of the arrivals on the page.
+    $this->travel(1)->seconds();
+
     User::demo()->notify(new DemoNotification('deploy', 9));
 
     // The page already counted the comment, so only the deployment is new.
