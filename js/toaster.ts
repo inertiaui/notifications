@@ -1,4 +1,4 @@
-import { createAnnouncer, prefersReducedMotion } from '@inertiaui/vanilla'
+import { createAnnouncer, createSwipeDismiss, prefersReducedMotion, type SwipeEdge } from '@inertiaui/vanilla'
 
 import { own } from './icons'
 import type { ToastStore } from './toastStore'
@@ -61,7 +61,7 @@ const LAYER_STYLES: Record<string, string> = {
     'pointer-events': 'auto',
 }
 
-/** A swipe this far, or this fast in px/ms, dismisses the toast. */
+/** A swipe this far, however wide the toast is, or a flick this fast in px/ms, dismisses the toast. */
 const SWIPE_DISTANCE = 45
 const SWIPE_VELOCITY = 0.11
 
@@ -146,7 +146,7 @@ export function createToasterController(store: ToastStore, elements: ToasterElem
     let focusedIndex = 0
     let returnFocus: HTMLElement | null = null
     let modality: 'keyboard' | 'pointer' | 'touch' = 'pointer'
-    let swipe: { item: HTMLElement; pointerId: number; x: number; time: number; dx: number; active: boolean } | null = null
+    let swiped: HTMLElement | null = null
 
     // Toasts of this Toaster that arrived before it was mounted start their timers now, and toasts of Toasters that are
     // not mounted keep their time.
@@ -194,7 +194,7 @@ export function createToasterController(store: ToastStore, elements: ToasterElem
                 item.dataset.overflow = String(index >= visibleToasts)
 
                 // An element reused for a toast that came back after a swipe starts in place.
-                if (item !== swipe?.item) {
+                if (item !== swiped) {
                     delete item.dataset.swipeOut
                     item.style.removeProperty('--toast-swipe')
                 }
@@ -363,113 +363,63 @@ export function createToasterController(store: ToastStore, elements: ToasterElem
         }
     }
 
-    const swipeDirection = (item: HTMLElement): 'left' | 'right' | 'both' => {
+    /** The edges a toast is swiped away toward: the side of the screen it sits at, or either side when centered. */
+    const dismissEdges = (item: HTMLElement): readonly SwipeEdge[] => {
         const position = item.closest<HTMLElement>('[data-toast-list]')?.dataset.position ?? ''
 
-        return position.endsWith('right') ? 'right' : position.endsWith('left') ? 'left' : 'both'
-    }
-
-    const allowed = (item: HTMLElement, dx: number): boolean => {
-        const direction = swipeDirection(item)
-
-        return direction === 'both' || (direction === 'right' ? dx > 0 : dx < 0)
+        return position.endsWith('right') ? ['right'] : position.endsWith('left') ? ['left'] : ['left', 'right']
     }
 
     const onPointerDown = (event: PointerEvent): void => {
         modality = event.pointerType === 'touch' ? 'touch' : 'pointer'
-
-        // One pointer drags at a time, so a second finger on another toast does not take over the swipe. A swipe that
-        // never started moving has no pointer capture and may have missed its pointerup, so a new press replaces it.
-        if (swipe?.active) {
-            return
-        }
-
-        const item = itemOf(event.target)
-        const interactive = event.target instanceof Element && event.target.closest('a, button, input, select, textarea, [data-toast-no-swipe]')
-
-        if (event.button !== 0 || !item || interactive || item.dataset.dismissible === 'false' || !isOpen(item)) {
-            return
-        }
-
-        swipe = { item, pointerId: event.pointerId, x: event.clientX, time: Date.now(), dx: 0, active: false }
     }
 
-    const onPointerMove = (event: PointerEvent): void => {
-        if (!swipe || event.pointerId !== swipe.pointerId) {
-            return
-        }
+    // One pointer swipes the toasts at a time. A second finger ends the swipe without dismissing.
+    const swipe = createSwipeDismiss(region, {
+        // Both sides, so dragging a toast toward the other side moves it a little and it does not feel stuck.
+        edges: (event) => {
+            const item = itemOf(event.target)
 
-        // A press whose button went up where the toasts did not hear it, such as outside them, or whose toast closed, ends
-        // before it becomes a drag.
-        if (!swipe.active && ((event.buttons & 1) === 0 || !swipe.item.isConnected || !isOpen(swipe.item))) {
-            swipe = null
+            return item && item.dataset.dismissible !== 'false' && isOpen(item) ? ['left', 'right'] : null
+        },
+        ignore: 'a, button, [data-toast-no-swipe]',
+        // The whole distance, instead of a share of the toast's width.
+        size: () => SWIPE_DISTANCE,
+        threshold: 1,
+        velocity: SWIPE_VELOCITY,
+        onStart: ({ target }) => {
+            const item = itemOf(target)
 
-            return
-        }
-
-        const dx = event.clientX - swipe.x
-
-        if (!swipe.active) {
-            if (Math.abs(dx) < 4) {
-                return
+            // The toast closed while the pointer was down.
+            if (!item?.isConnected || !isOpen(item)) {
+                return false
             }
 
-            swipe.active = true
-            swipe.item.dataset.swiping = 'true'
-            // Capture fails for pointers that are no longer active; the swipe still works without it.
-            try {
-                swipe.item.setPointerCapture(event.pointerId)
-            } catch {}
+            swiped = item
+            item.dataset.swiping = 'true'
             store.pause(reasons.swipe)
-        }
+        },
+        onMove: ({ edge, offset }) => {
+            const distance = dismissEdges(swiped!).includes(edge) ? offset : Math.min(offset * 0.15, 8)
 
-        swipe.dx = dx
+            swiped!.style.setProperty('--toast-swipe', `${edge === 'left' ? -distance : distance}px`)
+        },
+        onEnd: ({ edge }, dismiss) => {
+            const item = swiped!
+            const toastId = item.dataset.toastId
+            swiped = null
 
-        // Dragging the wrong way moves the toast a little, so it does not feel stuck.
-        const offset = allowed(swipe.item, dx) ? dx : Math.sign(dx) * Math.min(Math.abs(dx) * 0.15, 8)
-        swipe.item.style.setProperty('--toast-swipe', `${offset}px`)
-    }
+            delete item.dataset.swiping
+            store.resume(reasons.swipe)
 
-    const endSwipe = (dismiss: boolean): void => {
-        if (!swipe) {
-            return
-        }
-
-        const { item, dx, active } = swipe
-        const toastId = item.dataset.toastId
-        swipe = null
-
-        if (!active) {
-            return
-        }
-
-        delete item.dataset.swiping
-        store.resume(reasons.swipe)
-
-        if (dismiss && toastId !== undefined) {
-            item.dataset.swipeOut = dx > 0 ? 'right' : 'left'
-            store.dismiss(toastId, 'swipe')
-        } else {
-            item.style.removeProperty('--toast-swipe')
-        }
-    }
-
-    const onPointerUp = (event: PointerEvent): void => {
-        if (!swipe || event.pointerId !== swipe.pointerId) {
-            return
-        }
-
-        const velocity = Math.abs(swipe.dx) / Math.max(1, Date.now() - swipe.time)
-        const selecting = (window.getSelection?.()?.toString() ?? '') !== ''
-
-        endSwipe(!selecting && allowed(swipe.item, swipe.dx) && (Math.abs(swipe.dx) >= SWIPE_DISTANCE || velocity > SWIPE_VELOCITY))
-    }
-
-    const onPointerCancel = (event: PointerEvent): void => {
-        if (event.pointerId === swipe?.pointerId) {
-            endSwipe(false)
-        }
-    }
+            if (dismiss && dismissEdges(item).includes(edge) && toastId !== undefined) {
+                item.dataset.swipeOut = edge
+                store.dismiss(toastId, 'swipe')
+            } else {
+                item.style.removeProperty('--toast-swipe')
+            }
+        },
+    })
 
     // Above modals, the toasts are in the top layer but outside the dialogs of other libraries, such as Radix and Reka.
     // Those dialogs move focus back when a focusout event tells them it left, so the shortcut hides that event.
@@ -711,9 +661,6 @@ export function createToasterController(store: ToastStore, elements: ToasterElem
     region.addEventListener('focusout', onFocusOut)
     region.addEventListener('keydown', onKeyDown)
     region.addEventListener('pointerdown', onPointerDown)
-    region.addEventListener('pointermove', onPointerMove)
-    region.addEventListener('pointerup', onPointerUp)
-    region.addEventListener('pointercancel', onPointerCancel)
     region.addEventListener('pointerover', onPointerOver)
     region.addEventListener('pointerout', onPointerOut)
     document.addEventListener('keydown', onHotkey)
@@ -774,9 +721,9 @@ export function createToasterController(store: ToastStore, elements: ToasterElem
                 focusedIndex = items().indexOf(focusedItem)
             }
 
-            // The pointer events of a pressed or dragged toast that left the page no longer reach the region.
-            if (swipe && !swipe.item.isConnected) {
-                endSwipe(false)
+            // A toast that left the page in the middle of a swipe ends it, so the timers run again.
+            if (swiped && !swiped.isConnected) {
+                swipe.cancel()
             }
 
             // The toast under the pointer may close without a pointerout event.
@@ -793,9 +740,6 @@ export function createToasterController(store: ToastStore, elements: ToasterElem
             region.removeEventListener('focusout', onFocusOut)
             region.removeEventListener('keydown', onKeyDown)
             region.removeEventListener('pointerdown', onPointerDown)
-            region.removeEventListener('pointermove', onPointerMove)
-            region.removeEventListener('pointerup', onPointerUp)
-            region.removeEventListener('pointercancel', onPointerCancel)
             region.removeEventListener('pointerover', onPointerOver)
             region.removeEventListener('pointerout', onPointerOut)
             document.removeEventListener('keydown', onHotkey)
@@ -807,7 +751,7 @@ export function createToasterController(store: ToastStore, elements: ToasterElem
             announcer.destroy()
             store.resume(reasons.hover)
             store.resume(reasons.focus)
-            store.resume(reasons.swipe)
+            swipe.cleanup()
             detach()
         },
     }

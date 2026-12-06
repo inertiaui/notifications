@@ -31,8 +31,8 @@ importers:
         specifier: ^3.11.0
         version: 3.11.0(vue@3.5.45(typescript@6.0.3))
       '@inertiaui/vanilla':
-        specifier: ^1.7.0
-        version: 1.7.0
+        specifier: ^1.15.0
+        version: 1.15.0
       '@microsoft/api-extractor':
         specifier: ^7.60.1
         version: 7.60.1(@types/node@25.9.9)
@@ -189,8 +189,8 @@ importers:
         specifier: ^3.11.0
         version: 3.11.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@inertiaui/vanilla':
-        specifier: ^1.7.0
-        version: 1.7.0
+        specifier: ^1.15.0
+        version: 1.15.0
       react:
         specifier: ^19.0
         version: 19.3.1
@@ -207,8 +207,8 @@ importers:
         specifier: ^3.11.0
         version: 3.11.0(vue@3.5.45(typescript@6.0.3))
       '@inertiaui/vanilla':
-        specifier: ^1.7.0
-        version: 1.7.0
+        specifier: ^1.15.0
+        version: 1.15.0
       tailwind-merge:
         specifier: ^3.7.0
         version: 3.7.0
@@ -566,8 +566,8 @@ packages:
       vitepress: ^1.6.4
       vue: ^3.5.0
 
-  '@inertiaui/vanilla@1.7.0':
-    resolution: {integrity: sha512-2ieUSIP87AoUl7jZZefKJ/cPFcMSNbT4i69e25DQmUdt8u19r7YHrMDbMxgEJ6jpFP3ppwawNOyd1j7le7dx+w==}
+  '@inertiaui/vanilla@1.15.0':
+    resolution: {integrity: sha512-F06+C810Oc653PnFBDnzj0Tjq6UgCRvHq4crAL5JdISI1osclBIpnzDE0gMd42WmrgpvNATiOsX++lLjh5z3Mg==}
 
   '@internationalized/date@3.12.4':
     resolution: {integrity: sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ==}
@@ -3080,10 +3080,12 @@ packages:
   yuku-core@0.19.0:
     resolution: {integrity: sha512-kYK9e1XdfirNhkipzW0wmMcSWcVF/CWnuugodfVYRCUwvoBefweL9HzB96OiKEhsx78V5WbUxbJqlizMX869Qg==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-parser@0.19.0:
     resolution: {integrity: sha512-XrBh9ZiQK5mJVRxZBAvD6LwRyAYrK3MFtH3+onyuxFL5hFD44EC3QOmIC1FjTj6H2MMwq46/NAI+NZxLZPZgxg==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
@@ -3392,7 +3394,7 @@ snapshots:
       vitepress: 1.6.4(@algolia/client-search@5.64.0)(@types/node@25.9.9)(@types/react@19.3.0)(jiti@2.7.0)(lightningcss@1.33.0)(postcss@8.5.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(search-insights@2.17.3)(typescript@6.0.3)
       vue: 3.5.45(typescript@6.0.3)
 
-  '@inertiaui/vanilla@1.7.0': {}
+  '@inertiaui/vanilla@1.15.0': {}
 
   '@internationalized/date@3.12.4':
     dependencies:

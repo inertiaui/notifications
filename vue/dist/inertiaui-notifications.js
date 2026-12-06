@@ -1,7 +1,7 @@
 import { Fragment as e, Teleport as t, computed as n, createBlock as r, createCommentVNode as i, createElementBlock as a, createElementVNode as o, createSlots as s, createTextVNode as c, createVNode as l, defineComponent as u, guardReactiveProps as d, mergeModels as f, mergeProps as p, nextTick as m, normalizeClass as h, normalizeProps as g, normalizeStyle as _, onBeforeUnmount as v, onMounted as y, onUnmounted as b, onUpdated as x, openBlock as S, ref as C, renderList as w, renderSlot as T, resolveDynamicComponent as E, shallowRef as D, toDisplayString as O, toValue as k, unref as A, useId as j, useModel as M, watch as N, withCtx as P } from "vue";
 import { InfiniteScroll as F, Link as I, http as L, router as R, socketId as z, usePage as B } from "@inertiajs/vue3";
 import { extendTailwindMerge as ee } from "tailwind-merge";
-import { animate as V, autoUpdateTopLayerPopover as H, cancelAnimations as te, createAnnouncer as ne, createPopoverController as re, createTooltipController as ie, isRightToLeft as ae, positionTopLayerPopover as oe, prefersReducedMotion as se, replacePlaceholders as U } from "@inertiaui/vanilla";
+import { animate as V, autoUpdateTopLayerPopover as H, cancelAnimations as te, createAnnouncer as ne, createPopoverController as re, createSwipeDismiss as ie, createTooltipController as U, isRightToLeft as ae, positionTopLayerPopover as oe, prefersReducedMotion as W, replacePlaceholders as se } from "@inertiaui/vanilla";
 // ../js/types.ts
 var ce = [
 	"top-left",
@@ -16,22 +16,22 @@ var ce = [
 	"put",
 	"patch",
 	"delete"
-], ue = "inertiaui", de = "x-inertiaui-toasts", W = (e) => typeof e == "object" && !!e && !Array.isArray(e), G = (e) => typeof e == "string" ? e : null, fe = (e) => typeof e == "string" && /^[a-z][a-z\d-]*$/.test(e), pe = (e) => W(e) && typeof e.uuid == "string" && typeof e.title == "string" && (e.type === void 0 || fe(e.type));
-function me(e) {
+], ue = "inertiaui", de = "x-inertiaui-toasts", G = (e) => typeof e == "object" && !!e && !Array.isArray(e), K = (e) => typeof e == "string" ? e : null, fe = (e) => typeof e == "string" && /^[a-z][a-z\d-]*$/.test(e), q = (e) => G(e) && typeof e.uuid == "string" && typeof e.title == "string" && (e.type === void 0 || fe(e.type));
+function pe(e) {
 	if (typeof e != "string") return;
 	let t = /^([a-z][a-z\d+.-]*):/i.exec(e.replace(/[\u0000-\u0020]/g, ""))?.[1]?.toLowerCase();
 	return t === void 0 || t === "http" || t === "https" || t === "mailto" || t === "tel" ? e : void 0;
 }
-function K(e) {
+function me(e) {
 	return Array.isArray(e) ? e.flatMap((e) => {
-		if (!W(e) || typeof e.label != "string") return [];
-		let t = me(e.href);
+		if (!G(e) || typeof e.label != "string") return [];
+		let t = pe(e.href);
 		return t === void 0 && typeof e.event != "string" ? [] : [{
 			label: e.label,
 			href: t,
 			method: le.includes(e.method) ? e.method : void 0,
-			data: W(e.data) ? e.data : void 0,
-			visit: W(e.visit) ? e.visit : void 0,
+			data: G(e.data) ? e.data : void 0,
+			visit: G(e.visit) ? e.visit : void 0,
 			external: e.external === !0 || void 0,
 			newTab: e.newTab === !0 || void 0,
 			event: typeof e.event == "string" ? e.event : void 0,
@@ -47,24 +47,24 @@ var he = (e) => ({
 	type: e.type,
 	description: typeof e.description == "string" ? e.description : void 0,
 	duration: typeof e.duration == "number" || e.duration === null ? e.duration : void 0,
-	actions: K(e.actions),
+	actions: me(e.actions),
 	icon: typeof e.icon == "string" || e.icon === !1 ? e.icon : void 0,
-	image: me(e.image),
+	image: pe(e.image),
 	dismissible: typeof e.dismissible == "boolean" ? e.dismissible : void 0,
 	position: ce.includes(e.position) ? e.position : void 0,
 	toaster: typeof e.toaster == "string" ? e.toaster : void 0,
-	data: W(e.data) ? e.data : void 0,
+	data: G(e.data) ? e.data : void 0,
 	progress: typeof e.progress == "number" ? e.progress : void 0
 });
 function ge(e) {
 	let t = /* @__PURE__ */ new Set();
 	return (n) => {
-		if (Array.isArray(n)) for (let r of n) pe(r) && (t.has(r.uuid) || (t.add(r.uuid), e(r.title, he(r))));
+		if (Array.isArray(n)) for (let r of n) q(r) && (t.has(r.uuid) || (t.add(r.uuid), e(r.title, he(r))));
 	};
 }
 function _e(e, t) {
 	let n = e?.[t];
-	return W(n) ? n.toasts : void 0;
+	return G(n) ? n.toasts : void 0;
 }
 function ve(e) {
 	let t = e[de];
@@ -77,14 +77,14 @@ function ve(e) {
 function ye(e) {
 	if (e.headers["x-inertia"] === "true" && (typeof e.data != "string" || e.data.includes("\"flash\":"))) try {
 		let t = (typeof e.data == "string" ? JSON.parse(e.data) : e.data)?.flash;
-		return W(t) ? t : void 0;
+		return G(t) ? t : void 0;
 	} catch {
 		return;
 	}
 }
 // ../js/actions.ts
 function be(e) {
-	let t = me(e.href);
+	let t = pe(e.href);
 	return t !== void 0 && (e.method ?? "get") === "get" ? t : void 0;
 }
 function xe(e) {
@@ -128,7 +128,7 @@ function Ae(e, t, n, r, i) {
 	if (ke(a)) return a.then(() => {
 		i?.(), r(!0);
 	}, () => r(!1)), "pending";
-	let o = me(e.href);
+	let o = pe(e.href);
 	if (o === void 0) return i?.(), "done";
 	let s = e.method ?? "get";
 	if (s === "get" && (e.external || e.newTab || !n || !xe(o))) {
@@ -157,7 +157,7 @@ function Ae(e, t, n, r, i) {
 }
 // ../js/cn.ts
 var je = ee({ extend: { theme: { radius: ["iui-toast", "iui-inbox"] } } });
-function q(...e) {
+function J(...e) {
 	return je(e.filter(Boolean).join(" "));
 }
 // ../js/icons.ts
@@ -342,22 +342,22 @@ function Ke(e) {
 }
 var qe = (e) => Object.hasOwn(Ge, e) ? Ge[e] : void 0;
 function Je(e, t = {}) {
-	return typeof e == "function" ? e(t) : U(e, t);
+	return typeof e == "function" ? e(t) : se(e, t);
 }
-function J(e, t = {}) {
+function Ye(e, t = {}) {
 	let n = qe(e);
 	return n === void 0 ? e : Je(n, t);
 }
-var Ye = (e, t) => e + t.replace(/[A-Z]/g, (e) => `_${e.toLowerCase()}`);
-function Xe(e, t) {
-	return Object.fromEntries(t.map((t) => [t, We[Ye(e, t)]]));
+var Xe = (e, t) => e + t.replace(/[A-Z]/g, (e) => `_${e.toLowerCase()}`);
+function Ze(e, t) {
+	return Object.fromEntries(t.map((t) => [t, We[Xe(e, t)]]));
 }
-function Ze(e, t, n) {
+function Qe(e, t, n) {
 	let r = (e) => n && Object.hasOwn(n, e) ? n[e] : void 0;
-	return Object.fromEntries(t.map((t) => [t, r(t) ?? qe(Ye(e, t)) ?? Ye(e, t)]));
+	return Object.fromEntries(t.map((t) => [t, r(t) ?? qe(Xe(e, t)) ?? Xe(e, t)]));
 }
 // ../js/inbox.ts
-var Qe = [
+var $e = [
 	"read",
 	"unread",
 	"seen",
@@ -366,74 +366,74 @@ var Qe = [
 	"snooze",
 	"unsnooze",
 	"delete"
-], $e = [
+], et = [
 	"snooze",
 	"archive",
 	"mute",
 	"delete"
-], et = [
+], tt = [
 	"snooze",
 	"archive",
 	"mute"
-], tt = {
+], nt = {
 	archive: "archive",
 	unarchive: "archive",
 	snooze: "snooze",
 	unsnooze: "snooze",
 	delete: "delete"
-}, nt = (e, t) => (e !== "snoozed" || t.includes("snooze")) && (e !== "archived" || t.includes("archive")), rt = 100, it = "inertiauiInbox", Y = (e) => e ? Date.parse(e) : NaN, at = ({ counts: e, category: t, categoryCounts: n }) => t === null ? e.unread : n[t] ?? 0, ot = (e) => e.expiresAt !== null && Y(e.expiresAt) <= Date.now(), st = (e, t = Date.now()) => e.snoozedUntil !== null && Y(e.snoozedUntil) > t, ct = (e, t, n) => {
+}, rt = (e, t) => (e !== "snoozed" || t.includes("snooze")) && (e !== "archived" || t.includes("archive")), it = 100, at = "inertiauiInbox", Y = (e) => e ? Date.parse(e) : NaN, ot = ({ counts: e, category: t, categoryCounts: n }) => t === null ? e.unread : n[t] ?? 0, st = (e) => e.expiresAt !== null && Y(e.expiresAt) <= Date.now(), ct = (e, t = Date.now()) => e.snoozedUntil !== null && Y(e.snoozedUntil) > t, lt = (e, t, n) => {
 	if (t === null || n === 0) return e;
 	let { [t]: r = 0, ...i } = e, a = Math.max(0, r + n);
 	return a === 0 ? i : {
 		...i,
 		[t]: a
 	};
-}, lt = (e, t) => Y(e.createdAt) === Y(t.createdAt) ? e.total === t.total ? (e.revision ?? 0) > (t.revision ?? 0) : e.total > t.total : Y(e.createdAt) > Y(t.createdAt), ut = (e, t) => e.type === t.type && e.title === t.title && e.body === t.body && e.url === t.url && e.toast === t.toast, dt = (e, t) => {
+}, ut = (e, t) => Y(e.createdAt) === Y(t.createdAt) ? e.total === t.total ? (e.revision ?? 0) > (t.revision ?? 0) : e.total > t.total : Y(e.createdAt) > Y(t.createdAt), dt = (e, t) => e.type === t.type && e.title === t.title && e.body === t.body && e.url === t.url && e.toast === t.toast, ft = (e, t) => {
 	let n = new Map(t.map((e) => [e.id, e])), r = e.filter((e) => {
 		let t = n.get(e.id);
-		return t === void 0 || lt(e, t);
+		return t === void 0 || ut(e, t);
 	}), i = new Set(r.map((e) => e.id));
 	return [...r, ...t.filter((e) => !i.has(e.id))];
-}, ft = (e, { latest: t, latestIds: n }) => t !== null && (Y(e.createdAt) < Y(t) || Y(e.createdAt) === Y(t) && n.includes(e.id)), pt = (e) => W(e) ? {
-	name: G(e.name) ?? void 0,
-	avatar: me(e.avatar)
+}, pt = (e, { latest: t, latestIds: n }) => t !== null && (Y(e.createdAt) < Y(t) || Y(e.createdAt) === Y(t) && n.includes(e.id)), mt = (e) => G(e) ? {
+	name: K(e.name) ?? void 0,
+	avatar: pe(e.avatar)
 } : null;
-function mt(e) {
-	if (!W(e) || typeof e.id != "string" || typeof e.title != "string" || typeof e.createdAt != "string") return;
-	let t = pt(e.actor), n = (Array.isArray(e.actors) ? e.actors.map(pt) : [t]).filter((e) => e !== null);
+function ht(e) {
+	if (!G(e) || typeof e.id != "string" || typeof e.title != "string" || typeof e.createdAt != "string") return;
+	let t = mt(e.actor), n = (Array.isArray(e.actors) ? e.actors.map(mt) : [t]).filter((e) => e !== null);
 	return {
 		id: e.id,
-		type: G(e.type) ?? "",
+		type: K(e.type) ?? "",
 		title: e.title,
-		body: G(e.body),
-		icon: G(e.icon),
-		image: me(e.image) ?? null,
-		url: me(e.url) ?? null,
-		actions: K(e.actions),
+		body: K(e.body),
+		icon: K(e.icon),
+		image: pe(e.image) ?? null,
+		url: pe(e.url) ?? null,
+		actions: me(e.actions),
 		actor: t,
 		actors: n,
 		actorCount: typeof e.actorCount == "number" ? e.actorCount : n.length,
 		total: typeof e.total == "number" ? e.total : 1,
-		category: G(e.category),
-		group: G(e.group),
+		category: K(e.category),
+		group: K(e.group),
 		toast: fe(e.toast) ? e.toast : null,
-		data: W(e.data) ? e.data : {},
-		readAt: G(e.readAt),
-		seenAt: G(e.seenAt),
-		archivedAt: G(e.archivedAt),
-		snoozedUntil: G(e.snoozedUntil),
-		result: G(e.result),
+		data: G(e.data) ? e.data : {},
+		readAt: K(e.readAt),
+		seenAt: K(e.seenAt),
+		archivedAt: K(e.archivedAt),
+		snoozedUntil: K(e.snoozedUntil),
+		result: K(e.result),
 		muted: e.muted === !0,
 		...e.quiet === !0 ? { quiet: !0 } : {},
 		createdAt: e.createdAt,
 		revision: typeof e.revision == "number" ? e.revision : null,
 		announcement: e.announcement === !0,
-		expiresAt: G(e.expiresAt)
+		expiresAt: K(e.expiresAt)
 	};
 }
-var ht = (e) => Array.isArray(e) ? {} : W(e) ? Object.fromEntries(Object.entries(e).filter((e) => typeof e[1] == "number")) : void 0, gt = (e) => {
-	let t = W(e) ? ht(e.categories) : void 0;
-	return W(e) && typeof e.unread == "number" && typeof e.unseen == "number" && typeof e.revision == "number" && (e.latest === null || typeof e.latest == "string") && Array.isArray(e.latestIds) && t !== void 0 ? {
+var gt = (e) => Array.isArray(e) ? {} : G(e) ? Object.fromEntries(Object.entries(e).filter((e) => typeof e[1] == "number")) : void 0, _t = (e) => {
+	let t = G(e) ? gt(e.categories) : void 0;
+	return G(e) && typeof e.unread == "number" && typeof e.unseen == "number" && typeof e.revision == "number" && (e.latest === null || typeof e.latest == "string") && Array.isArray(e.latestIds) && t !== void 0 ? {
 		unread: e.unread,
 		unseen: e.unseen,
 		categories: t,
@@ -442,34 +442,34 @@ var ht = (e) => Array.isArray(e) ? {} : W(e) ? Object.fromEntries(Object.entries
 			latest: e.latest,
 			latestIds: e.latestIds.filter((e) => typeof e == "string")
 		},
-		context: G(e.context)
+		context: K(e.context)
 	} : void 0;
-}, _t = (e) => W(e) ? Object.fromEntries(Object.entries(e).filter((e) => typeof e[1] == "string")) : {}, vt = (e) => Array.isArray(e) ? e.filter((e) => e === "tomorrow" || typeof e == "number" && Number.isInteger(e) && e > 0) : Ft, yt = (e) => W(e) ? Object.fromEntries(Object.entries(e).filter((e) => W(e[1])).map(([e, t]) => [e, {
-	label: G(t.label) ?? e,
-	category: G(t.category),
-	data: W(t.data) ? Object.fromEntries(Object.entries(t.data).filter((e) => [
+}, vt = (e) => G(e) ? Object.fromEntries(Object.entries(e).filter((e) => typeof e[1] == "string")) : {}, yt = (e) => Array.isArray(e) ? e.filter((e) => e === "tomorrow" || typeof e == "number" && Number.isInteger(e) && e > 0) : It, bt = (e) => G(e) ? Object.fromEntries(Object.entries(e).filter((e) => G(e[1])).map(([e, t]) => [e, {
+	label: K(t.label) ?? e,
+	category: K(t.category),
+	data: G(t.data) ? Object.fromEntries(Object.entries(t.data).filter((e) => [
 		"string",
 		"number",
 		"boolean"
 	].includes(typeof e[1]))) : {}
-}])) : {}, bt = (e, t) => t !== void 0 && (t.category === null || e.category === t.category) && Object.entries(t.data).every(([t, n]) => e.data[t] === n);
-function xt(e) {
-	if (!W(e)) return;
+}])) : {}, xt = (e, t) => t !== void 0 && (t.category === null || e.category === t.category) && Object.entries(t.data).every(([t, n]) => e.data[t] === n);
+function St(e) {
+	if (!G(e)) return;
 	if (e.kind === "item") return typeof e.id == "string" ? {
 		kind: "item",
 		id: e.id,
-		readAt: G(e.readAt),
-		seenAt: G(e.seenAt),
-		archivedAt: G(e.archivedAt),
-		snoozedUntil: G(e.snoozedUntil),
-		result: G(e.result)
+		readAt: K(e.readAt),
+		seenAt: K(e.seenAt),
+		archivedAt: K(e.archivedAt),
+		snoozedUntil: K(e.snoozedUntil),
+		result: K(e.result)
 	} : void 0;
 	if (e.kind === "delete") return Array.isArray(e.ids) ? {
 		kind: "delete",
 		ids: e.ids.filter((e) => typeof e == "string")
 	} : void 0;
 	if (e.kind === "update") {
-		let t = mt(e.item);
+		let t = ht(e.item);
 		return t === void 0 ? void 0 : {
 			kind: "update",
 			item: t
@@ -485,7 +485,7 @@ function xt(e) {
 		until: e.until
 	} : void 0;
 	if (e.kind === "items") {
-		let t = Qe.find((t) => t === e.action);
+		let t = $e.find((t) => t === e.action);
 		if (t === void 0 || t === "delete" || !Array.isArray(e.ids) || typeof e.at != "string" || t === "snooze" && typeof e.until != "string") return;
 		let n = e.ids.filter((e) => typeof e == "string");
 		return t === "snooze" ? {
@@ -502,7 +502,7 @@ function xt(e) {
 		};
 	}
 	if (typeof e.before != "string" || Number.isNaN(Y(e.before))) return;
-	let t = Array.isArray(e.ids) ? e.ids.filter((e) => typeof e == "string") : null, n = G(e.category);
+	let t = Array.isArray(e.ids) ? e.ids.filter((e) => typeof e == "string") : null, n = K(e.category);
 	return e.kind === "archive" ? {
 		kind: "archive",
 		before: e.before,
@@ -516,25 +516,25 @@ function xt(e) {
 		category: n
 	} : void 0;
 }
-var St = (e, t) => t.split(".").reduce((e, t) => W(e) ? e[t] : void 0, e), Ct = () => ({
+var Ct = (e, t) => t.split(".").reduce((e, t) => G(e) ? e[t] : void 0, e), wt = () => ({
 	unread: 0,
 	unseen: 0,
 	categories: {}
-}), wt = 2147483647, Tt = (e, { before: t, ids: n, category: r }) => {
+}), Tt = 2147483647, Et = (e, { before: t, ids: n, category: r }) => {
 	if (r !== null && e.category !== r) return !1;
 	let i = Y(e.createdAt);
 	return i < Y(t) || i === Y(t) && (n === null || n.includes(e.id));
-}, Et = (e, t, n) => Tt(e, t) ? t.kind === "archive" ? e.archivedAt === null && (!t.onlyRead || e.readAt !== null) ? {
+}, Dt = (e, t, n) => Et(e, t) ? t.kind === "archive" ? e.archivedAt === null && (!t.onlyRead || e.readAt !== null) ? {
 	...e,
 	archivedAt: n
 } : e : t.kind === "seen" ? e.seenAt === null ? {
 	...e,
 	seenAt: n
-} : e : e.readAt === null && e.archivedAt === null && !st(e) ? {
+} : e : e.readAt === null && e.archivedAt === null && !ct(e) ? {
 	...e,
 	readAt: n,
 	seenAt: e.seenAt ?? n
-} : e : e, Dt = (e, { action: t, ids: n, at: r, until: i }) => n.includes(e.id) ? t === "read" ? e.readAt === null ? {
+} : e : e, Ot = (e, { action: t, ids: n, at: r, until: i }) => n.includes(e.id) ? t === "read" ? e.readAt === null ? {
 	...e,
 	readAt: r,
 	seenAt: e.seenAt ?? r
@@ -556,27 +556,27 @@ var St = (e, t) => t.split(".").reduce((e, t) => W(e) ? e[t] : void 0, e), Ct = 
 } : t === "unsnooze" ? e.snoozedUntil === null ? e : {
 	...e,
 	snoozedUntil: null
-} : e : e, Ot = (e, t, n) => t.kind === "items" ? Dt(e, t) : Et(e, t, n), kt = ({ readAt: e, seenAt: t, archivedAt: n, snoozedUntil: r, result: i }) => ({
+} : e : e, kt = (e, t, n) => t.kind === "items" ? Ot(e, t) : Dt(e, t, n), At = ({ readAt: e, seenAt: t, archivedAt: n, snoozedUntil: r, result: i }) => ({
 	readAt: e,
 	seenAt: t,
 	archivedAt: n,
 	snoozedUntil: r,
 	result: i
 });
-function At() {
-	let e, t = it, n, r = 0, i, a, o = null, s = null, c = et, l = !0, u = {}, d = Ft, f = {}, p = null, m, h, g = {
+function jt() {
+	let e, t = at, n, r = 0, i, a, o = null, s = null, c = tt, l = !0, u = {}, d = It, f = {}, p = null, m, h, g = {
 		unread: 0,
 		unseen: 0
 	}, _ = {}, v = [], y = [], b = "all", x = null, S = "idle", C = !1, w = !1, T = null, E = 0, D, O = {}, k = 0, A = 0, j = /* @__PURE__ */ new Set(), M = /* @__PURE__ */ new Map(), N = [], P = [], F = /* @__PURE__ */ new Set(), I = /* @__PURE__ */ new Set(), L = /* @__PURE__ */ new Map(), R = /* @__PURE__ */ new Map(), z = /* @__PURE__ */ new Map(), B = !1, ee = {
 		until: null,
 		revision: -Infinity
-	}, V = null, H, te = null, ne = /* @__PURE__ */ new Set(), re = /* @__PURE__ */ new Set(), ie = /* @__PURE__ */ new Set(), ae = /* @__PURE__ */ new Set(), oe, se = (e, t, n) => {
+	}, V = null, H, te = null, ne = /* @__PURE__ */ new Set(), re = /* @__PURE__ */ new Set(), ie = /* @__PURE__ */ new Set(), U = /* @__PURE__ */ new Set(), ae, oe = (e, t, n) => {
 		let r = M.get(e);
 		(!r || n > r.revision) && M.set(e, {
 			state: t,
 			revision: n
 		});
-	}, U = (e) => {
+	}, W = (e) => {
 		let t = L.get(e.id), n = e.revision ?? -Infinity, r = e;
 		t !== void 0 && (t.revision ?? -Infinity) > n && (r = t, n = t.revision ?? n);
 		let i = r.group === null ? void 0 : z.get(r.group);
@@ -589,8 +589,8 @@ function At() {
 			...r,
 			...a.state
 		}, n = a.revision);
-		for (let e of N) e.revision > n && (r = Ot(r, e.change, e.at));
-		for (let t of P) t.kind === "bulk" ? r = Ot(r, t.change, t.at) : t.kind === "mute" && t.group === r.group ? r = {
+		for (let e of N) e.revision > n && (r = kt(r, e.change, e.at));
+		for (let t of P) t.kind === "bulk" ? r = kt(r, t.change, t.at) : t.kind === "mute" && t.group === r.group ? r = {
 			...r,
 			muted: t.muted
 		} : t.kind === "item" && t.id === e.id && (t.createdAt === null || Y(e.createdAt) <= Y(t.createdAt)) && (r = {
@@ -598,24 +598,24 @@ function At() {
 			...t.state
 		});
 		return r;
-	}, ce = (e) => I.has(e) || P.some((t) => t.kind === "delete" && t.ids.includes(e)), le = (e) => {
+	}, se = (e) => I.has(e) || P.some((t) => t.kind === "delete" && t.ids.includes(e)), ce = (e) => {
 		let t = R.get(e.id);
 		return t !== void 0 && (e.revision ?? -Infinity) <= t;
-	}, ue = (e, t, n = null) => ce(e.id) || le(e) || ot(e) || n !== null && e.category !== n ? !1 : t === "archived" || e.archivedAt !== null ? t === "archived" && e.archivedAt !== null : st(e) === (t === "snoozed") ? t === "unread" ? e.readAt === null || F.has(e.id) : t === "all" || t === "snoozed" || bt(e, Object.hasOwn(f, t) ? f[t] : void 0) : !1, de = () => {
+	}, le = (e, t, n = null) => se(e.id) || ce(e) || st(e) || n !== null && e.category !== n ? !1 : t === "archived" || e.archivedAt !== null ? t === "archived" && e.archivedAt !== null : ct(e) === (t === "snoozed") ? t === "unread" ? e.readAt === null || F.has(e.id) : t === "all" || t === "snoozed" || xt(e, Object.hasOwn(f, t) ? f[t] : void 0) : !1, ue = () => {
 		let e = P.reduce((e, t) => t.kind === "pause" ? t.until : e, void 0), t = e === void 0 ? ee.until : e;
 		return B && t !== null && Y(t) > Date.now() ? t : null;
-	}, fe = (e) => {
+	}, de = (e) => {
 		e !== te && (clearTimeout(H), H = void 0, te = e, e !== null && (H = setTimeout(() => {
-			te = null, de() === null ? K() : fe(e);
-		}, Math.min(Y(e) - Date.now(), wt))));
-	}, pe = (e, t) => {
+			te = null, ue() === null ? q() : de(e);
+		}, Math.min(Y(e) - Date.now(), Tt))));
+	}, fe = (e, t) => {
 		t > ee.revision && (ee = {
 			until: e,
 			revision: t
 		});
-	}, K = () => {
-		let e = de();
-		fe(e), oe = {
+	}, q = () => {
+		let e = ue();
+		de(e), ae = {
 			url: a,
 			user: i,
 			channel: o,
@@ -625,7 +625,7 @@ function At() {
 			categoryFilter: u,
 			tabs: f,
 			counts: g,
-			items: dt(y, v).map(U).filter((e) => ue(e, b, x)),
+			items: ft(y, v).map(W).filter((e) => le(e, b, x)),
 			arrived: y,
 			filter: b,
 			category: x,
@@ -640,120 +640,120 @@ function At() {
 			pausePresets: d
 		}, ne.forEach((e) => e());
 	};
-	K();
-	let he = oe, ge = (e) => {
+	q();
+	let me = ae, he = (e) => {
 		for (let t of e) {
 			let e = Y(t.createdAt);
 			D === void 0 || e > Y(D.at) ? D = {
 				at: t.createdAt,
 				ids: /* @__PURE__ */ new Set([t.id])
-			} : e === Y(D.at) && D.ids.add(t.id), t.revision !== null && se(t.id, kt(t), t.revision);
+			} : e === Y(D.at) && D.ids.add(t.id), t.revision !== null && oe(t.id, At(t), t.revision);
 		}
-	}, _e = () => (/* @__PURE__ */ new Date()).toISOString(), ve = () => h !== void 0 && h.counted.latest !== null && (D === void 0 || Y(h.counted.latest) > Y(D.at)), ye = (e) => e.archivedAt === null && !st(e), Se = (e) => ye(e) ? {
+	}, ge = () => (/* @__PURE__ */ new Date()).toISOString(), _e = () => h !== void 0 && h.counted.latest !== null && (D === void 0 || Y(h.counted.latest) > Y(D.at)), ve = (e) => e.archivedAt === null && !ct(e), ye = (e) => ve(e) ? {
 		unread: +(e.readAt === null),
 		unseen: +(e.seenAt === null)
 	} : {
 		unread: 0,
 		unseen: 0
-	}, we = (e) => {
-		let { unread: t, unseen: n } = Se(e);
+	}, Se = (e) => {
+		let { unread: t, unseen: n } = ye(e);
 		g = {
 			unread: g.unread + t,
 			unseen: g.unseen + n
-		}, _ = ct(_, e.category, t);
-	}, Ee = (e) => h === void 0 || !ft(e, h.counted), De = () => {
+		}, _ = lt(_, e.category, t);
+	}, we = (e) => h === void 0 || !pt(e, h.counted), Ee = () => {
 		if (!(h === void 0 || P.length > 0)) {
 			g = {
 				unread: h.unread,
 				unseen: h.unseen
 			}, _ = h.categories;
-			for (let e of y) Ee(e) && we(U(e));
+			for (let e of y) we(e) && Se(W(e));
 		}
-	}, ke = (e) => {
-		let t = gt(W(e) ? e.counts : void 0);
-		!t || t.context !== p || h !== void 0 && t.revision < h.revision || (h = t, De());
-	}, je = ({ unread: e, unseen: t, categories: n }, r) => {
+	}, De = (e) => {
+		let t = _t(G(e) ? e.counts : void 0);
+		!t || t.context !== p || h !== void 0 && t.revision < h.revision || (h = t, Ee());
+	}, ke = ({ unread: e, unseen: t, categories: n }, r) => {
 		g = {
 			unread: Math.max(0, g.unread + r * e),
 			unseen: Math.max(0, g.unseen + r * t)
-		}, _ = Object.entries(n).reduce((e, [t, n]) => ct(e, t, r * n), _);
-	}, q = (e, t) => {
+		}, _ = Object.entries(n).reduce((e, [t, n]) => lt(e, t, r * n), _);
+	}, je = (e, t) => {
 		if (e.kind === "item") {
 			let { kind: n, id: r, ...i } = e;
-			se(r, i, t);
-		} else if (e.kind === "delete") Me(e.ids);
+			oe(r, i, t);
+		} else if (e.kind === "delete") J(e.ids);
 		else if (e.kind === "update") {
 			let n = {
 				...e.item,
 				revision: e.item.revision ?? t
 			}, r = L.get(n.id);
-			(r === void 0 || (r.revision ?? 0) < n.revision) && L.set(n.id, n), se(n.id, kt(n), n.revision);
+			(r === void 0 || (r.revision ?? 0) < n.revision) && L.set(n.id, n), oe(n.id, At(n), n.revision);
 		} else if (e.kind === "mute") {
 			let n = z.get(e.group);
 			(n === void 0 || n.revision < t) && z.set(e.group, {
 				muted: e.muted,
 				revision: t
 			});
-		} else e.kind === "pause" ? pe(e.until, t) : N = [...N, {
+		} else e.kind === "pause" ? fe(e.until, t) : N = [...N, {
 			change: e,
-			at: _e(),
+			at: ge(),
 			revision: t
 		}];
-	}, Me = (e) => {
+	}, J = (e) => {
 		e.forEach((e) => I.add(e)), y = y.filter((e) => !I.has(e.id)), v = v.filter((e) => !I.has(e.id));
-	}, Ne = (e) => y.some((t) => t.id === e.id && !lt(e, t)) || [...v, ...L.values()].some((t) => t.id === e.id && lt(t, e) && !ut(t, e)), Pe = (e) => {
-		(M.has(e.id) || y.some((t) => t.id === e.id) || v.some((t) => t.id === e.id)) && (R.set(e.id, e.revision ?? Infinity), y = y.filter((t) => t.id !== e.id), v = v.filter((t) => t.id !== e.id), De(), K(), J.refresh());
-	}, Fe = () => {
-		r++, E++, i = void 0, a = void 0, o = null, s = null, c = et, l = !0, u = {}, d = Ft, f = {}, p = null, m = void 0, h = void 0, g = {
+	}, Me = (e) => y.some((t) => t.id === e.id && !ut(e, t)) || [...v, ...L.values()].some((t) => t.id === e.id && ut(t, e) && !dt(t, e)), Ne = (e) => {
+		(M.has(e.id) || y.some((t) => t.id === e.id) || v.some((t) => t.id === e.id)) && (R.set(e.id, e.revision ?? Infinity), y = y.filter((t) => t.id !== e.id), v = v.filter((t) => t.id !== e.id), Ee(), q(), Je.refresh());
+	}, Pe = () => {
+		r++, E++, i = void 0, a = void 0, o = null, s = null, c = tt, l = !0, u = {}, d = It, f = {}, p = null, m = void 0, h = void 0, g = {
 			unread: 0,
 			unseen: 0
 		}, _ = {}, v = [], y = [], b = "all", x = null, S = "idle", C = !1, w = !1, T = null, D = void 0, O = {}, M.clear(), N = [], P = [], F.clear(), I.clear(), L.clear(), R.clear(), z.clear(), B = !1, ee = {
 			until: null,
 			revision: -Infinity
 		}, V = null;
-	}, Ie = async (t) => {
+	}, Fe = async (t) => {
 		let n = new URLSearchParams({ filter: b });
 		x !== null && n.set("category", x), t && n.set("cursor", t);
 		let r = await e.request("get", `${a}?${n.toString()}`);
 		return {
-			items: W(r) && Array.isArray(r.items) ? r.items.map(mt).filter((e) => e !== void 0) : [],
-			cursor: W(r) && typeof r.nextCursor == "string" ? r.nextCursor : null,
+			items: G(r) && Array.isArray(r.items) ? r.items.map(ht).filter((e) => e !== void 0) : [],
+			cursor: G(r) && typeof r.nextCursor == "string" ? r.nextCursor : null,
 			body: r
 		};
-	}, Le = async (t, i, o) => {
+	}, Ie = async (t, i, o) => {
 		if (!e || a === void 0) return;
 		let s = r;
-		P = [...P, t], je(t.delta, 1), K();
+		P = [...P, t], ke(t.delta, 1), q();
 		try {
 			let n = await e.request("post", `${a}/${i}`, o);
 			if (s !== r) return;
-			let c = W(n) ? n : {}, l = xt(c.change), u = gt(c.counts)?.revision;
+			let c = G(n) ? n : {}, l = St(c.change), u = _t(c.counts)?.revision;
 			if (!l || u === void 0) throw Error("The inbox endpoint answered without the change and the counts.");
-			P = P.filter((e) => e !== t), q(l, u), ke(c), ae.forEach((e) => e({
+			P = P.filter((e) => e !== t), je(l, u), De(c), U.forEach((e) => e({
 				change: l,
 				counts: c.counts
 			}));
 		} catch (e) {
 			if (s !== r) return;
-			P = P.filter((e) => e !== t), je(t.delta, -1), n?.(e);
+			P = P.filter((e) => e !== t), ke(t.delta, -1), n?.(e);
 		}
-		De(), K();
-	}, Re = (e) => e.reduce((e, { before: t, after: n }) => {
-		let r = Se(t), i = n === void 0 ? {
+		Ee(), q();
+	}, Le = (e) => e.reduce((e, { before: t, after: n }) => {
+		let r = ye(t), i = n === void 0 ? {
 			unread: 0,
 			unseen: 0
-		} : Se(n), a = i.unread - r.unread;
+		} : ye(n), a = i.unread - r.unread;
 		return {
 			unread: e.unread + a,
 			unseen: e.unseen + i.unseen - r.unseen,
-			categories: t.category === null || a === 0 ? e.categories : ct(e.categories, t.category, a)
+			categories: t.category === null || a === 0 ? e.categories : lt(e.categories, t.category, a)
 		};
-	}, Ct()), ze = (e, t, n) => {
+	}, wt()), Re = (e, t, n) => {
 		let r = t.map((e) => e.id);
-		if (e === "delete") return Le({
+		if (e === "delete") return Ie({
 			kind: "delete",
 			ids: r,
-			delta: Re(t.map((e) => ({
+			delta: Le(t.map((e) => ({
 				before: e,
 				after: void 0
 			})))
@@ -765,18 +765,18 @@ function At() {
 			kind: "items",
 			action: e,
 			ids: r,
-			at: _e(),
+			at: ge(),
 			...n === void 0 ? {} : { until: n }
-		}, a = Re(t.map((e) => ({
+		}, a = Le(t.map((e) => ({
 			before: e,
-			after: Dt(e, i)
+			after: Ot(e, i)
 		})));
-		return e === "seen" ? Le({
+		return e === "seen" ? Ie({
 			kind: "bulk",
 			change: i,
 			at: i.at,
 			delta: a
-		}, "seen/items", { ids: r }) : Le({
+		}, "seen/items", { ids: r }) : Ie({
 			kind: "bulk",
 			change: i,
 			at: i.at,
@@ -786,12 +786,12 @@ function At() {
 			ids: r,
 			...n === void 0 ? {} : { until: n }
 		});
-	}, Be = (e, t, n, r) => {
-		let i = Se(e), a = Se({
+	}, ze = (e, t, n, r) => {
+		let i = ye(e), a = ye({
 			...e,
 			...t
 		}), o = a.unread - i.unread;
-		return Le({
+		return Ie({
 			kind: "item",
 			id: e.id,
 			state: t,
@@ -802,34 +802,34 @@ function At() {
 				categories: e.category === null ? {} : { [e.category]: o }
 			}
 		}, `${encodeURIComponent(e.id)}/${n}`, r);
-	}, Ve = (e, t, n) => Le({
+	}, Be = (e, t, n) => Ie({
 		kind: "mute",
 		group: t,
 		muted: n,
-		delta: Ct()
-	}, `${encodeURIComponent(e.id)}/${n ? "mute" : "unmute"}`), He = (e, t, n, r, i) => {
+		delta: wt()
+	}, `${encodeURIComponent(e.id)}/${n ? "mute" : "unmute"}`), Ve = (e, t, n, r, i) => {
 		let a = D ? {
 			before: D.at,
 			ids: [...D.ids]
 		} : {
-			before: _e(),
+			before: ge(),
 			ids: null
 		}, o = {
 			...D ? a : {},
 			...t === null ? {} : { category: t },
 			...i
 		};
-		return Le({
+		return Ie({
 			kind: "bulk",
 			change: {
 				...e,
 				...a,
 				category: t
 			},
-			at: _e(),
+			at: ge(),
 			delta: n
 		}, r, Object.keys(o).length > 0 ? o : void 0);
-	}, Ue = (e, t = null) => {
+	}, He = (e, t = null) => {
 		if (t !== null) {
 			let n = e ? _[t] ?? 0 : 0;
 			return {
@@ -843,85 +843,85 @@ function At() {
 			unseen: -g.unseen,
 			categories: e ? Object.fromEntries(Object.entries(_).map(([e, t]) => [e, -t])) : {}
 		};
-	}, We = (e) => {
+	}, Ue = (e) => {
 		let t = y.find((t) => t.id === e) ?? v.find((t) => t.id === e);
-		return t && U(t);
-	}, Ge = (e) => {
-		let t = typeof e == "string" ? e : e.id, n = typeof e == "string" ? We(e) : U(e), r = _e();
-		return n === void 0 ? Le({
+		return t && W(t);
+	}, We = (e) => {
+		let t = typeof e == "string" ? e : e.id, n = typeof e == "string" ? Ue(e) : W(e), r = ge();
+		return n === void 0 ? Ie({
 			kind: "item",
 			id: t,
 			state: { readAt: r },
-			delta: Ct(),
+			delta: wt(),
 			createdAt: null
-		}, `${encodeURIComponent(t)}/read`) : n.readAt === null ? (F.add(t), Be(n, {
+		}, `${encodeURIComponent(t)}/read`) : n.readAt === null ? (F.add(t), ze(n, {
 			readAt: r,
 			seenAt: n.seenAt ?? r
 		}, "read")) : Promise.resolve();
-	}, Ke = (e, t) => {
-		let n = typeof e == "string" ? e : e.id, r = typeof e == "string" ? We(e) : U(e), i = `${encodeURIComponent(n)}/complete`;
-		if (r === void 0) return Le({
+	}, Ge = (e, t) => {
+		let n = typeof e == "string" ? e : e.id, r = typeof e == "string" ? Ue(e) : W(e), i = `${encodeURIComponent(n)}/complete`;
+		if (r === void 0) return Ie({
 			kind: "item",
 			id: n,
 			state: {},
-			delta: Ct(),
+			delta: wt(),
 			createdAt: null
 		}, i, { action: t });
 		let a = r.actions[t]?.result;
-		return a === void 0 ? Promise.resolve() : Be(r, { result: a }, "complete", { action: t });
-	}, qe = (e, t) => {
+		return a === void 0 ? Promise.resolve() : ze(r, { result: a }, "complete", { action: t });
+	}, Ke = (e, t) => {
 		let n = r;
-		return () => n === r ? Ke(e, t) : Promise.resolve();
-	}, Je = (e) => c.includes(e), J = {
+		return () => n === r ? Ge(e, t) : Promise.resolve();
+	}, qe = (e) => c.includes(e), Je = {
 		subscribe(e) {
 			return ne.add(e), () => ne.delete(e);
 		},
-		getSnapshot: () => oe,
-		getServerSnapshot: () => he,
+		getSnapshot: () => ae,
+		getServerSnapshot: () => me,
 		connect(r, i = {}) {
 			e = r, t = i.prop ?? t, n = i.onFailure ?? n;
 		},
 		sync(e, n) {
-			let r = St(e, t), h = n === "history" || n === "cached";
-			if (!W(r)) {
-				r === null && !h && a !== void 0 && (Fe(), K());
+			let r = Ct(e, t), h = n === "history" || n === "cached";
+			if (!G(r)) {
+				r === null && !h && a !== void 0 && (Pe(), q());
 				return;
 			}
-			let g = G(r.user) ?? void 0;
+			let g = K(r.user) ?? void 0;
 			if (g !== i) {
 				if (h) return;
-				Fe(), i = g;
+				Pe(), i = g;
 			}
-			if (a = G(r.url) ?? a, o = G(r.channel), s = G(r.announcementsChannel), f = yt(r.tabs), p = G(r.context), B = W(r.pause), !h) {
+			if (a = K(r.url) ?? a, o = K(r.channel), s = K(r.announcementsChannel), f = bt(r.tabs), p = K(r.context), B = G(r.pause), !h) {
 				let e = r.allowedActions;
-				c = Array.isArray(e) ? $e.filter((t) => e.includes(t)) : et, l = r.selectable !== !1, u = _t(r.categoryFilter), d = vt(W(r.pause) ? r.pause.presets : void 0);
+				c = Array.isArray(e) ? et.filter((t) => e.includes(t)) : tt, l = r.selectable !== !1, u = vt(r.categoryFilter), d = yt(G(r.pause) ? r.pause.presets : void 0);
 			}
-			nt(b, c) || (b = "all", S !== "idle" && J.load()), !h && r !== m && (F.clear(), ke({ counts: r }), V = r.push ?? null, W(r.pause) && pe(G(r.pause.until), typeof r.revision == "number" ? r.revision : 0)), m = r, K();
+			rt(b, c) || (b = "all", S !== "idle" && Je.load()), !h && r !== m && (F.clear(), De({ counts: r }), V = r.push ?? null, G(r.pause) && fe(K(r.pause.until), typeof r.revision == "number" ? r.revision : 0)), m = r, q();
 		},
 		async load(t, n) {
 			if (!e || a === void 0) return;
 			let i = r, o = ++E;
-			x = n === void 0 ? t === void 0 ? x : null : n, b = t ?? b, b = nt(b, c) ? b : "all", S = "loading", C = !1, w = !1, F.clear(), K();
+			x = n === void 0 ? t === void 0 ? x : null : n, b = t ?? b, b = rt(b, c) ? b : "all", S = "loading", C = !1, w = !1, F.clear(), q();
 			try {
-				let e = await Ie(null);
-				i === r && o === E && (v = e.items, T = e.cursor, S = "ready", ge(e.items), ke(e.body));
+				let e = await Fe(null);
+				i === r && o === E && (v = e.items, T = e.cursor, S = "ready", he(e.items), De(e.body));
 			} catch {
 				i === r && o === E && (S = "error");
 			}
-			K();
+			q();
 		},
 		async loadMore({ retry: t = !1 } = {}) {
 			if (!e || a === void 0 || T === null || C || S !== "ready" || w && !t) return;
 			let n = r, i = E;
-			C = !0, w = !1, K();
-			let o = await Ie(T).catch(() => void 0);
+			C = !0, w = !1, q();
+			let o = await Fe(T).catch(() => void 0);
 			if (n === r && i === E) {
 				if (o === void 0) w = !0;
 				else {
 					let e = new Set(v.map((e) => e.id));
-					v = [...v, ...o.items.filter((t) => !e.has(t.id))], T = o.cursor, ge(o.items);
+					v = [...v, ...o.items.filter((t) => !e.has(t.id))], T = o.cursor, he(o.items);
 				}
-				C = !1, K();
+				C = !1, q();
 			}
 		},
 		async refresh() {
@@ -929,7 +929,7 @@ function At() {
 			let t = r;
 			try {
 				let n = await e.request("get", `${a}/counts`);
-				t === r && (ke(n), K());
+				t === r && (De(n), q());
 			} catch {}
 		},
 		async loadArrival(t, n = null) {
@@ -937,105 +937,105 @@ function At() {
 			let i = r;
 			try {
 				let n = await e.request("get", `${a}/${encodeURIComponent(t)}`);
-				return i === r && W(n) ? J.receive(n.item, n.counts) : void 0;
+				return i === r && G(n) ? Je.receive(n.item, n.counts) : void 0;
 			} catch {
 				return;
 			}
 		},
 		receive(e, t) {
-			let n = mt(e);
-			if (!n || a === void 0 || I.has(n.id) || Ne(n)) return;
-			let r = W(e) ? G(e.context) : null;
+			let n = ht(e);
+			if (!n || a === void 0 || I.has(n.id) || Me(n)) return;
+			let r = G(e) ? K(e.context) : null;
 			if (p !== null && r !== null && r !== p) {
-				Pe(n);
+				Ne(n);
 				return;
 			}
-			R.delete(n.id), y = [n, ...y.filter((e) => e.id !== n.id)].sort((e, t) => Y(t.createdAt) - Y(e.createdAt)), ge([n]);
-			let i = U(n);
-			return ke({ counts: t }), P.length > 0 || h === void 0 ? Ee(n) && we(i) : De(), K(), k > 0 && S === "ready" && ue(i, b, x) && i.seenAt === null && J.markAllAsSeen(), re.forEach((e) => e(n)), n;
+			R.delete(n.id), y = [n, ...y.filter((e) => e.id !== n.id)].sort((e, t) => Y(t.createdAt) - Y(e.createdAt)), he([n]);
+			let i = W(n);
+			return De({ counts: t }), P.length > 0 || h === void 0 ? we(n) && Se(i) : Ee(), q(), k > 0 && S === "ready" && le(i, b, x) && i.seenAt === null && Je.markAllAsSeen(), re.forEach((e) => e(n)), n;
 		},
 		onArrival(e) {
 			return re.add(e), () => re.delete(e);
 		},
 		receiveChange(e) {
-			let t = W(e) ? e.change : void 0, n = xt(t), r = gt(W(e) ? e.counts : void 0);
+			let t = G(e) ? e.change : void 0, n = St(t), r = _t(G(e) ? e.counts : void 0);
 			if (!n || r === void 0 || a === void 0) return;
 			let { revision: i } = r;
-			(r.context === p || n.kind !== "read" && n.kind !== "seen" && n.kind !== "archive") && (n.kind === "item" && W(t) && W(t.item) && J.receive({
+			(r.context === p || n.kind !== "read" && n.kind !== "seen" && n.kind !== "archive") && (n.kind === "item" && G(t) && G(t.item) && Je.receive({
 				...t.item,
 				revision: t.item.revision ?? i
-			}), q(n, i), ke(e), K(), ie.forEach((e) => e(n)));
+			}), je(n, i), De(e), q(), ie.forEach((e) => e(n)));
 		},
 		onChange(e) {
 			return ie.add(e), () => ie.delete(e);
 		},
-		apply: U,
-		belongs: ue,
-		remember: ge,
-		markAsRead: Ge,
-		complete: Ke,
-		completer: qe,
+		apply: W,
+		belongs: le,
+		remember: he,
+		markAsRead: We,
+		complete: Ge,
+		completer: Ke,
 		pushSettings: () => V,
 		context: () => p,
 		onSaved(e) {
-			return ae.add(e), () => ae.delete(e);
+			return U.add(e), () => U.delete(e);
 		},
 		markAsUnread(e) {
-			let t = U(e);
-			return t.readAt === null ? Promise.resolve() : Be(t, { readAt: null }, "unread");
+			let t = W(e);
+			return t.readAt === null ? Promise.resolve() : ze(t, { readAt: null }, "unread");
 		},
 		archive(e) {
-			let t = U(e);
-			return !Je("archive") || t.archivedAt !== null ? Promise.resolve() : Be(t, { archivedAt: _e() }, "archive");
+			let t = W(e);
+			return !qe("archive") || t.archivedAt !== null ? Promise.resolve() : ze(t, { archivedAt: ge() }, "archive");
 		},
 		unarchive(e) {
-			let t = U(e);
-			return !Je("archive") || t.archivedAt === null ? Promise.resolve() : Be(t, { archivedAt: null }, "unarchive");
+			let t = W(e);
+			return !qe("archive") || t.archivedAt === null ? Promise.resolve() : ze(t, { archivedAt: null }, "unarchive");
 		},
 		snooze(e, t) {
-			if (!Je("snooze")) return Promise.resolve();
-			let n = U(e), r = new Date(t).toISOString();
-			return Be(n, { snoozedUntil: r }, "snooze", { until: r });
+			if (!qe("snooze")) return Promise.resolve();
+			let n = W(e), r = new Date(t).toISOString();
+			return ze(n, { snoozedUntil: r }, "snooze", { until: r });
 		},
 		unsnooze(e) {
-			let t = U(e);
-			return !Je("snooze") || t.snoozedUntil === null ? Promise.resolve() : Be(t, { snoozedUntil: null }, "unsnooze");
+			let t = W(e);
+			return !qe("snooze") || t.snoozedUntil === null ? Promise.resolve() : ze(t, { snoozedUntil: null }, "unsnooze");
 		},
 		mute(e) {
-			let t = U(e);
-			return !Je("mute") || t.group === null || t.muted ? Promise.resolve() : Ve(t, t.group, !0);
+			let t = W(e);
+			return !qe("mute") || t.group === null || t.muted ? Promise.resolve() : Be(t, t.group, !0);
 		},
 		unmute(e) {
-			let t = U(e);
-			return !Je("mute") || t.group === null || !t.muted ? Promise.resolve() : Ve(t, t.group, !1);
+			let t = W(e);
+			return !qe("mute") || t.group === null || !t.muted ? Promise.resolve() : Be(t, t.group, !1);
 		},
 		pause(e) {
 			let t = new Date(e).toISOString();
-			return B ? Le({
+			return B ? Ie({
 				kind: "pause",
 				until: t,
-				delta: Ct()
+				delta: wt()
 			}, "pause", { until: t }) : Promise.resolve();
 		},
 		resume() {
-			return de() === null ? Promise.resolve() : Le({
+			return ue() === null ? Promise.resolve() : Ie({
 				kind: "pause",
 				until: null,
-				delta: Ct()
+				delta: wt()
 			}, "resume");
 		},
 		batch(e, t, n) {
-			let r = tt[e];
-			if (e !== "seen" && !l || r !== void 0 && !Je(r)) return Promise.resolve();
+			let r = nt[e];
+			if (e !== "seen" && !l || r !== void 0 && !qe(r)) return Promise.resolve();
 			if (e === "snooze" && n === void 0) return Promise.reject(/* @__PURE__ */ TypeError("Snoozing notifications needs the time to snooze them until."));
-			let i = t.map(U), a = e === "snooze" && n !== void 0 ? new Date(n).toISOString() : void 0, o = [];
-			for (let t = 0; t < i.length; t += rt) o.push(ze(e, i.slice(t, t + rt), a));
+			let i = t.map(W), a = e === "snooze" && n !== void 0 ? new Date(n).toISOString() : void 0, o = [];
+			for (let t = 0; t < i.length; t += it) o.push(Re(e, i.slice(t, t + it), a));
 			return Promise.all(o).then(() => void 0);
 		},
 		delete(e) {
-			if (!Je("delete")) return Promise.resolve();
-			let t = U(e), { unread: n, unseen: r } = Se(t);
-			return Le({
+			if (!qe("delete")) return Promise.resolve();
+			let t = W(e), { unread: n, unseen: r } = ye(t);
+			return Ie({
 				kind: "delete",
 				ids: [t.id],
 				delta: {
@@ -1046,23 +1046,23 @@ function At() {
 			}, `${encodeURIComponent(t.id)}/delete`);
 		},
 		markAllAsRead({ category: e = x } = {}) {
-			return He({ kind: "read" }, e, Ue(!0, e), "read");
+			return Ve({ kind: "read" }, e, He(!0, e), "read");
 		},
 		markAllAsSeen() {
-			return g.unseen === 0 ? Promise.resolve() : He({ kind: "seen" }, null, Ue(!1), "seen");
+			return g.unseen === 0 ? Promise.resolve() : Ve({ kind: "seen" }, null, He(!1), "seen");
 		},
 		archiveAll({ onlyRead: e = !1, category: t = x } = {}) {
-			if (!Je("archive")) return Promise.resolve();
-			let n = e ? Ct() : Ue(!0, t);
-			return He({
+			if (!qe("archive")) return Promise.resolve();
+			let n = e ? wt() : He(!0, t);
+			return Ve({
 				kind: "archive",
 				onlyRead: e
 			}, t, n, "archive", { read: e });
 		},
 		async opened(e, { markAllAsSeen: t = !0, categories: n } = {}) {
 			t && k++, A++, j.forEach((e) => e());
-			let r = t ? g.unseen > 0 : ve(), i = e !== void 0 && !e.includes(b) ? e[0] ?? b : b, a = n !== void 0 && x !== null && !n.includes(x) ? null : x;
-			i !== b || a !== x ? await J.load(i, a) : (S !== "ready" || r) && await J.load(), t && S === "ready" && await J.markAllAsSeen();
+			let r = t ? g.unseen > 0 : _e(), i = e !== void 0 && !e.includes(b) ? e[0] ?? b : b, a = n !== void 0 && x !== null && !n.includes(x) ? null : x;
+			i !== b || a !== x ? await Je.load(i, a) : (S !== "ready" || r) && await Je.load(), t && S === "ready" && await Je.markAllAsSeen();
 		},
 		closed({ markAllAsSeen: e = !0 } = {}) {
 			e && (k = Math.max(0, k - 1)), A = Math.max(0, A - 1);
@@ -1073,8 +1073,8 @@ function At() {
 		},
 		open(t, n) {
 			if (n?.defaultPrevented) return;
-			Ge(t);
-			let r = me(t.url);
+			We(t);
+			let r = pe(t.url);
 			r === void 0 || n && Ce(n) || (n?.preventDefault(), !xe(r) || !e ? window.location.assign(r) : e.visit(r, {}));
 		},
 		runAction(t, n, i) {
@@ -1082,28 +1082,28 @@ function At() {
 			if (!a || i?.defaultPrevented) return;
 			let o = be(a);
 			if (i && o !== void 0 && Te(a, o, i)) {
-				a.event && !Ce(i) && window.dispatchEvent(new CustomEvent(a.event, { detail: a.payload })), Oe(o, a, i, () => void Ge(t), a.result === void 0 ? void 0 : () => Ke(t, n));
+				a.event && !Ce(i) && window.dispatchEvent(new CustomEvent(a.event, { detail: a.payload })), Oe(o, a, i, () => void We(t), a.result === void 0 ? void 0 : () => Ge(t, n));
 				return;
 			}
 			if (i?.preventDefault(), O[t.id] !== void 0) return;
-			Ge(t);
-			let s = r, c = a.result === void 0 ? void 0 : qe(t, n);
+			We(t);
+			let s = r, c = a.result === void 0 ? void 0 : Ke(t, n);
 			Ae(a, t, e, () => {
 				if (s !== r) return;
 				let { [t.id]: e, ...n } = O;
-				O = n, K();
+				O = n, q();
 			}, c) === "pending" && (O = {
 				...O,
 				[t.id]: n
-			}, K());
+			}, q());
 		}
 	};
-	return J;
+	return Je;
 }
-function jt(e, t, n, r = null) {
-	return dt(e.getSnapshot().arrived, t).map((t) => e.apply(t)).filter((t) => e.belongs(t, n, r));
+function Mt(e, t, n, r = null) {
+	return ft(e.getSnapshot().arrived, t).map((t) => e.apply(t)).filter((t) => e.belongs(t, n, r));
 }
-function Mt(e, t = !0) {
+function Nt(e, t = !0) {
 	let n = [], r = /* @__PURE__ */ new Map();
 	for (let i of e) {
 		let e = t ? i.group : null, a = e === null ? void 0 : r.get(e);
@@ -1119,8 +1119,8 @@ function Mt(e, t = !0) {
 	}
 	return n;
 }
-function Nt(e = {}, t = /* @__PURE__ */ new Date()) {
-	let n = Yt(e), r = (e) => {
+function Pt(e = {}, t = /* @__PURE__ */ new Date()) {
+	let n = Xt(e), r = (e) => {
 		let n = new Date(t);
 		return n.setDate(t.getDate() + e), n.setHours(9, 0, 0, 0), n;
 	}, i = new Date(t.getTime() + 108e5), a = i.getDate() === t.getDate() ? [{
@@ -1139,7 +1139,7 @@ function Nt(e = {}, t = /* @__PURE__ */ new Date()) {
 		}] : []
 	];
 }
-function Pt(e, t, n) {
+function Ft(e, t, n) {
 	let r = new Date(e), i = new Date(t).toDateString() === r.toDateString();
 	return r.toLocaleString(n, i ? {
 		hour: "numeric",
@@ -1150,18 +1150,18 @@ function Pt(e, t, n) {
 		minute: "2-digit"
 	});
 }
-var Ft = [
+var It = [
 	30,
 	60,
 	120,
 	"tomorrow"
 ];
-function It(e, t = /* @__PURE__ */ new Date()) {
+function Lt(e, t = /* @__PURE__ */ new Date()) {
 	if (e !== "tomorrow") return new Date(t.getTime() + e * 6e4);
 	let n = new Date(t);
 	return n.setDate(t.getDate() + 1), n.setHours(8, 0, 0, 0), n;
 }
-function Lt(e, t, n) {
+function Rt(e, t, n) {
 	return e.filter((e) => e === "tomorrow" || Number.isFinite(e) && e > 0).map((e) => {
 		if (e === "tomorrow") return {
 			label: Z(t.pauseTomorrow),
@@ -1181,16 +1181,16 @@ function Lt(e, t, n) {
 		};
 	});
 }
-function Rt(e, t, n) {
+function zt(e, t, n) {
 	let r = new Date(e);
-	return r.getTime() - t < 5184e5 ? Pt(r, t, n) : r.toLocaleString(n, {
+	return r.getTime() - t < 5184e5 ? Ft(r, t, n) : r.toLocaleString(n, {
 		month: "short",
 		day: "numeric",
 		hour: "numeric",
 		minute: "2-digit"
 	});
 }
-var zt = At(), X = zt, Bt = {
+var Bt = jt(), X = Bt, Vt = {
 	load: X.load,
 	loadMore: X.loadMore,
 	refresh: X.refresh,
@@ -1217,11 +1217,11 @@ var zt = At(), X = zt, Bt = {
 	open: X.open,
 	runAction: X.runAction
 };
-function Vt(e) {
+function Ht(e) {
 	X.getSnapshot().url === void 0 && X.sync(e, "initial");
 }
-var Ht = zt;
-function Ut(e = 6e4) {
+var Ut = Bt;
+function Wt(e = 6e4) {
 	let t = /* @__PURE__ */ new Set(), n = Date.now(), r, i = () => {
 		n = Date.now(), t.forEach((e) => e());
 	};
@@ -1234,8 +1234,8 @@ function Ut(e = 6e4) {
 		getSnapshot: () => n
 	};
 }
-var Wt = Ut();
-function Gt(e, t, n) {
+var Gt = Wt();
+function Kt(e, t, n) {
 	let r = (Y(e) - t) / 1e3, i = new Intl.RelativeTimeFormat(n, { numeric: "auto" });
 	for (let [e, t] of [
 		["year", 31536e3],
@@ -1247,12 +1247,12 @@ function Gt(e, t, n) {
 	]) if (Math.abs(r) >= t) return i.format(Math.round(r / t), e);
 	return i.format(0, "second");
 }
-function Kt(e, t, n) {
+function qt(e, t, n) {
 	let r = new Intl.NumberFormat(n);
 	return e > t ? `${r.format(t)}+` : r.format(e);
 }
-var qt = /* @__PURE__ */ "title.bell.bellNew.bellPaused.all.unread.archived.snoozed.markAllAsRead.archiveAll.moreActions.itemControl.markAsRead.markAsUnread.archive.unarchive.snooze.unsnooze.mute.unmute.muted.delete.select.selectAll.selected.selection.readSelected.unreadSelected.snoozeSelected.unsnoozeSelected.archiveSelected.unarchiveSelected.deleteSelected.clearSelection.showNew.snoozeUntil.snoozedUntil.snoozeLaterToday.snoozeTomorrow.snoozeNextWeek.pause.pauseFor.pauseTomorrow.pausedUntil.resume.showMore.showLess.unreadState.actorsAndOther.actorsAndOthers.empty.emptyUnread.emptyArchived.emptySnoozed.error.retry.categories.allCategories.loading.loadMore.viewAll.announcement".split("."), Jt = Xe("inbox_", qt), Yt = (e) => Ze("inbox_", qt, e), Z = Je, Xt = (e) => e.actors.slice(0, 3);
-function Zt(e, t) {
+var Jt = /* @__PURE__ */ "title.bell.bellNew.bellPaused.all.unread.archived.snoozed.markAllAsRead.archiveAll.moreActions.itemControl.markAsRead.markAsUnread.archive.unarchive.snooze.unsnooze.mute.unmute.muted.delete.select.selectAll.selected.selection.readSelected.unreadSelected.snoozeSelected.unsnoozeSelected.archiveSelected.unarchiveSelected.deleteSelected.clearSelection.showNew.snoozeUntil.snoozedUntil.snoozeLaterToday.snoozeTomorrow.snoozeNextWeek.pause.pauseFor.pauseTomorrow.pausedUntil.resume.showMore.showLess.unreadState.actorsAndOther.actorsAndOthers.empty.emptyUnread.emptyArchived.emptySnoozed.error.retry.categories.allCategories.loading.loadMore.viewAll.announcement".split("."), Yt = Ze("inbox_", Jt), Xt = (e) => Qe("inbox_", Jt, e), Z = Je, Zt = (e) => e.actors.slice(0, 3);
+function Qt(e, t) {
 	let [n, r] = t.actors;
 	if (!(t.actorCount < 2 || !n?.name)) return t.actorCount > 2 ? Z(e.actorsAndOthers, {
 		name: n.name,
@@ -1263,8 +1263,8 @@ function Zt(e, t) {
 	}) : void 0;
 }
 // ../js/realtime.ts
-var Qt = ".inertiaui.inbox.arrived", $t = ".inertiaui.inbox.changed", en = ".inertiaui.announcement.published", tn = 1e3, nn = "inertiaui-inbox";
-function rn(e, t, n) {
+var $t = ".inertiaui.inbox.arrived", en = ".inertiaui.inbox.changed", tn = ".inertiaui.announcement.published", nn = 1e3, rn = "inertiaui-inbox";
+function an(e, t, n) {
 	let r, i = !1, a, o, s = /* @__PURE__ */ new Set(), c = !1, l, u = () => {
 		try {
 			return r?.();
@@ -1272,7 +1272,7 @@ function rn(e, t, n) {
 			return;
 		}
 	}, d = (t) => {
-		let r = W(t) ? e.receive(t.item, t.counts) : void 0;
+		let r = G(t) ? e.receive(t.item, t.counts) : void 0;
 		r && n(r);
 	}, f = (t) => {
 		let r = e.onArrival(n);
@@ -1282,10 +1282,10 @@ function rn(e, t, n) {
 			r();
 		}
 	}, p = (t) => {
-		if (!W(t) || typeof t.id != "string") return;
+		if (!G(t) || typeof t.id != "string") return;
 		let { id: r } = t, i = typeof t.context == "string" ? t.context : null, a = setTimeout(() => {
 			s.delete(a), e.loadArrival(r, i).then((e) => e && n(e));
-		}, Math.random() * tn);
+		}, Math.random() * nn);
 		s.add(a);
 	}, m = () => {
 		let { announcementsChannel: t } = e.getSnapshot();
@@ -1294,10 +1294,10 @@ function rn(e, t, n) {
 		let n = t === null ? void 0 : u();
 		if (!n || t === null || !r) return;
 		let i = n.private(t);
-		i.listen(en, p), o = {
+		i.listen(tn, p), o = {
 			channel: t,
 			resolve: r,
-			stop: () => i.stopListening(en, p)
+			stop: () => i.stopListening(tn, p)
 		};
 	}, h = () => {
 		g(), m();
@@ -1308,7 +1308,7 @@ function rn(e, t, n) {
 		let n = t === null ? void 0 : u();
 		if (!n || t === null || !r) return;
 		let i = n.private(t);
-		i.listen(Qt, d), i.listen($t, f);
+		i.listen($t, d), i.listen(en, f);
 		let o = !1, s = n.connector?.onConnectionChange?.((t) => {
 			t === "connected" && o && e.refresh(), o = t !== "connected";
 		});
@@ -1316,7 +1316,7 @@ function rn(e, t, n) {
 			channel: t,
 			resolve: r,
 			stop() {
-				i.stopListening(Qt, d), i.stopListening($t, f), typeof s == "function" && s();
+				i.stopListening($t, d), i.stopListening(en, f), typeof s == "function" && s();
 			}
 		};
 	}, _ = () => typeof document < "u" && document.visibilityState === "hidden", v = () => {
@@ -1325,10 +1325,10 @@ function rn(e, t, n) {
 		c && !_() && e.refresh(), v();
 	};
 	typeof document < "u" && document.addEventListener("visibilitychange", y);
-	let b = typeof BroadcastChannel == "function" ? new BroadcastChannel(nn) : void 0;
+	let b = typeof BroadcastChannel == "function" ? new BroadcastChannel(rn) : void 0;
 	b?.addEventListener("message", (t) => {
 		let { url: n, user: r, channel: i } = e.getSnapshot(), a = t.data;
-		W(a) && n !== void 0 && a.url === n && a.user === r && a.channel === i && e.receiveChange(a);
+		G(a) && n !== void 0 && a.url === n && a.user === r && a.channel === i && e.receiveChange(a);
 	});
 	let x = e.onSaved(({ change: t, counts: n }) => {
 		let { url: r, user: i, channel: a } = e.getSnapshot();
@@ -1353,21 +1353,21 @@ function rn(e, t, n) {
 		}
 	};
 }
-var an = "inertiaui-inbox-", on = (e) => `${an}${e}`, sn = (e) => e.startsWith(an) ? e.slice(16) : void 0;
-function cn(e, t, n) {
+var on = "inertiaui-inbox-", sn = (e) => `${on}${e}`, cn = (e) => e.startsWith(on) ? e.slice(16) : void 0;
+function ln(e, t, n) {
 	let r = t === "none" || e.announcement || e.quiet === !0 || e.readAt !== null || e.archivedAt !== null ? null : e.toast ?? (t === "all" ? "default" : null);
 	if (r === null) return;
-	let { title: i, ...a } = ln(e, n);
+	let { title: i, ...a } = un(e, n);
 	return {
 		title: i,
 		options: {
-			id: on(e.id),
+			id: sn(e.id),
 			type: r,
 			...a
 		}
 	};
 }
-function ln(e, t) {
+function un(e, t) {
 	let n = e.actions.length > 0 || e.url === null ? e.actions.map(({ onClick: e, ...t }) => t) : [{
 		...t,
 		href: e.url
@@ -1381,8 +1381,8 @@ function ln(e, t) {
 	};
 }
 // ../js/browserAlerts.ts
-var un = "inertiaui-notifications";
-function dn(e) {
+var dn = "inertiaui-notifications";
+function fn(e) {
 	let t = document, n = navigator.locks;
 	if (!n) return {
 		elected: () => t.visibilityState === "visible",
@@ -1408,25 +1408,25 @@ function dn(e) {
 		}
 	};
 }
-async function fn() {
+async function pn() {
 	return typeof Notification == "function" ? Notification.requestPermission() : "denied";
 }
-var pn;
-function mn() {
+var mn;
+function hn() {
 	if (typeof AudioContext != "function") return;
-	pn ??= new AudioContext();
-	let e = pn;
+	mn ??= new AudioContext();
+	let e = mn;
 	for (let [t, n] of [880, 1320].entries()) {
 		let r = e.currentTime + t * .15, i = e.createOscillator(), a = e.createGain();
 		i.frequency.value = n, a.gain.setValueAtTime(.2, r), a.gain.exponentialRampToValueAtTime(.001, r + .4), i.connect(a).connect(e.destination), i.start(r), i.stop(r + .4);
 	}
 }
-function hn(e) {
+function gn(e) {
 	let t = !1, n = "", r, i, a, o = !1, s, c = !1, l = !1, u, d, f = () => {
 		let a = document.title !== i;
 		a && (n = document.title);
-		let { unread: o } = e.getSnapshot().counts, s = t && o > 0 ? J("inbox_title_count", {
-			count: Kt(o, 99),
+		let { unread: o } = e.getSnapshot().counts, s = t && o > 0 ? Ye("inbox_title_count", {
+			count: qt(o, 99),
 			number: o,
 			title: n
 		}) : n;
@@ -1444,7 +1444,7 @@ function hn(e) {
 		e !== o && (o = e, m());
 	}, g = () => {
 		let e = c || l !== !1;
-		e && !d && (d = dn(un)), !e && d && (d.stop(), d = void 0);
+		e && !d && (d = fn(dn)), !e && d && (d.stop(), d = void 0);
 	}, _ = (t) => {
 		if (typeof Notification != "function" || Notification.permission !== "granted") return;
 		let n;
@@ -1452,7 +1452,7 @@ function hn(e) {
 			n = new Notification(t.title, {
 				body: t.body ?? void 0,
 				icon: t.actor?.avatar,
-				tag: on(t.id)
+				tag: sn(t.id)
 			});
 		} catch {
 			return;
@@ -1461,7 +1461,7 @@ function hn(e) {
 			window.focus(), n.close(), e.open(t);
 		});
 	}, v = (e) => {
-		navigator.userActivation?.hasBeenActive !== !1 && (e === !0 ? mn() : (u?.getAttribute("src") !== e && (u = new Audio(e)), u.currentTime = 0, u.play().catch(() => {})));
+		navigator.userActivation?.hasBeenActive !== !1 && (e === !0 ? hn() : (u?.getAttribute("src") !== e && (u = new Audio(e)), u.currentTime = 0, u.play().catch(() => {})));
 	};
 	return e.onArrival((e) => {
 		d?.elected() && e.quiet !== !0 && e.readAt === null && e.archivedAt === null && (c && document.visibilityState === "hidden" && _(e), l !== !1 && v(l));
@@ -1472,12 +1472,12 @@ function hn(e) {
 	} };
 }
 // ../js/preferences.ts
-var gn = [
+var _n = [
 	"instant",
 	"hourly",
 	"daily",
 	"weekly"
-], _n = [
+], vn = [
 	"monday",
 	"tuesday",
 	"wednesday",
@@ -1485,54 +1485,54 @@ var gn = [
 	"friday",
 	"saturday",
 	"sunday"
-], vn = {
+], yn = {
 	status: "idle",
 	channels: [],
 	groups: [],
 	categories: [],
 	notificationHours: null,
-	frequencies: gn
-}, yn = (e, t) => typeof e == "string" ? e : t, bn = (e) => gn.includes(e), xn = (e) => typeof e == "string" && /^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/.test(e), Sn = (e) => [...e].sort(), Cn = (e) => {
-	if (!W(e) || !W(e.days)) return null;
+	frequencies: _n
+}, bn = (e, t) => typeof e == "string" ? e : t, xn = (e) => _n.includes(e), Sn = (e) => typeof e == "string" && /^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/.test(e), Cn = (e) => [...e].sort(), wn = (e) => {
+	if (!G(e) || !G(e.days)) return null;
 	let t = e.days;
 	return {
 		enabled: e.enabled === !0,
-		days: Object.fromEntries(_n.map((e) => [e, Sn(Array.isArray(t[e]) ? t[e].filter(xn) : [])]))
+		days: Object.fromEntries(vn.map((e) => [e, Cn(Array.isArray(t[e]) ? t[e].filter(Sn) : [])]))
 	};
-}, wn = (e) => {
-	let t = Array.isArray(e) ? gn.filter((t) => e.includes(t)) : [];
-	return t.length > 0 ? t : gn;
+}, Tn = (e) => {
+	let t = Array.isArray(e) ? _n.filter((t) => e.includes(t)) : [];
+	return t.length > 0 ? t : _n;
 };
-function Tn(e) {
-	if (W(e) && Array.isArray(e.channels) && Array.isArray(e.categories)) return {
-		channels: e.channels.filter(W).flatMap((e) => typeof e.key == "string" ? [{
+function En(e) {
+	if (G(e) && Array.isArray(e.channels) && Array.isArray(e.categories)) return {
+		channels: e.channels.filter(G).flatMap((e) => typeof e.key == "string" ? [{
 			key: e.key,
-			label: yn(e.label, e.key),
+			label: bn(e.label, e.key),
 			globalSwitch: e.globalSwitch === !0,
 			enabled: e.enabled !== !1,
 			digest: e.digest === !0,
 			inbox: e.inbox === !0,
 			push: e.push === !0
 		}] : []),
-		groups: (Array.isArray(e.groups) ? e.groups : []).filter(W).flatMap((e) => typeof e.key == "string" ? [{
+		groups: (Array.isArray(e.groups) ? e.groups : []).filter(G).flatMap((e) => typeof e.key == "string" ? [{
 			key: e.key,
-			label: yn(e.label, e.key),
-			description: G(e.description)
+			label: bn(e.label, e.key),
+			description: K(e.description)
 		}] : []),
-		categories: e.categories.filter(W).flatMap((e) => typeof e.key == "string" ? [{
+		categories: e.categories.filter(G).flatMap((e) => typeof e.key == "string" ? [{
 			key: e.key,
-			label: yn(e.label, e.key),
-			description: G(e.description),
-			group: G(e.group),
+			label: bn(e.label, e.key),
+			description: K(e.description),
+			group: K(e.group),
 			locked: e.locked === !0,
-			channels: Object.fromEntries(Object.entries(W(e.channels) ? e.channels : {}).filter((e) => typeof e[1] == "boolean")),
-			frequency: bn(e.frequency) ? e.frequency : null
+			channels: Object.fromEntries(Object.entries(G(e.channels) ? e.channels : {}).filter((e) => typeof e[1] == "boolean")),
+			frequency: xn(e.frequency) ? e.frequency : null
 		}] : []),
-		notificationHours: Cn(e.notificationHours),
-		frequencies: wn(e.frequencies)
+		notificationHours: wn(e.notificationHours),
+		frequencies: Tn(e.frequencies)
 	};
 }
-function En(e) {
+function Dn(e) {
 	let t = new Set(e.groups.map(({ key: e }) => e)), n = e.categories.filter(({ group: e }) => e === null || !t.has(e)), r = e.groups.map((t) => ({
 		group: t,
 		categories: e.categories.filter((e) => e.group === t.key)
@@ -1542,47 +1542,47 @@ function En(e) {
 		categories: n
 	}] : [], ...r.filter(({ categories: e }) => e.length > 0)];
 }
-var Dn = (e, t) => e.locked || t.enabled && e.channels[t.key] === !0, On = (e, t, n) => {
+var On = (e, t) => e.locked || t.enabled && e.channels[t.key] === !0, kn = (e, t, n) => {
 	let r = n.find((e) => e.inbox);
-	return !t.push || r === void 0 || r.key === t.key || e.channels[r.key] === void 0 || Dn(e, r);
-}, kn = (e, t, n) => Dn(e, t) && On(e, t, n), An = (e, t, n) => e.locked || !t.enabled || !On(e, t, n), jn = (e, t) => e.frequency !== null && t.some((n) => n.digest && e.channels[n.key] !== void 0 && kn(e, n, t)), Mn = (e, t) => new Intl.DateTimeFormat(t, {
+	return !t.push || r === void 0 || r.key === t.key || e.channels[r.key] === void 0 || On(e, r);
+}, An = (e, t, n) => On(e, t) && kn(e, t, n), jn = (e, t, n) => e.locked || !t.enabled || !kn(e, t, n), Mn = (e, t) => e.frequency !== null && t.some((n) => n.digest && e.channels[n.key] !== void 0 && An(e, n, t)), Nn = (e, t) => new Intl.DateTimeFormat(t, {
 	weekday: "long",
 	timeZone: "UTC"
-}).format(Date.UTC(2024, 0, 1 + _n.indexOf(e))), Nn = (e) => {
+}).format(Date.UTC(2024, 0, 1 + vn.indexOf(e))), Pn = (e) => {
 	let [t = "", n = ""] = e.split("-");
 	return [t, n];
-}, Pn = (e, t) => e.days[t].length > 0 && _n.every((n) => n === t || e.days[n].length === 0);
-function Fn(e, t) {
-	let n = _n.indexOf(t);
-	for (let t = 1; t < _n.length; t++) {
-		let [r] = e.days[_n[(n + _n.length - t) % _n.length]];
+}, Fn = (e, t) => e.days[t].length > 0 && vn.every((n) => n === t || e.days[n].length === 0);
+function In(e, t) {
+	let n = vn.indexOf(t);
+	for (let t = 1; t < vn.length; t++) {
+		let [r] = e.days[vn[(n + vn.length - t) % vn.length]];
 		if (r !== void 0) return r;
 	}
 	return "09:00-17:00";
 }
-var In = 1440, Ln = (e) => Number(e.slice(0, 2)) * 60 + Number(e.slice(3)), Rn = (e) => [Math.floor(e / 60) % 24, e % 60].map((e) => String(e).padStart(2, "0")).join(":");
-function zn(e) {
-	let t = e.map((e) => Nn(e).map(Ln));
+var Ln = 1440, Rn = (e) => Number(e.slice(0, 2)) * 60 + Number(e.slice(3)), zn = (e) => [Math.floor(e / 60) % 24, e % 60].map((e) => String(e).padStart(2, "0")).join(":");
+function Bn(e) {
+	let t = e.map((e) => Pn(e).map(Rn));
 	if (t.length === 0 || t.some(([e, t]) => t <= e)) return;
 	let n = Math.max(...t.map(([, e]) => e));
-	return n + 120 <= In ? `${Rn(n + 60)}-${Rn(n + 120)}` : void 0;
+	return n + 120 <= Ln ? `${zn(n + 60)}-${zn(n + 120)}` : void 0;
 }
-var Bn = (e, t, n) => t?.day === n ? t.ranges : e?.days[n] ?? [], Vn = (e, t, n) => e === null ? [] : _n.map((r) => ({
+var Vn = (e, t, n) => t?.day === n ? t.ranges : e?.days[n] ?? [], Hn = (e, t, n) => e === null ? [] : vn.map((r) => ({
 	day: r,
-	name: Mn(r, n),
-	ranges: Bn(e, t, r).map(Nn),
-	locked: !e.enabled || Pn(e, r),
-	canAdd: e.enabled && zn(e.days[r]) !== void 0
+	name: Nn(r, n),
+	ranges: Vn(e, t, r).map(Pn),
+	locked: !e.enabled || Fn(e, r),
+	canAdd: e.enabled && Bn(e.days[r]) !== void 0
 }));
-function Hn(e, t, n) {
-	let { day: r } = n, i = Bn(e, t, r), a;
+function Un(e, t, n) {
+	let { day: r } = n, i = Vn(e, t, r), a;
 	switch (n.kind) {
 		case "toggle":
-			if (!e?.enabled || Pn(e, r)) return;
-			a = e.days[r].length > 0 ? [] : [Fn(e, r)];
+			if (!e?.enabled || Fn(e, r)) return;
+			a = e.days[r].length > 0 ? [] : [In(e, r)];
 			break;
 		case "time": {
-			let [e, t] = Nn(i[n.index] ?? ""), o = n.field === "start" ? `${n.time}-${t}` : `${e}-${n.time}`;
+			let [e, t] = Pn(i[n.index] ?? ""), o = n.field === "start" ? `${n.time}-${t}` : `${e}-${n.time}`;
 			return a = i.map((e, t) => t === n.index ? o : e), {
 				ranges: a,
 				editing: () => ({
@@ -1595,7 +1595,7 @@ function Hn(e, t, n) {
 			a = i.filter((e, t) => t !== n.index);
 			break;
 		case "add": {
-			let t = zn(i);
+			let t = Bn(i);
 			if (!e?.enabled || t === void 0) return;
 			a = [...i, t];
 		}
@@ -1608,23 +1608,23 @@ function Hn(e, t, n) {
 		} : e
 	};
 }
-var Un = () => {
+var Wn = () => {
 	try {
 		return Intl.DateTimeFormat().resolvedOptions().timeZone;
 	} catch {
 		return;
 	}
-}, Wn = (e, t) => e.enabled === t.enabled && _n.every((n) => e.days[n].join() === t.days[n].join()), Gn = (e, t) => typeof e == "object" && typeof t == "object" ? Wn(e, t) : e === t, Kn = "*", qn = "*";
-function Jn() {
+}, Gn = (e, t) => e.enabled === t.enabled && vn.every((n) => e.days[n].join() === t.days[n].join()), Kn = (e, t) => typeof e == "object" && typeof t == "object" ? Gn(e, t) : e === t, qn = "*", Jn = "*";
+function Yn() {
 	let e, t, n, r = 0, i = 0, a = 0, o = {
 		channels: [],
 		categories: [],
 		notificationHours: null
-	}, s = /* @__PURE__ */ new Map(), c = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Map(), u = vn, d = /* @__PURE__ */ new Set(), f = ({ category: e, channel: t }) => JSON.stringify([e, t]), p = (e, { category: t, channel: n }) => {
-		if (t === null) return n === qn ? e.notificationHours ?? void 0 : e.channels.find(({ key: e }) => e === n)?.enabled;
+	}, s = /* @__PURE__ */ new Map(), c = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Map(), u = yn, d = /* @__PURE__ */ new Set(), f = ({ category: e, channel: t }) => JSON.stringify([e, t]), p = (e, { category: t, channel: n }) => {
+		if (t === null) return n === Jn ? e.notificationHours ?? void 0 : e.channels.find(({ key: e }) => e === n)?.enabled;
 		let r = e.categories.find(({ key: e }) => e === t);
-		return n === Kn ? r?.frequency ?? void 0 : r?.channels[n];
-	}, m = (e, t, n) => t === Kn ? e.frequency !== null && bn(n) ? {
+		return n === qn ? r?.frequency ?? void 0 : r?.channels[n];
+	}, m = (e, t, n) => t === qn ? e.frequency !== null && xn(n) ? {
 		...e,
 		frequency: n
 	} : e : e.channels[t] !== void 0 && typeof n == "boolean" ? {
@@ -1633,7 +1633,7 @@ function Jn() {
 			...e.channels,
 			[t]: n
 		}
-	} : e, h = (e, { category: t, channel: n }, r) => t === null ? n === qn ? e.notificationHours !== null && typeof r == "object" ? {
+	} : e, h = (e, { category: t, channel: n }, r) => t === null ? n === Jn ? e.notificationHours !== null && typeof r == "object" ? {
 		...e,
 		notificationHours: r
 	} : e : typeof r == "boolean" ? {
@@ -1645,12 +1645,12 @@ function Jn() {
 	} : e : {
 		...e,
 		categories: e.categories.map((e) => e.key === t ? m(e, n, r) : e)
-	}, g = ({ category: e, channel: t }, n) => e === null ? t === qn ? {
+	}, g = ({ category: e, channel: t }, n) => e === null ? t === Jn ? {
 		notificationHours: n,
-		timezone: Un()
-	} : { channels: { [t]: n } } : t === Kn ? {
+		timezone: Wn()
+	} : { channels: { [t]: n } } : t === qn ? {
 		frequencies: { [e]: n },
-		timezone: Un()
+		timezone: Wn()
 	} : { preferences: { [e]: { [t]: n } } }, _ = (e) => {
 		u = {
 			...u,
@@ -1662,7 +1662,7 @@ function Jn() {
 	}), y = async (i, c) => {
 		let u = r, d = s.get(c).value;
 		try {
-			let t = Tn(await e.request("post", `${n}/preferences`, g(i, d)));
+			let t = En(await e.request("post", `${n}/preferences`, g(i, d)));
 			if (u !== r) return;
 			o = h(o, i, (t && p(t, i)) ?? d), l.set(c, {
 				cell: i,
@@ -1672,7 +1672,7 @@ function Jn() {
 			if (u !== r) return;
 			t?.(e);
 		}
-		(Gn(s.get(c)?.value, d) || Gn(s.get(c)?.value, p(o, i))) && s.delete(c), v(), s.has(c) && await y(i, c);
+		(Kn(s.get(c)?.value, d) || Kn(s.get(c)?.value, p(o, i))) && s.delete(c), v(), s.has(c) && await y(i, c);
 	}, b = (e, t, n) => {
 		let i = {
 			category: e,
@@ -1702,7 +1702,7 @@ function Jn() {
 			else {
 				_({ status: "loading" });
 				try {
-					let t = Tn(await e.request("get", `${n}/preferences`));
+					let t = En(await e.request("get", `${n}/preferences`));
 					if (s !== r || c !== i) return;
 					if (!t) {
 						_({ status: "error" });
@@ -1732,36 +1732,36 @@ function Jn() {
 		},
 		setFrequency(t, r) {
 			let i = u.categories.find(({ key: e }) => e === t);
-			return !e || n === void 0 || !i || i.frequency === null || i.frequency === r || !u.frequencies.includes(r) ? Promise.resolve() : b(t, Kn, r);
+			return !e || n === void 0 || !i || i.frequency === null || i.frequency === r || !u.frequencies.includes(r) ? Promise.resolve() : b(t, qn, r);
 		},
 		setNotificationHours(t) {
 			let r = u.notificationHours;
 			if (!e || n === void 0 || r === null) return Promise.resolve();
-			let i = _n.map((e) => [e, t.days?.[e] ?? r.days[e]]);
-			if (!i.every(([, e]) => Array.isArray(e) && e.every(xn)) || i.every(([, e]) => e.length === 0)) return Promise.resolve();
+			let i = vn.map((e) => [e, t.days?.[e] ?? r.days[e]]);
+			if (!i.every(([, e]) => Array.isArray(e) && e.every(Sn)) || i.every(([, e]) => e.length === 0)) return Promise.resolve();
 			let a = {
 				enabled: t.enabled ?? r.enabled,
-				days: Object.fromEntries(i.map(([e, t]) => [e, Sn(t)]))
+				days: Object.fromEntries(i.map(([e, t]) => [e, Cn(t)]))
 			};
-			return Gn(a, r) ? Promise.resolve() : b(null, qn, a);
+			return Kn(a, r) ? Promise.resolve() : b(null, Jn, a);
 		},
 		reset(e) {
 			r++, i++, o = {
 				channels: [],
 				categories: [],
 				notificationHours: null
-			}, s.clear(), c.clear(), l.clear(), n = e, _(vn), d.size > 0 && e !== void 0 && x.load(e);
+			}, s.clear(), c.clear(), l.clear(), n = e, _(yn), d.size > 0 && e !== void 0 && x.load(e);
 		}
 	};
 	return x;
 }
-var Yn = /* @__PURE__ */ "title.category.toggle.locked.global.globalDescription.frequency.frequencyLabel.frequencyInstant.frequencyHourly.frequencyDaily.frequencyWeekly.pushDevice.pushOff.pushOn.pushTurnOn.pushTurnOff.pushTurningOn.pushTurningOff.pushBlocked.pushHomeScreen.pushInsecure.pushBrave.pushFailed.pushFailedOff.pushRetry.pushDevices.pushDeviceName.pushDeviceUnknown.pushDeviceActive.pushDeviceRemove.pushDeviceRemoveLabel.notificationHours.notificationHoursDescription.notificationHoursStart.notificationHoursEnd.notificationHoursDay.notificationHoursOff.notificationHoursAdd.notificationHoursAddLabel.notificationHoursRemove.notificationHoursRemoveLabel.empty.loading.error.retry".split("."), Xn = Xe("preferences_", Yn), Zn = {
+var Xn = /* @__PURE__ */ "title.category.toggle.locked.global.globalDescription.frequency.frequencyLabel.frequencyInstant.frequencyHourly.frequencyDaily.frequencyWeekly.pushDevice.pushOff.pushOn.pushTurnOn.pushTurnOff.pushTurningOn.pushTurningOff.pushBlocked.pushHomeScreen.pushInsecure.pushBrave.pushFailed.pushFailedOff.pushRetry.pushDevices.pushDeviceName.pushDeviceUnknown.pushDeviceActive.pushDeviceRemove.pushDeviceRemoveLabel.notificationHours.notificationHoursDescription.notificationHoursStart.notificationHoursEnd.notificationHoursDay.notificationHoursOff.notificationHoursAdd.notificationHoursAddLabel.notificationHoursRemove.notificationHoursRemoveLabel.empty.loading.error.retry".split("."), Zn = Ze("preferences_", Xn), Qn = {
 	instant: "frequencyInstant",
 	hourly: "frequencyHourly",
 	daily: "frequencyDaily",
 	weekly: "frequencyWeekly"
-}, Qn = (e) => Ze("preferences_", Yn, e), $n = Jn();
-function er(e, t, n, r) {
+}, $n = (e) => Qe("preferences_", Xn, e), er = Yn();
+function tr(e, t, n, r) {
 	let i = t.some(({ frequency: e }) => e !== null);
 	return {
 		hasGlobalSwitches: e.some(({ globalSwitch: e }) => e),
@@ -1769,15 +1769,15 @@ function er(e, t, n, r) {
 		columns: e.length + (i ? 2 : 1),
 		frequencyOptions: n.map((e) => ({
 			value: e,
-			label: Je(r[Zn[e]])
+			label: Je(r[Qn[e]])
 		}))
 	};
 }
-function tr(e, t, n) {
-	An(e, t, n) || $n.set(e.key, t.key, !e.channels[t.key]);
+function nr(e, t, n) {
+	jn(e, t, n) || er.set(e.key, t.key, !e.channels[t.key]);
 }
 // ../js/push.ts
-var nr = {
+var rr = {
 	available: !1,
 	supported: !1,
 	permission: "default",
@@ -1787,11 +1787,11 @@ var nr = {
 	request: null,
 	devices: null
 };
-function rr(e) {
+function ir(e) {
 	return !e.available || e.reason === "unsupported" ? null : e.busy ? "busy" : e.reason ?? (e.subscribed ? "on" : "off");
 }
-function ir(e) {
-	let t = rr(e), n = e.request?.action ?? "subscribe", r = n === "unsubscribe";
+function ar(e) {
+	let t = ir(e), n = e.request?.action ?? "subscribe", r = n === "unsubscribe";
 	switch (t) {
 		case null: return null;
 		case "off": return {
@@ -1864,39 +1864,39 @@ function ir(e) {
 		};
 	}
 }
-function ar(e) {
-	return !W(e) || typeof e.publicKey != "string" || e.publicKey === "" || typeof e.worker != "string" || e.worker === "" ? null : {
+function or(e) {
+	return !G(e) || typeof e.publicKey != "string" || e.publicKey === "" || typeof e.worker != "string" || e.worker === "" ? null : {
 		publicKey: e.publicKey,
 		worker: e.worker,
 		subscribed: e.subscribed === !0
 	};
 }
-var or = (e) => typeof e == "string" && e !== "" ? e : null;
-function sr(e) {
-	if (W(e) && Array.isArray(e.devices)) return e.devices.flatMap((e) => W(e) && typeof e.id == "number" && typeof e.activeAt == "string" ? [{
+var sr = (e) => typeof e == "string" && e !== "" ? e : null;
+function cr(e) {
+	if (G(e) && Array.isArray(e.devices)) return e.devices.flatMap((e) => G(e) && typeof e.id == "number" && typeof e.activeAt == "string" ? [{
 		id: e.id,
-		browser: or(e.browser),
-		platform: or(e.platform),
+		browser: sr(e.browser),
+		platform: sr(e.platform),
 		activeAt: e.activeAt,
 		current: e.current === !0
 	}] : []);
 }
-function cr(e) {
+function lr(e) {
 	let t = e.replaceAll("-", "+").replaceAll("_", "/"), n = atob(t.padEnd(t.length + (4 - t.length % 4) % 4, "="));
 	return Uint8Array.from(n, (e) => e.charCodeAt(0));
 }
-function lr(e, t) {
+function ur(e, t) {
 	let n = e.options?.applicationServerKey;
 	if (!n) return !0;
 	let r = new Uint8Array(n);
 	return r.length === t.length && r.every((e, n) => e === t[n]);
 }
-var ur = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1, dr = () => navigator.standalone === !0 || window.matchMedia?.("(display-mode: standalone)").matches === !0;
-function fr() {
-	return window.isSecureContext ? navigator.serviceWorker !== void 0 && "PushManager" in window && typeof Notification == "function" ? null : ur() && !dr() ? "home-screen" : "unsupported" : "insecure";
+var dr = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1, fr = () => navigator.standalone === !0 || window.matchMedia?.("(display-mode: standalone)").matches === !0;
+function pr() {
+	return window.isSecureContext ? navigator.serviceWorker !== void 0 && "PushManager" in window && typeof Notification == "function" ? null : dr() && !fr() ? "home-screen" : "unsupported" : "insecure";
 }
-var pr = () => "brave" in navigator, mr = () => typeof Notification == "function" ? Notification.permission : "default", hr = (e) => new URL("./", new URL(e, window.location.href)).href;
-function gr(e) {
+var mr = () => "brave" in navigator, hr = () => typeof Notification == "function" ? Notification.permission : "default", gr = (e) => new URL("./", new URL(e, window.location.href)).href;
+function _r(e) {
 	let t = e.installing ?? e.waiting;
 	return e.active || !t ? e.active ? Promise.resolve(e) : Promise.reject(/* @__PURE__ */ Error("The service worker did not install.")) : new Promise((n, r) => {
 		let i = () => {
@@ -1905,8 +1905,8 @@ function gr(e) {
 		t.addEventListener("statechange", i);
 	});
 }
-function _r() {
-	let e, t, n, r, i, a = 0, o = null, s = null, c = "unsupported", l = "default", u = !1, d, f = null, p = !1, m = Promise.resolve(), h = null, g = /* @__PURE__ */ new Set(), _ = null, v = 0, y = nr, b = /* @__PURE__ */ new Set(), x = () => f?.status === "pending", S = () => {
+function vr() {
+	let e, t, n, r, i, a = 0, o = null, s = null, c = "unsupported", l = "default", u = !1, d, f = null, p = !1, m = Promise.resolve(), h = null, g = /* @__PURE__ */ new Set(), _ = null, v = 0, y = rr, b = /* @__PURE__ */ new Set(), x = () => f?.status === "pending", S = () => {
 		let e = s !== null, t = c === null, n = {
 			available: e,
 			supported: t,
@@ -1922,28 +1922,28 @@ function _r() {
 		let t = m.then(e);
 		return m = t.catch(() => {}), t;
 	}, w = () => t?.getSnapshot().url, T = async (e) => {
-		let t = hr(e.worker), n = await navigator.serviceWorker.getRegistration(t);
+		let t = gr(e.worker), n = await navigator.serviceWorker.getRegistration(t);
 		return n?.scope === t ? n : void 0;
 	}, E = async (e, t) => {
 		let n = new URL(e.worker, window.location.href).href;
-		return gr(t?.active?.scriptURL === n ? t : await navigator.serviceWorker.register(n, { scope: hr(e.worker) }));
+		return _r(t?.active?.scriptURL === n ? t : await navigator.serviceWorker.register(n, { scope: gr(e.worker) }));
 	}, D = (t, n, r) => t === a ? e.request("post", `${w()}/${n}`, r) : Promise.reject(/* @__PURE__ */ Error("Another user signed in.")), O = async (e, t, n = !1) => {
 		let r = await D(e, "push/subscribe", {
 			...t.toJSON(),
 			...n ? { refresh: !0 } : {}
 		});
-		if (n && W(r) && r.subscribed === !1) return !1;
-		if (!W(r) || r.subscribed !== !0) throw Error("The push endpoint did not save the subscription.");
+		if (n && G(r) && r.subscribed === !1) return !1;
+		if (!G(r) || r.subscribed !== !0) throw Error("The push endpoint did not save the subscription.");
 		return !0;
 	}, k = async (e, t, n, r = !1) => {
-		let i = cr(n.publicKey), a, o;
+		let i = lr(n.publicKey), a, o;
 		try {
-			a = await t.pushManager.getSubscription(), a && !lr(a, i) && (await a.unsubscribe(), a = null), a ??= o = await t.pushManager.subscribe({
+			a = await t.pushManager.getSubscription(), a && !ur(a, i) && (await a.unsubscribe(), a = null), a ??= o = await t.pushManager.subscribe({
 				userVisibleOnly: !0,
 				applicationServerKey: i
 			});
 		} catch (e) {
-			throw pr() ? Object.assign(/* @__PURE__ */ Error("Brave could not subscribe."), {
+			throw mr() ? Object.assign(/* @__PURE__ */ Error("Brave could not subscribe."), {
 				brave: !0,
 				cause: e
 			}) : e;
@@ -1954,7 +1954,7 @@ function _r() {
 			throw await o?.unsubscribe().catch(() => {}), e;
 		}
 		return !0;
-	}, A = (e) => W(e) && e.brave === !0 ? "brave" : "failed", j = () => {
+	}, A = (e) => G(e) && e.brave === !0 ? "brave" : "failed", j = () => {
 		if (p || s === null || c !== null || l !== "granted" || !e) return;
 		p = !0;
 		let t = a, n = s;
@@ -1967,7 +1967,7 @@ function _r() {
 			};
 			try {
 				let i = await E(n, e), a = await i.pushManager.getSubscription();
-				if (a && lr(a, cr(n.publicKey))) {
+				if (a && ur(a, lr(n.publicKey))) {
 					n.subscribed && !await O(t, a, !0).catch(() => !0) && (await a.unsubscribe().catch(() => {}), r());
 					return;
 				}
@@ -1985,7 +1985,7 @@ function _r() {
 		if (s === null || !e) return;
 		let t = a, n = ++v;
 		try {
-			let r = sr(await e.request("get", `${w()}/push/devices`));
+			let r = cr(await e.request("get", `${w()}/push/devices`));
 			t === a && n === v && r && (h = r, M());
 		} catch {}
 	}, P = () => {
@@ -1996,34 +1996,34 @@ function _r() {
 		let e = t.getSnapshot(), n = e.url === void 0 ? void 0 : e.user ?? "";
 		n !== i && (i = n, F());
 		let r = t.pushSettings();
-		r !== o && (o = r, s = ar(r), s === null ? (u = !1, d = void 0, f = x() ? f : null) : s.subscribed !== d && (u = d = s.subscribed)), l = mr(), S(), j();
+		r !== o && (o = r, s = or(r), s === null ? (u = !1, d = void 0, f = x() ? f : null) : s.subscribed !== d && (u = d = s.subscribed)), l = hr(), S(), j();
 	}, L = () => {
-		l = mr(), S(), j();
+		l = hr(), S(), j();
 	}, R = (t) => {
 		let r = t.data;
-		if (W(r) && r.type === "inertiaui-notifications:shown") {
-			let e = typeof r.tag == "string" ? sn(r.tag) : void 0;
-			e !== void 0 && n?.(e) && z([on(e)]);
+		if (G(r) && r.type === "inertiaui-notifications:shown") {
+			let e = typeof r.tag == "string" ? cn(r.tag) : void 0;
+			e !== void 0 && n?.(e) && z([sn(e)]);
 			return;
 		}
-		if (!W(r) || r.type !== "inertiaui-notifications:visit") return;
-		let i = me(r.url);
+		if (!G(r) || r.type !== "inertiaui-notifications:visit") return;
+		let i = pe(r.url);
 		i !== void 0 && (t.ports[0]?.postMessage(!0), e && xe(i) ? e.visit(i, {}) : window.location.assign(i));
 	}, z = async (e, t, n = null) => {
 		if (!(s === null || c !== null || e !== null && e.length === 0)) try {
 			let r = await T(s);
 			if (!r) return;
 			let i = (e) => typeof e.timestamp != "number" || t === void 0 || e.timestamp <= t, a = (e) => {
-				let t = W(e.data) ? e.data.context : void 0;
+				let t = G(e.data) ? e.data.context : void 0;
 				return n === null || t === void 0 || t === n;
 			};
-			(e === null ? (await r.getNotifications()).filter((e) => sn(e.tag) !== void 0 && i(e) && a(e)) : (await Promise.all(e.map((e) => r.getNotifications({ tag: e })))).flat()).forEach((e) => e.close());
+			(e === null ? (await r.getNotifications()).filter((e) => cn(e.tag) !== void 0 && i(e) && a(e)) : (await Promise.all(e.map((e) => r.getNotifications({ tag: e })))).flat()).forEach((e) => e.close());
 		} catch {}
 	}, B = (e) => {
 		switch (e.kind) {
-			case "item": return e.readAt !== null || e.archivedAt !== null ? z([on(e.id)]) : Promise.resolve();
-			case "items": return e.action === "read" || e.action === "archive" ? z(e.ids.map(on)) : Promise.resolve();
-			case "delete": return z(e.ids.map(on));
+			case "item": return e.readAt !== null || e.archivedAt !== null ? z([sn(e.id)]) : Promise.resolve();
+			case "items": return e.action === "read" || e.action === "archive" ? z(e.ids.map(sn)) : Promise.resolve();
+			case "delete": return z(e.ids.map(sn));
 			case "read":
 			case "archive": return e.category === null && !(e.kind === "archive" && e.onlyRead) ? z(null, Date.parse(e.before), t?.context() ?? null) : Promise.resolve();
 			default: return Promise.resolve();
@@ -2036,7 +2036,7 @@ function _r() {
 		getSnapshot: () => y,
 		connect(i, a, o, s) {
 			if (e = i, t) return;
-			t = a, n = o, r = s, c = fr(), c === null && (navigator.serviceWorker.addEventListener("message", R), navigator.serviceWorker.startMessages(), navigator.permissions?.query({ name: "notifications" }).then((e) => e.addEventListener("change", L)).catch(() => {}), document.addEventListener("visibilitychange", L));
+			t = a, n = o, r = s, c = pr(), c === null && (navigator.serviceWorker.addEventListener("message", R), navigator.serviceWorker.startMessages(), navigator.permissions?.query({ name: "notifications" }).then((e) => e.addEventListener("change", L)).catch(() => {}), document.addEventListener("visibilitychange", L));
 			let l = (e) => void B(e);
 			a.onChange(l), a.onSaved(({ change: e }) => l(e)), a.subscribe(I), I();
 		},
@@ -2046,7 +2046,7 @@ function _r() {
 			f = {
 				action: "subscribe",
 				status: "pending"
-			}, S(), l = Notification.permission === "default" ? await Notification.requestPermission().catch(mr) : Notification.permission, t === a && (l === "granted" && (p = !0, await C(async () => {
+			}, S(), l = Notification.permission === "default" ? await Notification.requestPermission().catch(hr) : Notification.permission, t === a && (l === "granted" && (p = !0, await C(async () => {
 				if (t === a) try {
 					await k(t, await E(n, await T(n)), n), t === a && (u = !0, P());
 				} catch (e) {
@@ -2089,11 +2089,11 @@ function _r() {
 			}
 			g.delete(e), M();
 		},
-		close: (e) => z(e.map(on))
+		close: (e) => z(e.map(sn))
 	};
 }
-var vr = _r();
-function yr(e, t, n, r) {
+var yr = vr();
+function br(e, t, n, r) {
 	return (e ?? []).filter((e) => !e.current).map((e) => {
 		let i = e.browser ?? Je(t.pushDeviceUnknown), a = e.platform === null ? i : Je(t.pushDeviceName, {
 			browser: i,
@@ -2102,28 +2102,28 @@ function yr(e, t, n, r) {
 		return {
 			id: e.id,
 			name: a,
-			active: Je(t.pushDeviceActive, { time: Gt(e.activeAt, n, r) }),
+			active: Je(t.pushDeviceActive, { time: Kt(e.activeAt, n, r) }),
 			removeLabel: Je(t.pushDeviceRemoveLabel, { device: a })
 		};
 	});
 }
-function br(e) {
+function xr(e) {
 	let t = e?.button;
-	t && e?.state !== "busy" && (t.action === "subscribe" ? vr.enable() : vr.disable());
+	t && e?.state !== "busy" && (t.action === "subscribe" ? yr.enable() : yr.disable());
 }
 // ../js/toastStore.ts
-var xr = 1e3;
-function Sr({ title: e, description: t }) {
+var Sr = 1e3;
+function Cr({ title: e, description: t }) {
 	let n = e.length + (t?.length ?? 0);
 	return Math.min(Math.max(2e3 + 60 * n, 5e3), 12e3);
 }
-function Cr(e, t = {}) {
-	return typeof t.duration == "function" ? t.duration(e) : e.type === "loading" || e.actions?.some((e) => !e.altText) || e.type === "error" && t.persistentErrors !== !1 ? null : typeof t.duration == "number" ? t.duration : e.type === "warning" ? Math.max(Sr(e), 8e3) : Sr(e);
+function wr(e, t = {}) {
+	return typeof t.duration == "function" ? t.duration(e) : e.type === "loading" || e.actions?.some((e) => !e.altText) || e.type === "error" && t.persistentErrors !== !1 ? null : typeof t.duration == "number" ? t.duration : e.type === "warning" ? Math.max(Cr(e), 8e3) : Cr(e);
 }
-function wr(e) {
+function Tr(e) {
 	return (e.type === "error" ? 0 : e.type === "warning" ? 2 : 4) + (e.actions.length > 0 ? 0 : 1);
 }
-var Tr = (e) => e === void 0 || Number.isNaN(e) ? void 0 : Math.min(Math.max(e, 0), 1), Er = (e) => [...e.action ? [e.action] : [], ...e.actions ?? []], Dr = {
+var Er = (e) => e === void 0 || Number.isNaN(e) ? void 0 : Math.min(Math.max(e, 0), 1), Dr = (e) => [...e.action ? [e.action] : [], ...e.actions ?? []], Or = {
 	duration: !0,
 	persistentErrors: !0,
 	durationScale: !0,
@@ -2133,7 +2133,7 @@ var Tr = (e) => e === void 0 || Number.isNaN(e) ? void 0 : Math.min(Math.max(e, 
 	dedupe: !0,
 	removeDelay: !0
 };
-function Or(e = {}) {
+function kr(e = {}) {
 	let t = {}, n = 0, r = 0, i = [], a = !1, o = /* @__PURE__ */ new Map(), s = /* @__PURE__ */ new Set(), c = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Set(), u = [], d = () => {
 		a && (a = !1, i = Array.from(o.values(), (e) => e.toast));
 		for (let e of l) e();
@@ -2142,7 +2142,7 @@ function Or(e = {}) {
 	}, f = (e, t) => {
 		e.toast = t, a = !0;
 	}, p = (e, n) => {
-		let r = n === void 0 ? Cr(e, t) : n;
+		let r = n === void 0 ? wr(e, t) : n;
 		return r === null || t.autoDismiss === !1 ? null : Math.round(r * (t.durationScale ?? 1));
 	}, m = (e) => {
 		e.handle !== void 0 && (clearTimeout(e.handle), e.handle = void 0, e.remaining -= Date.now() - e.startedAt);
@@ -2150,7 +2150,7 @@ function Or(e = {}) {
 		let { timer: t } = e;
 		if (!t) return;
 		let n = (c.get(e.toast.toaster ?? "") ?? 0) > 0, r = e.toast.state === "visible" && s.size === 0 && e.holds.size === 0 && e.toast.pendingAction === void 0 && n;
-		r && t.handle === void 0 ? (t.remaining = Math.max(t.remaining, Math.min(xr, t.duration)), t.startedAt = Date.now(), t.handle = setTimeout(() => E(e.toast.id, "timeout"), t.remaining)) : r || m(t);
+		r && t.handle === void 0 ? (t.remaining = Math.max(t.remaining, Math.min(Sr, t.duration)), t.startedAt = Date.now(), t.handle = setTimeout(() => E(e.toast.id, "timeout"), t.remaining)) : r || m(t);
 	}, g = (e) => {
 		e.timer && m(e.timer);
 		let { duration: t } = e.toast;
@@ -2178,7 +2178,7 @@ function Or(e = {}) {
 		let e = t.overflow === "hide" ? -1 : 1;
 		for (let t of o.values()) {
 			if (t.toast.state !== "queued") continue;
-			let n = _(t), r = n.filter((e) => e.toast.state === "visible").length, i = n.filter((e) => e.toast.state === "queued").sort((t, n) => wr(t.toast) - wr(n.toast) || e * (t.sequence - n.sequence));
+			let n = _(t), r = n.filter((e) => e.toast.state === "visible").length, i = n.filter((e) => e.toast.state === "queued").sort((t, n) => Tr(t.toast) - Tr(n.toast) || e * (t.sequence - n.sequence));
 			for (let e of i) {
 				if (r >= v()) break;
 				r++, f(e, {
@@ -2191,7 +2191,7 @@ function Or(e = {}) {
 		let n = _(e).filter((t) => t !== e && t.toast.state === "visible");
 		if (n.length < v()) return "visible";
 		if (t.overflow !== "drop-oldest" && t.overflow !== "hide") return "queued";
-		let r = n.reduce((e, t) => wr(t.toast) > wr(e.toast) ? t : e);
+		let r = n.reduce((e, t) => Tr(t.toast) > Tr(e.toast) ? t : e);
 		return t.overflow === "hide" ? (f(r, {
 			...r.toast,
 			state: "queued"
@@ -2201,7 +2201,7 @@ function Or(e = {}) {
 			type: n.type ?? "default",
 			title: t,
 			description: n.description,
-			actions: Er(n)
+			actions: Dr(n)
 		};
 		return {
 			id: e,
@@ -2214,14 +2214,14 @@ function Or(e = {}) {
 			toaster: n.toaster,
 			politeness: n.politeness,
 			data: n.data,
-			progress: Tr(n.progress),
+			progress: Er(n.progress),
 			onClose: n.onClose,
 			onRemove: n.onRemove,
 			...i
 		};
 	}, w = (e, n) => {
 		let r = n.type ?? "default";
-		if (!(t.dedupe === !1 || n.id !== void 0 || r === "loading" || Er(n).length > 0 || n.data !== void 0)) return [...o.values()].find(({ toast: t }) => t.state !== "closing" && t.actions.length === 0 && t.data === void 0 && t.toaster === n.toaster && t.type === r && t.title === e && t.description === n.description);
+		if (!(t.dedupe === !1 || n.id !== void 0 || r === "loading" || Dr(n).length > 0 || n.data !== void 0)) return [...o.values()].find(({ toast: t }) => t.state !== "closing" && t.actions.length === 0 && t.data === void 0 && t.toaster === n.toaster && t.type === r && t.title === e && t.description === n.description);
 	};
 	function T(e, t = {}) {
 		let i = t.id === void 0 ? void 0 : o.get(t.id);
@@ -2279,7 +2279,7 @@ function Or(e = {}) {
 			...c,
 			title: r ?? n.toast.title
 		};
-		"description" in t && (u.description = t.description), t.progress !== void 0 && (u.progress = Tr(t.progress)), (i !== void 0 || a !== void 0) && (u.actions = Er({
+		"description" in t && (u.description = t.description), t.progress !== void 0 && (u.progress = Er(t.progress)), (i !== void 0 || a !== void 0) && (u.actions = Dr({
 			action: i,
 			actions: a
 		})), "duration" in t && (n.requested = t.duration), l && (u.duration = p(u, n.requested), u.revision++);
@@ -2338,7 +2338,7 @@ function Or(e = {}) {
 			};
 		},
 		configure(e) {
-			let n = Object.entries(e).filter(([e, t]) => t !== void 0 && e in Dr);
+			let n = Object.entries(e).filter(([e, t]) => t !== void 0 && e in Or);
 			t = {
 				...t,
 				...Object.fromEntries(n)
@@ -2348,11 +2348,11 @@ function Or(e = {}) {
 	return O.configure(e), O;
 }
 // ../js/toast.ts
-var Q = Or(), kr = 0;
-Q.subscribe(() => kr++);
-var Ar = () => kr, jr = 0;
-function Mr() {
-	let e = `scope-${++jr}:`, t = /* @__PURE__ */ new Map();
+var Q = kr(), Ar = 0;
+Q.subscribe(() => Ar++);
+var jr = () => Ar, Mr = 0;
+function Nr() {
+	let e = `scope-${++Mr}:`, t = /* @__PURE__ */ new Map();
 	return {
 		pause(n = "manual", r) {
 			t.set(JSON.stringify([n, r ?? null]), [n, r]), Q.pause(e + n, r);
@@ -2365,22 +2365,22 @@ function Mr() {
 		}
 	};
 }
-var Nr = ue, Pr, Fr = "requested", Ir, Lr, Rr, zr = ge((e, t) => {
-	let n = t.id === void 0 ? void 0 : sn(t.id);
-	n !== void 0 && Ht.panelOpen() ? Ht.loadArrival(n).then((e) => e && Zr(e)) : Q.add(e, t);
-}), Br = (e) => zr(_e(e, Nr)), Vr = typeof window < "u", Hr, Ur = [
+var Pr = ue, Fr, Ir = "requested", Lr, Rr, zr, Br = ge((e, t) => {
+	let n = t.id === void 0 ? void 0 : cn(t.id);
+	n !== void 0 && Ut.panelOpen() ? Ut.loadArrival(n).then((e) => e && Qr(e)) : Q.add(e, t);
+}), Vr = (e) => Br(_e(e, Pr)), Hr = typeof window < "u", Ur, Wr = [
 	403,
 	419,
 	429,
 	"5xx",
 	"network"
 ];
-function Wr(e) {
+function Gr(e) {
 	let t = (t) => {
 		let n = e(t);
 		return n === void 0 ? "" : Je(n);
 	};
-	return Object.fromEntries(Ur.map((e) => {
+	return Object.fromEntries(Wr.map((e) => {
 		let n = t(`error_toast_${e}`), r = t(`error_toast_${e}_description`);
 		return [e, r === "" ? { title: n } : {
 			title: n,
@@ -2388,132 +2388,132 @@ function Wr(e) {
 		}];
 	}));
 }
-var Gr = Wr((e) => We[e]), Kr = () => Pr && {
-	...Wr(qe),
-	...Pr
+var Kr = Gr((e) => We[e]), qr = () => Fr && {
+	...Gr(qe),
+	...Fr
 };
-function qr(e, t) {
+function Jr(e, t) {
 	return (t[e] ?? (e >= 500 ? t["5xx"] : void 0)) || void 0;
 }
-function Jr(e, t) {
+function Yr(e, t) {
 	let { code: n, response: r } = e ?? {};
 	if (n === "ERR_NETWORK") return t.network || void 0;
 	if (n !== "ERR_HTTP_RESPONSE" || r?.status === void 0) return;
 	let { status: i, headers: a } = r;
-	if (!(a["x-inertia"] || a["x-inertia-location"] || i === 409 && a["x-inertia-redirect"] || a["x-inertiaui-toasts"])) return qr(i, t);
+	if (!(a["x-inertia"] || a["x-inertia-location"] || i === 409 && a["x-inertia-redirect"] || a["x-inertiaui-toasts"])) return Jr(i, t);
 }
-var Yr = () => ({
-	label: J("inbox_toast_view"),
-	altText: J("inbox_toast_view_alt")
-}), Xr = (e, { title: t, options: n }, r) => {
+var Xr = () => ({
+	label: Ye("inbox_toast_view"),
+	altText: Ye("inbox_toast_view_alt")
+}), Zr = (e, { title: t, options: n }, r) => {
 	let i = (e, t) => (e ?? void 0) === (t ?? void 0), a = (e) => r.actions.length > 0 ? JSON.stringify([
 		e?.label,
 		e?.method,
 		e?.href
 	]) : JSON.stringify([e?.href]), o = n.actions ?? [];
 	return i(e.type, n.type) && i(e.title, t) && i(e.description, n.description) && i(e.icon, n.icon) && i(e.image, n.image) && e.actions.length === o.length && o.every((t, n) => a(t) === a(e.actions[n]));
-}, Zr = (e) => {
-	let t = cn(e, Fr, Yr());
+}, Qr = (e) => {
+	let t = ln(e, Ir, Xr());
 	if (!t) return;
-	typeof document < "u" && document.visibilityState === "visible" && vr.close([e.id]);
+	typeof document < "u" && document.visibilityState === "visible" && yr.close([e.id]);
 	let n = Q.getSnapshot().find((e) => e.id === t.options.id && e.state !== "closing");
-	n ? Xr(n, t, e) || Q.add(t.title, t.options) : Ht.panelOpen() || Q.add(t.title, t.options);
-}, Qr = (e) => document.visibilityState === "visible" && Q.getSnapshot().some((t) => t.id === on(e) && t.state !== "closing"), $r = () => Q.getSnapshot().filter((e) => sn(e.id) !== void 0 && e.pendingAction === void 0).forEach((e) => Q.dismiss(e.id)), ei = (e) => {
-	e.kind === "delete" ? e.ids.forEach((e) => Q.dismiss(on(e))) : e.kind === "update" && Q.update(on(e.item.id), ln(e.item, Yr()));
-}, ti = (e) => {
-	let t = sn(e);
+	n ? Zr(n, t, e) || Q.add(t.title, t.options) : Ut.panelOpen() || Q.add(t.title, t.options);
+}, $r = (e) => document.visibilityState === "visible" && Q.getSnapshot().some((t) => t.id === sn(e) && t.state !== "closing"), ei = () => Q.getSnapshot().filter((e) => cn(e.id) !== void 0 && e.pendingAction === void 0).forEach((e) => Q.dismiss(e.id)), ti = (e) => {
+	e.kind === "delete" ? e.ids.forEach((e) => Q.dismiss(sn(e))) : e.kind === "update" && Q.update(sn(e.item.id), un(e.item, Xr()));
+}, ni = (e) => {
+	let t = cn(e);
 	t !== void 0 && X.markAsRead(t);
-}, ni = (e, t, n) => {
-	let r = sn(e);
-	return r === void 0 || n.result === void 0 ? void 0 : Ht.completer(r, t);
+}, ri = (e, t, n) => {
+	let r = cn(e);
+	return r === void 0 || n.result === void 0 ? void 0 : Ut.completer(r, t);
 };
-function ri(e, t = {}) {
-	if (Nr = t.flashKey ?? Nr, Q.configure(t), Fr = t.inbox?.arrivalToasts ?? Fr, Ir = t.inbox?.onArrival ?? Ir, t.errorToasts !== void 0 && (Pr = t.errorToasts === !1 ? void 0 : t.errorToasts === !0 ? {} : t.errorToasts), Vr) {
-		if (!Hr) {
-			Hr = e;
+function ii(e, t = {}) {
+	if (Pr = t.flashKey ?? Pr, Q.configure(t), Ir = t.inbox?.arrivalToasts ?? Ir, Lr = t.inbox?.onArrival ?? Lr, t.errorToasts !== void 0 && (Fr = t.errorToasts === !1 ? void 0 : t.errorToasts === !0 ? {} : t.errorToasts), Hr) {
+		if (!Ur) {
+			Ur = e;
 			let t = (e) => (t) => {
-				let n = Kr();
-				n && Jr(t, n) || Q.add(e(), { type: "error" });
+				let n = qr();
+				n && Yr(t, n) || Q.add(e(), { type: "error" });
 			};
-			X.connect(e, { onFailure: t(() => J("inbox_update_failed")) }), $n.connect(e, { onFailure: t(() => J("preferences_save_failed")) });
+			X.connect(e, { onFailure: t(() => Ye("inbox_update_failed")) }), er.connect(e, { onFailure: t(() => Ye("preferences_save_failed")) });
 			let n = ({ url: e, user: t }) => e === void 0 ? void 0 : t ?? "", r = n(X.getSnapshot()), i = r !== void 0;
 			X.subscribe(() => {
 				let e = n(X.getSnapshot());
-				e !== r && (i && $n.reset(X.getSnapshot().url), i ||= e !== void 0, r = e);
-			}), ii(e), X.onArrival((e) => Ir?.(e)), X.onChange(ei), Ht.onPanelOpened($r), Lr = rn(Ht, e, Zr), Rr = hn(X), vr.connect(e, Ht, Qr, t(() => J("preferences_push_device_remove_failed")));
+				e !== r && (i && er.reset(X.getSnapshot().url), i ||= e !== void 0, r = e);
+			}), ai(e), X.onArrival((e) => Lr?.(e)), X.onChange(ti), Ut.onPanelOpened(ei), Rr = an(Ut, e, Qr), zr = gn(X), yr.connect(e, Ut, $r, t(() => Ye("preferences_push_device_remove_failed")));
 		}
-		X.connect(Hr, { prop: t.inbox?.prop }), Lr?.configure({
+		X.connect(Ur, { prop: t.inbox?.prop }), Rr?.configure({
 			echo: t.inbox?.echo,
 			poll: t.inbox?.poll
-		}), Rr?.configure(t.inbox ?? {});
+		}), zr?.configure(t.inbox ?? {});
 	}
 }
-function ii(e) {
-	e.onFlash(Br), e.onNavigate((e, t) => X.sync(e, t)), e.onRequest((e) => xe(e.url) ? {
+function ai(e) {
+	e.onFlash(Vr), e.onNavigate((e, t) => X.sync(e, t)), e.onRequest((e) => xe(e.url) ? {
 		...e.headers,
 		[de]: "1"
 	} : e.headers), e.onResponse((e) => {
-		Br(ye(e)), zr(ve(e.headers));
+		Vr(ye(e)), Br(ve(e.headers));
 	}), e.onError((e) => {
 		let t = e?.response;
-		t?.headers && zr(ve(t.headers));
-		let n = Kr(), r = n && Jr(e, n);
+		t?.headers && Br(ve(t.headers));
+		let n = qr(), r = n && Yr(e, n);
 		r && Q.add(r.title, {
 			type: "error",
 			description: r.description
 		});
 	}), e.onHttpException((e) => {
-		let t = Kr();
-		return t && e.status !== void 0 && !e.headers["x-inertia"] && qr(e.status, t) ? !1 : void 0;
+		let t = qr();
+		return t && e.status !== void 0 && !e.headers["x-inertia"] && Jr(e.status, t) ? !1 : void 0;
 	});
 	let t = () => document.visibilityState === "hidden" ? Q.pause("hidden") : Q.resume("hidden");
 	document.addEventListener("visibilitychange", t), t(), window.addEventListener("blur", () => Q.pause("blur")), window.addEventListener("focus", () => Q.resume("blur"));
 }
-var ai = /* @__PURE__ */ new Map();
-function oi(e, t) {
+var oi = /* @__PURE__ */ new Map();
+function si(e, t) {
 	let n = Q.getSnapshot().find((t) => t.id === e), r = n?.actions[t];
 	if (!n || !r || n.state === "closing" || n.pendingAction !== void 0) return;
-	ti(e);
-	let i = ni(e, t, r), a = {}, o = () => {
+	ni(e);
+	let i = ri(e, t, r), a = {}, o = () => {
 		r.keepOpen ? Q.setPendingAction(e, void 0) : Q.dismiss(e, "action");
-	}, s = Ae(r, n, Hr, (n) => {
-		ai.get(e) === a && (ai.delete(e), Q.getSnapshot().find((t) => t.id === e)?.pendingAction === t && (n ? o() : Q.setPendingAction(e, void 0)));
+	}, s = Ae(r, n, Ur, (n) => {
+		oi.get(e) === a && (oi.delete(e), Q.getSnapshot().find((t) => t.id === e)?.pendingAction === t && (n ? o() : Q.setPendingAction(e, void 0)));
 	}, i);
-	s === "pending" ? (ai.set(e, a), Q.setPendingAction(e, t)) : s === "done" && o();
+	s === "pending" ? (oi.set(e, a), Q.setPendingAction(e, t)) : s === "done" && o();
 }
-function si(e, t, n) {
+function ci(e, t, n) {
 	let r = Q.getSnapshot().find((t) => t.id === e)?.actions[t];
 	if (!r) return;
-	let i = be(r), a = ni(e, t, r);
+	let i = be(r), a = ri(e, t, r);
 	if (i !== void 0 && Te(r, i, n)) {
-		if (Oe(i, r, n, () => ti(e), a), Ce(n)) return;
+		if (Oe(i, r, n, () => ni(e), a), Ce(n)) return;
 		r.event && window.dispatchEvent(new CustomEvent(r.event, { detail: r.payload })), r.keepOpen || Q.dismiss(e, "action");
-	} else n.preventDefault(), oi(e, t);
+	} else n.preventDefault(), si(e, t);
 }
-var ci = (e, t) => Vr ? Q.add(e, t) : t?.id ?? "", li = (e) => (t, n) => ci(t, {
+var li = (e, t) => Hr ? Q.add(e, t) : t?.id ?? "", ui = (e) => (t, n) => li(t, {
 	...n,
 	type: e
-}), ui = (e, t, n, r) => {
+}), di = (e, t, n, r) => {
 	let { title: i, ...a } = typeof r == "string" ? { title: r } : r;
-	return ci(i, {
+	return li(i, {
 		...n,
 		type: t,
 		...a,
 		id: e
 	});
-}, di = (e, t, n, r, i) => {
-	r === void 0 ? Q.getSnapshot().some((t) => t.id === e && t.type === "loading") && Q.dismiss(e) : ui(e, t, n, typeof r == "function" ? r(i) : r);
-}, fi = 0, pi = Object.assign(ci, {
-	success: li("success"),
-	info: li("info"),
-	warning: li("warning"),
-	error: li("error"),
-	loading: li("loading"),
+}, fi = (e, t, n, r, i) => {
+	r === void 0 ? Q.getSnapshot().some((t) => t.id === e && t.type === "loading") && Q.dismiss(e) : di(e, t, n, typeof r == "function" ? r(i) : r);
+}, pi = 0, mi = Object.assign(li, {
+	success: ui("success"),
+	info: ui("info"),
+	warning: ui("warning"),
+	error: ui("error"),
+	loading: ui("loading"),
 	update: (e, t) => Q.update(e, t),
 	dismiss: (e) => Q.dismiss(e),
 	promise(e, { loading: t, success: n, error: r, ...i }) {
-		let a = ui(i.id ?? `iui-promise-${++fi}`, "loading", i, t), o = (typeof e == "function" ? e() : e).then((e) => (typeof Response < "u" && e instanceof Response && !e.ok ? di(a, "error", i, r, e) : di(a, "success", i, n, e), e), (e) => {
-			throw di(a, "error", i, r, e), e;
+		let a = di(i.id ?? `iui-promise-${++pi}`, "loading", i, t), o = (typeof e == "function" ? e() : e).then((e) => (typeof Response < "u" && e instanceof Response && !e.ok ? fi(a, "error", i, r, e) : fi(a, "success", i, n, e), e), (e) => {
+			throw fi(a, "error", i, r, e), e;
 		});
 		return o.catch(() => {}), {
 			id: a,
@@ -2521,21 +2521,21 @@ var ci = (e, t) => Vr ? Q.add(e, t) : t?.id ?? "", li = (e) => (t, n) => ci(t, {
 		};
 	},
 	track({ loading: e, success: t, error: n, ...r }, i) {
-		let a = i ?? {}, o = r.id ?? `iui-track-${++fi}`, s = !1;
+		let a = i ?? {}, o = r.id ?? `iui-track-${++pi}`, s = !1;
 		return {
 			...i,
 			onStart(t) {
-				s = !1, e !== void 0 && ui(o, "loading", r, e), a.onStart?.(t);
+				s = !1, e !== void 0 && di(o, "loading", r, e), a.onStart?.(t);
 			},
 			onProgress(t) {
 				let n = t?.progress;
 				e !== void 0 && n !== void 0 && Q.update(o, { progress: n }), a.onProgress?.(t);
 			},
 			onSuccess(e) {
-				s = !0, di(o, "success", r, t, e), a.onSuccess?.(e);
+				s = !0, fi(o, "success", r, t, e), a.onSuccess?.(e);
 			},
 			onError(e) {
-				s = !0, di(o, "error", r, n, e), a.onError?.(e);
+				s = !0, fi(o, "error", r, n, e), a.onError?.(e);
 			},
 			onFinish(e) {
 				s || Q.dismiss(o), a.onFinish?.(e);
@@ -2544,19 +2544,19 @@ var ci = (e, t) => Vr ? Q.add(e, t) : t?.id ?? "", li = (e) => (t, n) => ci(t, {
 	},
 	fromHeaders(e) {
 		let t = e instanceof Headers ? e.get(de) : e["x-inertiaui-toasts"] ?? e["X-InertiaUI-Toasts"];
-		Vr && t && zr(ve({ [de]: t }));
+		Hr && t && Br(ve({ [de]: t }));
 	}
-}), mi = ["F8"], hi = [
+}), hi = ["F8"], gi = [
 	"altKey",
 	"ctrlKey",
 	"metaKey",
 	"shiftKey"
-], gi = {
+], _i = {
 	altKey: "toaster_hotkey_alt",
 	ctrlKey: "toaster_hotkey_ctrl",
 	metaKey: "toaster_hotkey_meta",
 	shiftKey: "toaster_hotkey_shift"
-}, _i = {
+}, vi = {
 	width: "0",
 	height: "0",
 	margin: "0",
@@ -2566,31 +2566,31 @@ var ci = (e, t) => Vr ? Q.add(e, t) : t?.id ?? "", li = (e) => (t, n) => ci(t, {
 	background: "none",
 	color: "inherit",
 	"pointer-events": "auto"
-}, vi = 45, yi = .11;
-function bi(e) {
-	return e.map((e) => Object.hasOwn(gi, e) ? J(gi[e]) : e.replace(/^(Key|Digit)/, "")).join(J("toaster_hotkey_separator"));
-}
-function xi(e, t) {
-	let n = e ?? J("toaster_label");
-	return t.length > 0 ? J("toaster_label_with_hotkey", {
-		label: n,
-		hotkey: bi(t)
-	}) : n;
+}, yi = 45, bi = .11;
+function xi(e) {
+	return e.map((e) => Object.hasOwn(_i, e) ? Ye(_i[e]) : e.replace(/^(Key|Digit)/, "")).join(Ye("toaster_hotkey_separator"));
 }
 function Si(e, t) {
-	return e === void 0 ? J("toast_dismiss", { title: t.title }) : Je(e, { title: t.title });
+	let n = e ?? Ye("toaster_label");
+	return t.length > 0 ? Ye("toaster_label_with_hotkey", {
+		label: n,
+		hotkey: xi(t)
+	}) : n;
 }
-function Ci(e, t = {}) {
+function Ci(e, t) {
+	return e === void 0 ? Ye("toast_dismiss", { title: t.title }) : Je(e, { title: t.title });
+}
+function wi(e, t = {}) {
 	let n = Me(t, e) ?? qe(`toast_type_${e}`);
 	return n === void 0 ? "" : Je(n);
 }
-function wi(e, t = {}) {
-	let n = Ci(e.type, t), r = n ? `${n}: ${e.title}` : e.title, i = [/[.!?…]$/.test(r) ? r : `${r}.`];
+function Ti(e, t = {}) {
+	let n = wi(e.type, t), r = n ? `${n}: ${e.title}` : e.title, i = [/[.!?…]$/.test(r) ? r : `${r}.`];
 	e.description && i.push(e.description);
 	for (let t of e.actions) t.altText && i.push(t.altText);
 	return i.join(" ");
 }
-function Ti(e, t) {
+function Ei(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let r of [...e].reverse()) if (r.state !== "queued") {
 		let e = r.position ?? t;
@@ -2598,12 +2598,12 @@ function Ti(e, t) {
 	}
 	return ce.filter((e) => n.has(e)).map((e) => [e, n.get(e)]);
 }
-var Ei = 0;
-function Di(e, t, n) {
+var Di = 0;
+function Oi(e, t, n) {
 	let { region: r, host: i } = t, a = ne({
 		polite: t.polite,
 		assertive: t.assertive
-	}), o = /* @__PURE__ */ new Map(), s = /* @__PURE__ */ new Map(), c = /* @__PURE__ */ new Map(), l = ++Ei, u = {
+	}), o = /* @__PURE__ */ new Map(), s = /* @__PURE__ */ new Map(), c = /* @__PURE__ */ new Map(), l = ++Di, u = {
 		hover: `hover-${l}`,
 		focus: `focus-${l}`,
 		swipe: `swipe-${l}`
@@ -2613,11 +2613,11 @@ function Di(e, t, n) {
 			let r = Array.from(n.querySelectorAll(":scope > [data-toast-id]")).filter(C), i = 0;
 			n.dataset.expanded = String(t || n === d || n.contains(document.activeElement)), r.forEach((t, n) => {
 				let a = T(t);
-				t.style.setProperty("--toast-index", String(n)), t.style.setProperty("--toast-before", `${i}px`), t.style.setProperty("--toast-height", `${a}px`), t.style.zIndex = String(r.length - n), t.dataset.front = String(n === 0), t.dataset.overflow = String(n >= e), t !== g?.item && (delete t.dataset.swipeOut, t.style.removeProperty("--toast-swipe")), i += a;
+				t.style.setProperty("--toast-index", String(n)), t.style.setProperty("--toast-before", `${i}px`), t.style.setProperty("--toast-height", `${a}px`), t.style.zIndex = String(r.length - n), t.dataset.front = String(n === 0), t.dataset.overflow = String(n >= e), t !== g && (delete t.dataset.swipeOut, t.style.removeProperty("--toast-swipe")), i += a;
 			}), n.style.setProperty("--toast-count", String(r.length)), n.style.setProperty("--toast-visible", String(Math.max(1, Math.min(r.length, e)))), n.style.setProperty("--toast-front-height", `${r[0] ? T(r[0]) : 0}px`), n.style.setProperty("--toast-heights", `${i}px`);
 		}
 	}, D = typeof ResizeObserver == "function" ? new ResizeObserver(() => E()) : void 0, O = /* @__PURE__ */ new WeakSet(), k = () => {
-		let t = !se(), n = /* @__PURE__ */ new Set();
+		let t = !W(), n = /* @__PURE__ */ new Set();
 		for (let r of y()) {
 			let i = x(r.id)?.querySelector("[data-toast-progress]"), a = e.timer(r.id);
 			if (!i || !a) continue;
@@ -2668,120 +2668,102 @@ function Di(e, t, n) {
 		e.pointerType !== "touch" && R(e.relatedTarget) === null && L(null);
 	}, ee = (e) => {
 		let t = e.closest("[data-toast-list]")?.dataset.position ?? "";
-		return t.endsWith("right") ? "right" : t.endsWith("left") ? "left" : "both";
-	}, V = (e, t) => {
-		let n = ee(e);
-		return n === "both" || (n === "right" ? t > 0 : t < 0);
-	}, H = (e) => {
-		if (h = e.pointerType === "touch" ? "touch" : "pointer", g?.active) return;
-		let t = S(e.target), n = e.target instanceof Element && e.target.closest("a, button, input, select, textarea, [data-toast-no-swipe]");
-		e.button === 0 && t && !n && t.dataset.dismissible !== "false" && C(t) && (g = {
-			item: t,
-			pointerId: e.pointerId,
-			x: e.clientX,
-			time: Date.now(),
-			dx: 0,
-			active: !1
-		});
-	}, te = (t) => {
-		if (!g || t.pointerId !== g.pointerId) return;
-		if (!g.active && (!(t.buttons & 1) || !g.item.isConnected || !C(g.item))) {
-			g = null;
-			return;
+		return t.endsWith("right") ? ["right"] : t.endsWith("left") ? ["left"] : ["left", "right"];
+	}, V = (e) => {
+		h = e.pointerType === "touch" ? "touch" : "pointer";
+	}, H = ie(r, {
+		edges: (e) => {
+			let t = S(e.target);
+			return t && t.dataset.dismissible !== "false" && C(t) ? ["left", "right"] : null;
+		},
+		ignore: "a, button, [data-toast-no-swipe]",
+		size: () => yi,
+		threshold: 1,
+		velocity: bi,
+		onStart: ({ target: t }) => {
+			let n = S(t);
+			if (!n?.isConnected || !C(n)) return !1;
+			g = n, n.dataset.swiping = "true", e.pause(u.swipe);
+		},
+		onMove: ({ edge: e, offset: t }) => {
+			let n = ee(g).includes(e) ? t : Math.min(t * .15, 8);
+			g.style.setProperty("--toast-swipe", `${e === "left" ? -n : n}px`);
+		},
+		onEnd: ({ edge: t }, n) => {
+			let r = g, i = r.dataset.toastId;
+			g = null, delete r.dataset.swiping, e.resume(u.swipe), n && ee(r).includes(t) && i !== void 0 ? (r.dataset.swipeOut = t, e.dismiss(i, "swipe")) : r.style.removeProperty("--toast-swipe");
 		}
-		let n = t.clientX - g.x;
-		if (!g.active) {
-			if (Math.abs(n) < 4) return;
-			g.active = !0, g.item.dataset.swiping = "true";
-			try {
-				g.item.setPointerCapture(t.pointerId);
-			} catch {}
-			e.pause(u.swipe);
-		}
-		g.dx = n;
-		let r = V(g.item, n) ? n : Math.sign(n) * Math.min(Math.abs(n) * .15, 8);
-		g.item.style.setProperty("--toast-swipe", `${r}px`);
-	}, re = (t) => {
-		if (!g) return;
-		let { item: n, dx: r, active: i } = g, a = n.dataset.toastId;
-		g = null, i && (delete n.dataset.swiping, e.resume(u.swipe), t && a !== void 0 ? (n.dataset.swipeOut = r > 0 ? "right" : "left", e.dismiss(a, "swipe")) : n.style.removeProperty("--toast-swipe"));
-	}, ie = (e) => {
-		if (!g || e.pointerId !== g.pointerId) return;
-		let t = Math.abs(g.dx) / Math.max(1, Date.now() - g.time), n = (window.getSelection?.()?.toString() ?? "") !== "";
-		re(!n && V(g.item, g.dx) && (Math.abs(g.dx) >= vi || t > yi));
-	}, ae = (e) => {
-		e.pointerId === g?.pointerId && re(!1);
-	}, oe = (e) => {
+	}), te = (e) => {
 		let t = (t) => {
 			t.relatedTarget === e && t.stopImmediatePropagation();
 		};
-		le && window.addEventListener("focusout", t, !0), e.focus(), window.removeEventListener("focusout", t, !0);
-	}, U = (e) => {
-		let { hotkey: t } = n(), i = t.length > 0 && t.every((t) => hi.includes(t) ? e[t] : e.code === t), a = w()[0];
-		i && a && (e.preventDefault(), h = "keyboard", document.activeElement instanceof HTMLElement && document.activeElement !== document.body && !r.contains(document.activeElement) && (m = document.activeElement), oe(a));
-	}, ce = [], le = !1, ue = (e) => e.isConnected && (e instanceof HTMLDialogElement ? e.open && e.matches(":modal") : le && e.matches(":popover-open")), de = (e) => e instanceof HTMLElement && e !== i && e.hasAttribute("popover") && /^(alert)?dialog$/.test(e.getAttribute("role") ?? ""), W = (e) => {
-		let t = ce.indexOf(e);
-		t !== -1 && ce.splice(t, 1);
-	}, G = (e) => {
+		ae && window.addEventListener("focusout", t, !0), e.focus(), window.removeEventListener("focusout", t, !0);
+	}, re = (e) => {
+		let { hotkey: t } = n(), i = t.length > 0 && t.every((t) => gi.includes(t) ? e[t] : e.code === t), a = w()[0];
+		i && a && (e.preventDefault(), h = "keyboard", document.activeElement instanceof HTMLElement && document.activeElement !== document.body && !r.contains(document.activeElement) && (m = document.activeElement), te(a));
+	}, U = [], ae = !1, oe = (e) => e.isConnected && (e instanceof HTMLDialogElement ? e.open && e.matches(":modal") : ae && e.matches(":popover-open")), se = (e) => e instanceof HTMLElement && e !== i && e.hasAttribute("popover") && /^(alert)?dialog$/.test(e.getAttribute("role") ?? ""), ce = (e) => {
+		let t = U.indexOf(e);
+		t !== -1 && U.splice(t, 1);
+	}, le = (e) => {
 		let t = Array.from(i?.querySelectorAll("[data-toast-id]") ?? []);
 		t.forEach((e) => e.style.transition = "none"), e(), i?.offsetWidth, t.forEach((e) => e.style.removeProperty("transition"));
-	}, fe = () => !!i?.isConnected && le && !i.matches(":popover-open"), pe = () => {
-		if (i?.isConnected && le) {
+	}, ue = () => !!i?.isConnected && ae && !i.matches(":popover-open"), de = () => {
+		if (i?.isConnected && ae) {
 			i.matches(":popover-open") && i.hidePopover();
 			try {
 				i.showPopover();
 			} catch {
 				requestAnimationFrame(() => {
-					fe() && G(() => i.showPopover());
+					ue() && le(() => i.showPopover());
 				});
 			}
 		}
-	}, me = () => {
+	}, G = () => {
 		if (!i) return;
-		let e = [...ce].reverse().find(ue) ?? document.body;
-		i.parentElement === e ? fe() && pe() : G(() => {
-			e.append(i), pe();
+		let e = [...U].reverse().find(oe) ?? document.body;
+		i.parentElement === e ? ue() && de() : le(() => {
+			e.append(i), de();
 		});
 	}, K = (e) => {
-		W(e), e.open && e.matches(":modal") && ce.push(e);
-	}, he = (e) => {
-		de(e.target) && e.newState === "closed" && (W(e.target), me());
-	}, ge = (e) => {
-		de(e.target) && e.newState === "open" && (W(e.target), ce.push(e.target), me());
-	}, _e = (e) => e.stopPropagation(), ve = (e) => {
+		ce(e), e.open && e.matches(":modal") && U.push(e);
+	}, fe = (e) => {
+		se(e.target) && e.newState === "closed" && (ce(e.target), G());
+	}, q = (e) => {
+		se(e.target) && e.newState === "open" && (ce(e.target), U.push(e.target), G());
+	}, pe = (e) => e.stopPropagation(), me = (e) => {
 		e.relatedTarget instanceof Node && r.contains(e.relatedTarget) && e.stopPropagation();
-	}, ye = (e) => {
+	}, he = (e) => {
 		let t = S(e.target);
 		e.key === "Escape" && t && r.contains(t) && t.dataset.dismissible !== "false" && e.preventDefault();
-	}, be = (e) => {
-		e.addEventListener("pointerdown", _e), e.addEventListener("focusin", _e), e.addEventListener("focusout", ve), window.addEventListener("keydown", ye, !0), document.addEventListener("beforetoggle", he, !0), document.addEventListener("toggle", ge, !0);
-	}, xe = (e) => {
-		e.removeEventListener("pointerdown", _e), e.removeEventListener("focusin", _e), e.removeEventListener("focusout", ve), window.removeEventListener("keydown", ye, !0), document.removeEventListener("beforetoggle", he, !0), document.removeEventListener("toggle", ge, !0);
-	}, Se = (e) => {
+	}, ge = (e) => {
+		e.addEventListener("pointerdown", pe), e.addEventListener("focusin", pe), e.addEventListener("focusout", me), window.addEventListener("keydown", he, !0), document.addEventListener("beforetoggle", fe, !0), document.addEventListener("toggle", q, !0);
+	}, _e = (e) => {
+		e.removeEventListener("pointerdown", pe), e.removeEventListener("focusin", pe), e.removeEventListener("focusout", me), window.removeEventListener("keydown", he, !0), document.removeEventListener("beforetoggle", fe, !0), document.removeEventListener("toggle", q, !0);
+	}, ve = (e) => {
 		let t = e && typeof i?.showPopover == "function";
-		if (i && t !== le) {
-			if (le = t, t) {
-				be(i), i.setAttribute("aria-live", "off"), i.setAttribute("popover", "manual"), Object.entries(_i).forEach(([e, t]) => i.style.setProperty(e, t));
-				for (let e of document.querySelectorAll("[popover]")) de(e) && ue(e) && ce.push(e);
-			} else xe(i), i.matches(":popover-open") && i.hidePopover(), i.removeAttribute("popover"), i.removeAttribute("aria-live"), Object.keys(_i).forEach((e) => i.style.removeProperty(e)), ce.splice(0, ce.length, ...ce.filter((e) => e instanceof HTMLDialogElement));
-			me();
+		if (i && t !== ae) {
+			if (ae = t, t) {
+				ge(i), i.setAttribute("aria-live", "off"), i.setAttribute("popover", "manual"), Object.entries(vi).forEach(([e, t]) => i.style.setProperty(e, t));
+				for (let e of document.querySelectorAll("[popover]")) se(e) && oe(e) && U.push(e);
+			} else _e(i), i.matches(":popover-open") && i.hidePopover(), i.removeAttribute("popover"), i.removeAttribute("aria-live"), Object.keys(vi).forEach((e) => i.style.removeProperty(e)), U.splice(0, U.length, ...U.filter((e) => e instanceof HTMLDialogElement));
+			G();
 		}
-	}, Ce = i && typeof MutationObserver == "function" ? new MutationObserver((e) => {
+	}, ye = i && typeof MutationObserver == "function" ? new MutationObserver((e) => {
 		for (let t of e) t.type === "attributes" && t.target instanceof HTMLDialogElement && K(t.target);
-		(e.some((e) => e.type === "attributes") || !i.isConnected) && me();
+		(e.some((e) => e.type === "attributes") || !i.isConnected) && G();
 	}) : void 0;
-	return i && Ce && (document.querySelectorAll("dialog[open]").forEach((e) => K(e)), Ce.observe(document.documentElement, {
+	return i && ye && (document.querySelectorAll("dialog[open]").forEach((e) => K(e)), ye.observe(document.documentElement, {
 		subtree: !0,
 		childList: !0,
 		attributes: !0,
 		attributeFilter: ["open"]
-	}), me()), Se(n().aboveModals), r.addEventListener("focusin", P), r.addEventListener("focusout", F), r.addEventListener("keydown", I), r.addEventListener("pointerdown", H), r.addEventListener("pointermove", te), r.addEventListener("pointerup", ie), r.addEventListener("pointercancel", ae), r.addEventListener("pointerover", z), r.addEventListener("pointerout", B), document.addEventListener("keydown", U), {
+	}), G()), ve(n().aboveModals), r.addEventListener("focusin", P), r.addEventListener("focusout", F), r.addEventListener("keydown", I), r.addEventListener("pointerdown", V), r.addEventListener("pointerover", z), r.addEventListener("pointerout", B), document.addEventListener("keydown", re), {
 		update() {
-			Se(n().aboveModals), n().name !== _ && (v(), _ = n().name, v = e.attach(_));
-			let t = y(), { typeLabels: r } = n(), i = !se();
+			ve(n().aboveModals), n().name !== _ && (v(), _ = n().name, v = e.attach(_));
+			let t = y(), { typeLabels: r } = n(), i = !W();
 			for (let e of t) {
 				if (e.state === "closing") continue;
-				o.get(e.id) !== e.revision && (o.set(e.id, e.revision), a.announce(wi(e, r), e.politeness ?? (e.type === "error" ? "assertive" : "polite")));
+				o.get(e.id) !== e.revision && (o.set(e.id, e.revision), a.announce(Ti(e, r), e.politeness ?? (e.type === "error" ? "assertive" : "polite")));
 				let t = x(e.id);
 				t && i && e.count > (s.get(e.id) ?? e.count) && typeof t.animate == "function" && t.animate([
 					{ scale: "1" },
@@ -2795,34 +2777,34 @@ function Di(e, t, n) {
 				n && D && !O.has(n) && (O.add(n), D.observe(n));
 			}
 			for (let e of [o, s]) for (let n of e.keys()) t.some((e) => e.id === n) || e.delete(n);
-			N(), f && (p = w().indexOf(f)), g && !g.item.isConnected && re(!1), d && !d.matches(":hover") && (d = null, e.resume(u.hover)), E(), k();
+			N(), f && (p = w().indexOf(f)), g && !g.isConnected && H.cancel(), d && !d.matches(":hover") && (d = null, e.resume(u.hover)), E(), k();
 		},
 		destroy() {
-			r.removeEventListener("focusin", P), r.removeEventListener("focusout", F), r.removeEventListener("keydown", I), r.removeEventListener("pointerdown", H), r.removeEventListener("pointermove", te), r.removeEventListener("pointerup", ie), r.removeEventListener("pointercancel", ae), r.removeEventListener("pointerover", z), r.removeEventListener("pointerout", B), document.removeEventListener("keydown", U), Se(!1), A(), D?.disconnect(), Ce?.disconnect(), c.forEach((e) => e.animation?.cancel()), a.destroy(), e.resume(u.hover), e.resume(u.focus), e.resume(u.swipe), v();
+			r.removeEventListener("focusin", P), r.removeEventListener("focusout", F), r.removeEventListener("keydown", I), r.removeEventListener("pointerdown", V), r.removeEventListener("pointerover", z), r.removeEventListener("pointerout", B), document.removeEventListener("keydown", re), ve(!1), A(), D?.disconnect(), ye?.disconnect(), c.forEach((e) => e.animation?.cancel()), a.destroy(), e.resume(u.hover), e.resume(u.focus), H.cleanup(), v();
 		}
 	};
 }
 // src/classes.ts
-var Oi = "iui-toast rounded-iui-toast border-iui-toast-border bg-iui-toast-surface text-iui-toast-foreground focus-visible:ring-iui-toast-ring border shadow-lg focus-visible:ring-2 focus-visible:outline-hidden", ki = "flex items-start gap-3 p-4", Ai = "flex size-5 shrink-0 items-center justify-center", ji = {
+var ki = "iui-toast rounded-iui-toast border-iui-toast-border bg-iui-toast-surface text-iui-toast-foreground focus-visible:ring-iui-toast-ring border shadow-lg focus-visible:ring-2 focus-visible:outline-hidden", Ai = "flex items-start gap-3 p-4", ji = "flex size-5 shrink-0 items-center justify-center", Mi = {
 	default: "text-iui-toast-default",
 	info: "text-iui-toast-info",
 	success: "text-iui-toast-success",
 	warning: "text-iui-toast-warning",
 	error: "text-iui-toast-error",
 	loading: "text-iui-toast-loading"
-}, Mi = "bg-iui-toast-default size-2 rounded-full", Ni = "size-5 rounded-full object-cover", Pi = "size-5 motion-safe:animate-spin", Fi = "text-sm font-medium wrap-break-word", Ii = "bg-iui-toast-control-hover text-iui-toast-muted-foreground ms-1.5 inline-block rounded-full px-1.5 text-xs font-medium tabular-nums", Li = "text-iui-toast-muted-foreground mt-1 text-sm wrap-break-word", Ri = "mt-3 flex flex-wrap gap-2", zi = "rounded-iui-toast focus-visible:ring-iui-toast-ring inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-60", Bi = `${zi} border-iui-toast-action text-iui-toast-action hover:bg-iui-toast-action/10 border`, Vi = `${zi} border-iui-toast-border hover:bg-iui-toast-control-hover border`, Hi = "size-3.5 motion-safe:animate-spin", Ui = "rounded-iui-toast text-iui-toast-icon hover:bg-iui-toast-control-hover hover:text-iui-toast-icon-hover focus-visible:ring-iui-toast-ring -m-1 shrink-0 p-1 focus-visible:ring-2 focus-visible:outline-hidden", Wi = "iui-toast-progress", Gi = "bg-iui-toast-control-hover mt-2 h-1.5 overflow-hidden rounded-full", Ki = "h-full rounded-full bg-current transition-[width] duration-300 motion-reduce:transition-none", qi = "rounded-iui-inbox text-iui-inbox-icon hover:bg-iui-inbox-control-hover hover:text-iui-inbox-icon-hover focus-visible:ring-iui-inbox-ring aria-expanded:bg-iui-inbox-control-hover aria-expanded:text-iui-inbox-icon-hover relative inline-flex size-9 items-center justify-center focus-visible:ring-2 focus-visible:outline-hidden", Ji = "bg-iui-inbox-badge text-iui-inbox-badge-foreground absolute -inset-e-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[0.6875rem] leading-none font-semibold tabular-nums", Yi = "bg-iui-inbox-badge absolute inset-e-1.5 top-1.5 size-2 rounded-full forced-color-adjust-none forced-colors:bg-[Highlight]", Xi = "iui-inbox-panel border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground shadow-xl focus-visible:outline-hidden", Zi = "iui-inbox-panel-body flex min-h-0 flex-1 flex-col", Qi = "flex items-center justify-between gap-3 px-4 pt-3 pb-1", $i = "border-iui-inbox-border flex flex-wrap-reverse items-stretch border-b pe-4", ea = "iui-inbox-fade border-iui-inbox-border -mb-px flex min-w-0 flex-auto gap-1 overflow-x-auto border-b ps-2.5 pe-8 scrollbar-none", ta = "-me-1.5 flex shrink-0 items-center gap-1 py-2 ps-2.5", na = "text-base font-semibold", ra = "-me-1.5 flex items-center gap-1", ia = "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring rounded-md px-1.5 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:pointer-events-none aria-disabled:opacity-50", aa = "border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground rounded-iui-inbox m-0 w-max min-w-48 border p-1 shadow-lg", oa = "hover:bg-iui-inbox-control-hover focus-visible:bg-iui-inbox-control-hover flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm outline-hidden aria-disabled:pointer-events-none aria-disabled:opacity-50", sa = `${oa} ps-8`, ca = "text-iui-inbox-muted-foreground flex items-center gap-2 px-2 pt-1.5 pb-1 text-xs font-medium", la = "text-iui-inbox-icon size-4 shrink-0", ua = "bg-iui-inbox-border -mx-1 my-1 h-px", da = "text-iui-inbox-muted-foreground ms-auto ps-6 tabular-nums", fa = "inline-flex", pa = "bg-iui-inbox-tooltip text-iui-inbox-tooltip-foreground pointer-events-none m-0 flex w-max max-w-xs items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium shadow-md", ma = "inline-block h-4 min-w-4 content-center rounded border border-current/30 px-1 text-center font-sans text-[0.625rem] leading-none opacity-80 [text-box:trim-both_cap_alphabetic]", ha = "bg-iui-inbox-control-hover text-iui-inbox-foreground mx-4 mt-1 mb-2 flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-xs", ga = "text-iui-inbox-icon size-4 shrink-0", _a = "text-iui-inbox-foreground hover:bg-iui-inbox-surface focus-visible:ring-iui-inbox-ring -my-1 -me-1.5 shrink-0 rounded-md px-2 py-1 font-semibold focus-visible:ring-2 focus-visible:outline-hidden", va = "iui-inbox-fade border-iui-inbox-border flex shrink-0 gap-1 overflow-x-auto border-b ps-2.5 pe-8 scrollbar-none", ya = "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring aria-selected:border-iui-inbox-accent aria-selected:text-iui-inbox-accent aria-[current=page]:border-iui-inbox-accent aria-[current=page]:text-iui-inbox-accent -mb-px inline-flex items-center gap-1.5 rounded-t-md border-b-2 border-transparent px-1.5 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset", ba = "iui-inbox-fade border-iui-inbox-border flex shrink-0 gap-1.5 overflow-x-auto border-b ps-4 pe-8 py-2 scrollbar-none", xa = "border-iui-inbox-border text-iui-inbox-muted-foreground hover:bg-iui-inbox-control-hover hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring aria-pressed:border-iui-inbox-accent aria-pressed:bg-iui-inbox-accent-subtle aria-pressed:text-iui-inbox-accent aria-[current=page]:border-iui-inbox-accent aria-[current=page]:bg-iui-inbox-accent-subtle aria-[current=page]:text-iui-inbox-accent inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden", Sa = "text-iui-inbox-accent tabular-nums", Ca = "bg-iui-inbox-accent-subtle text-iui-inbox-accent rounded-full px-1.5 text-xs/5 tabular-nums", wa = "min-h-0 flex-1 overflow-y-auto overscroll-contain", Ta = "sticky top-0 z-20 flex h-0 justify-center", Ea = "border-iui-inbox-accent bg-iui-inbox-surface text-iui-inbox-accent focus-visible:ring-iui-inbox-ring mt-2 h-fit rounded-full border px-3 py-1 text-xs font-medium shadow-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden", Da = "divide-iui-inbox-border divide-y", Oa = "focus-visible:ring-iui-inbox-ring focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-hidden", ka = "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring ms-15 -mt-2 mb-2.5 rounded-md px-1 py-0.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden", Aa = "divide-iui-inbox-border border-iui-inbox-border ms-12 divide-y border-s", ja = "group/item hover:bg-iui-inbox-control-hover/60 data-[selected=true]:bg-iui-inbox-control-hover/60 has-[[data-inbox-link]:focus-visible]:ring-iui-inbox-ring relative flex flex-wrap gap-3 px-4 py-3 has-[[data-inbox-link]:focus-visible]:ring-2 has-[[data-inbox-link]:focus-visible]:ring-inset", Ma = "relative flex shrink-0 self-start", Na = "bg-iui-inbox-unread ring-iui-inbox-surface absolute end-0 top-0 size-2.5 rounded-full ring-2 forced-color-adjust-none forced-colors:bg-[Highlight]", Pa = "bg-iui-inbox-control-hover text-iui-inbox-icon-hover flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-medium", Fa = "text-iui-inbox-foreground text-sm wrap-break-word group-data-[read=false]/item:font-semibold", Ia = "after:absolute after:inset-0 focus-visible:outline-hidden", La = "text-iui-inbox-muted-foreground mt-0.5 line-clamp-3 text-sm wrap-break-word", Ra = "border-iui-inbox-border mt-2 max-h-40 rounded-md border object-cover", za = "text-iui-inbox-muted-foreground mt-1 block text-xs", Ba = "text-iui-inbox-muted-foreground mt-1 flex items-center gap-1 text-xs", Va = "text-iui-inbox-muted-foreground mt-1 flex items-center gap-1 text-xs", Ha = "text-iui-inbox-muted-foreground font-normal", Ua = "relative z-10 mt-2 flex flex-wrap gap-2", Wa = "text-iui-inbox-muted-foreground mt-1.5 flex items-center gap-1.5 text-xs", Ga = "isolate flex", Ka = "bg-iui-inbox-control-hover text-iui-inbox-icon-hover ring-iui-inbox-surface relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[0.625rem] font-medium ring-2 not-first:-ms-0.5", qa = "text-iui-inbox-muted-foreground mt-2 flex items-center gap-1.5 text-xs font-medium", Ja = "rounded-md focus-visible:ring-iui-inbox-ring inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-60", Ya = `${Ja} border-iui-inbox-accent text-iui-inbox-accent hover:bg-iui-inbox-accent-subtle border`, Xa = `${Ja} border-iui-inbox-border bg-iui-inbox-surface hover:bg-iui-inbox-control-hover border`, Za = "iui-inbox-controls border-iui-inbox-border z-10 flex shrink-0 items-center gap-0.5 rounded-md opacity-0 group-focus-within/item:opacity-100 group-hover/item:opacity-100 [@media(hover:none)]:opacity-100", Qa = "bg-iui-inbox-control-hover absolute inset-0 flex items-center justify-center rounded-full opacity-0 group-hover/item:opacity-100 group-data-[selected=true]/item:opacity-100 in-data-inbox-selecting:opacity-100 has-focus-visible:opacity-100 motion-safe:transition-opacity", $a = "accent-iui-inbox-accent size-4 cursor-pointer", eo = "border-iui-inbox-border flex shrink-0 items-center justify-between gap-3 border-t px-4 py-1.5", to = "bg-iui-inbox-surface sticky bottom-0 z-20", no = "text-iui-inbox-foreground flex items-center gap-2 text-sm font-medium", ro = "accent-iui-inbox-accent size-4 cursor-pointer", io = "flex shrink-0 flex-wrap gap-2 px-4 pt-1 pb-2", ao = "text-iui-inbox-icon hover:bg-iui-inbox-control-hover hover:text-iui-inbox-icon-hover focus-visible:ring-iui-inbox-ring rounded-md p-1.5 focus-visible:ring-2 focus-visible:outline-hidden [@media(hover:hover)]:p-1", oo = "text-iui-inbox-muted-foreground flex flex-col items-center gap-3 px-6 py-12 text-center text-sm", so = "text-iui-inbox-icon size-8", co = "text-iui-inbox-muted-foreground flex justify-center py-3", lo = "relative", uo = "overflow-x-auto", fo = "w-full border-collapse text-sm", po = "text-iui-inbox-muted-foreground px-4 py-2.5 text-start text-xs font-medium", mo = "text-iui-inbox-muted-foreground w-20 px-2 py-2.5 text-center text-xs font-medium sm:w-24", ho = "border-iui-inbox-border border-t", go = "bg-iui-inbox-control-hover/50 px-4 pt-4 pb-2 text-start font-normal", _o = "text-iui-inbox-foreground font-semibold", vo = "min-w-36 px-4 py-3 text-start align-top font-normal", yo = "text-iui-inbox-foreground font-medium", bo = "text-iui-inbox-foreground me-2 font-medium", xo = "bg-iui-inbox-control-hover text-iui-inbox-muted-foreground inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", So = "text-iui-inbox-muted-foreground mt-0.5 block", Co = "px-2 py-3 text-center align-middle", wo = "text-iui-inbox-muted-foreground w-40 px-4 py-2.5 text-start text-xs font-medium", To = "px-4 py-3 text-start align-middle", Eo = "border-iui-inbox-border border-t px-4 py-3 text-sm", Do = "min-w-0 grow", Oo = "flex flex-wrap items-start justify-between gap-x-6 gap-y-3", ko = "min-w-0 grow basis-64", Ao = "bg-iui-inbox-control-hover text-iui-inbox-foreground mt-2 rounded-md px-3 py-2", jo = "shrink-0 whitespace-nowrap", Mo = "mt-4", No = "text-iui-inbox-muted-foreground text-xs font-medium", Po = "divide-iui-inbox-border border-iui-inbox-border mt-2 divide-y rounded-md border", Fo = "flex items-center justify-between gap-4 px-3 py-2", Io = "border-iui-inbox-border border-t px-4 py-3 text-sm", Lo = "flex items-start gap-3", Ro = "mt-3 flex flex-col gap-3 sm:gap-2", zo = "flex flex-wrap items-start gap-x-4 gap-y-2", Bo = "text-iui-inbox-foreground flex h-8 w-36 shrink-0 items-center gap-3 font-medium", Vo = "flex min-w-0 grow basis-60 flex-col items-start gap-2", Ho = "flex flex-wrap items-center gap-x-3 gap-y-2", Uo = "text-iui-inbox-muted-foreground flex h-8 items-center", Wo = "text-iui-inbox-muted-foreground -ms-2 hover:bg-iui-inbox-control-hover hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring rounded-md px-2 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-iui-inbox-muted-foreground", Go = "text-iui-inbox-muted-foreground flex items-center gap-2 text-xs font-medium", Ko = "rounded-iui-inbox border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50", qo = "rounded-iui-inbox border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring min-w-full border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50", Jo = "group/switch bg-iui-inbox-icon aria-checked:bg-iui-inbox-accent focus-visible:ring-iui-inbox-ring focus-visible:ring-offset-iui-inbox-surface relative inline-flex h-5 w-9 shrink-0 items-center rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-50 forced-colors:border motion-safe:transition-colors", Yo = "bg-iui-inbox-surface ms-0.5 size-4 rounded-full shadow-sm forced-color-adjust-none group-aria-checked/switch:translate-x-4 forced-colors:bg-[ButtonText] forced-colors:group-aria-checked/switch:bg-[Highlight] motion-safe:transition-transform rtl:group-aria-checked/switch:-translate-x-4", Xo = "border-iui-inbox-border text-iui-inbox-accent hover:bg-iui-inbox-control-hover focus-visible:ring-iui-inbox-ring block border-t px-4 py-2.5 text-center text-sm font-medium focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset", Zo = {
+}, Ni = "bg-iui-toast-default size-2 rounded-full", Pi = "size-5 rounded-full object-cover", Fi = "size-5 motion-safe:animate-spin", Ii = "text-sm font-medium wrap-break-word", Li = "bg-iui-toast-control-hover text-iui-toast-muted-foreground ms-1.5 inline-block rounded-full px-1.5 text-xs font-medium tabular-nums", Ri = "text-iui-toast-muted-foreground mt-1 text-sm wrap-break-word", zi = "mt-3 flex flex-wrap gap-2", Bi = "rounded-iui-toast focus-visible:ring-iui-toast-ring inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-60", Vi = `${Bi} border-iui-toast-action text-iui-toast-action hover:bg-iui-toast-action/10 border`, Hi = `${Bi} border-iui-toast-border hover:bg-iui-toast-control-hover border`, Ui = "size-3.5 motion-safe:animate-spin", Wi = "rounded-iui-toast text-iui-toast-icon hover:bg-iui-toast-control-hover hover:text-iui-toast-icon-hover focus-visible:ring-iui-toast-ring -m-1 shrink-0 p-1 focus-visible:ring-2 focus-visible:outline-hidden", Gi = "iui-toast-progress", Ki = "bg-iui-toast-control-hover mt-2 h-1.5 overflow-hidden rounded-full", qi = "h-full rounded-full bg-current transition-[width] duration-300 motion-reduce:transition-none", Ji = "rounded-iui-inbox text-iui-inbox-icon hover:bg-iui-inbox-control-hover hover:text-iui-inbox-icon-hover focus-visible:ring-iui-inbox-ring aria-expanded:bg-iui-inbox-control-hover aria-expanded:text-iui-inbox-icon-hover relative inline-flex size-9 items-center justify-center focus-visible:ring-2 focus-visible:outline-hidden", Yi = "bg-iui-inbox-badge text-iui-inbox-badge-foreground absolute -inset-e-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[0.6875rem] leading-none font-semibold tabular-nums", Xi = "bg-iui-inbox-badge absolute inset-e-1.5 top-1.5 size-2 rounded-full forced-color-adjust-none forced-colors:bg-[Highlight]", Zi = "iui-inbox-panel border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground shadow-xl focus-visible:outline-hidden", Qi = "iui-inbox-panel-body flex min-h-0 flex-1 flex-col", $i = "flex items-center justify-between gap-3 px-4 pt-3 pb-1", ea = "border-iui-inbox-border flex flex-wrap-reverse items-stretch border-b pe-4", ta = "iui-inbox-fade border-iui-inbox-border -mb-px flex min-w-0 flex-auto gap-1 overflow-x-auto border-b ps-2.5 pe-8 scrollbar-none", na = "-me-1.5 flex shrink-0 items-center gap-1 py-2 ps-2.5", ra = "text-base font-semibold", ia = "-me-1.5 flex items-center gap-1", aa = "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring rounded-md px-1.5 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:pointer-events-none aria-disabled:opacity-50", oa = "border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground rounded-iui-inbox m-0 w-max min-w-48 border p-1 shadow-lg", sa = "hover:bg-iui-inbox-control-hover focus-visible:bg-iui-inbox-control-hover flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm outline-hidden aria-disabled:pointer-events-none aria-disabled:opacity-50", ca = `${sa} ps-8`, la = "text-iui-inbox-muted-foreground flex items-center gap-2 px-2 pt-1.5 pb-1 text-xs font-medium", ua = "text-iui-inbox-icon size-4 shrink-0", da = "bg-iui-inbox-border -mx-1 my-1 h-px", fa = "text-iui-inbox-muted-foreground ms-auto ps-6 tabular-nums", pa = "inline-flex", ma = "bg-iui-inbox-tooltip text-iui-inbox-tooltip-foreground pointer-events-none m-0 flex w-max max-w-xs items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium shadow-md", ha = "inline-block h-4 min-w-4 content-center rounded border border-current/30 px-1 text-center font-sans text-[0.625rem] leading-none opacity-80 [text-box:trim-both_cap_alphabetic]", ga = "bg-iui-inbox-control-hover text-iui-inbox-foreground mx-4 mt-1 mb-2 flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-xs", _a = "text-iui-inbox-icon size-4 shrink-0", va = "text-iui-inbox-foreground hover:bg-iui-inbox-surface focus-visible:ring-iui-inbox-ring -my-1 -me-1.5 shrink-0 rounded-md px-2 py-1 font-semibold focus-visible:ring-2 focus-visible:outline-hidden", ya = "iui-inbox-fade border-iui-inbox-border flex shrink-0 gap-1 overflow-x-auto border-b ps-2.5 pe-8 scrollbar-none", ba = "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring aria-selected:border-iui-inbox-accent aria-selected:text-iui-inbox-accent aria-[current=page]:border-iui-inbox-accent aria-[current=page]:text-iui-inbox-accent -mb-px inline-flex items-center gap-1.5 rounded-t-md border-b-2 border-transparent px-1.5 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset", xa = "iui-inbox-fade border-iui-inbox-border flex shrink-0 gap-1.5 overflow-x-auto border-b ps-4 pe-8 py-2 scrollbar-none", Sa = "border-iui-inbox-border text-iui-inbox-muted-foreground hover:bg-iui-inbox-control-hover hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring aria-pressed:border-iui-inbox-accent aria-pressed:bg-iui-inbox-accent-subtle aria-pressed:text-iui-inbox-accent aria-[current=page]:border-iui-inbox-accent aria-[current=page]:bg-iui-inbox-accent-subtle aria-[current=page]:text-iui-inbox-accent inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden", Ca = "text-iui-inbox-accent tabular-nums", wa = "bg-iui-inbox-accent-subtle text-iui-inbox-accent rounded-full px-1.5 text-xs/5 tabular-nums", Ta = "min-h-0 flex-1 overflow-y-auto overscroll-contain", Ea = "sticky top-0 z-20 flex h-0 justify-center", Da = "border-iui-inbox-accent bg-iui-inbox-surface text-iui-inbox-accent focus-visible:ring-iui-inbox-ring mt-2 h-fit rounded-full border px-3 py-1 text-xs font-medium shadow-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden", Oa = "divide-iui-inbox-border divide-y", ka = "focus-visible:ring-iui-inbox-ring focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-hidden", Aa = "text-iui-inbox-muted-foreground hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring ms-15 -mt-2 mb-2.5 rounded-md px-1 py-0.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden", ja = "divide-iui-inbox-border border-iui-inbox-border ms-12 divide-y border-s", Ma = "group/item hover:bg-iui-inbox-control-hover/60 data-[selected=true]:bg-iui-inbox-control-hover/60 has-[[data-inbox-link]:focus-visible]:ring-iui-inbox-ring relative flex flex-wrap gap-3 px-4 py-3 has-[[data-inbox-link]:focus-visible]:ring-2 has-[[data-inbox-link]:focus-visible]:ring-inset", Na = "relative flex shrink-0 self-start", Pa = "bg-iui-inbox-unread ring-iui-inbox-surface absolute end-0 top-0 size-2.5 rounded-full ring-2 forced-color-adjust-none forced-colors:bg-[Highlight]", Fa = "bg-iui-inbox-control-hover text-iui-inbox-icon-hover flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-medium", Ia = "text-iui-inbox-foreground text-sm wrap-break-word group-data-[read=false]/item:font-semibold", La = "after:absolute after:inset-0 focus-visible:outline-hidden", Ra = "text-iui-inbox-muted-foreground mt-0.5 line-clamp-3 text-sm wrap-break-word", za = "border-iui-inbox-border mt-2 max-h-40 rounded-md border object-cover", Ba = "text-iui-inbox-muted-foreground mt-1 block text-xs", Va = "text-iui-inbox-muted-foreground mt-1 flex items-center gap-1 text-xs", Ha = "text-iui-inbox-muted-foreground mt-1 flex items-center gap-1 text-xs", Ua = "text-iui-inbox-muted-foreground font-normal", Wa = "relative z-10 mt-2 flex flex-wrap gap-2", Ga = "text-iui-inbox-muted-foreground mt-1.5 flex items-center gap-1.5 text-xs", Ka = "isolate flex", qa = "bg-iui-inbox-control-hover text-iui-inbox-icon-hover ring-iui-inbox-surface relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-[0.625rem] font-medium ring-2 not-first:-ms-0.5", Ja = "text-iui-inbox-muted-foreground mt-2 flex items-center gap-1.5 text-xs font-medium", Ya = "rounded-md focus-visible:ring-iui-inbox-ring inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-60", Xa = `${Ya} border-iui-inbox-accent text-iui-inbox-accent hover:bg-iui-inbox-accent-subtle border`, Za = `${Ya} border-iui-inbox-border bg-iui-inbox-surface hover:bg-iui-inbox-control-hover border`, Qa = "iui-inbox-controls border-iui-inbox-border z-10 flex shrink-0 items-center gap-0.5 rounded-md opacity-0 group-focus-within/item:opacity-100 group-hover/item:opacity-100 [@media(hover:none)]:opacity-100", $a = "bg-iui-inbox-control-hover absolute inset-0 flex items-center justify-center rounded-full opacity-0 group-hover/item:opacity-100 group-data-[selected=true]/item:opacity-100 in-data-inbox-selecting:opacity-100 has-focus-visible:opacity-100 motion-safe:transition-opacity", eo = "accent-iui-inbox-accent size-4 cursor-pointer", to = "border-iui-inbox-border flex shrink-0 items-center justify-between gap-3 border-t px-4 py-1.5", no = "bg-iui-inbox-surface sticky bottom-0 z-20", ro = "text-iui-inbox-foreground flex items-center gap-2 text-sm font-medium", io = "accent-iui-inbox-accent size-4 cursor-pointer", ao = "flex shrink-0 flex-wrap gap-2 px-4 pt-1 pb-2", oo = "text-iui-inbox-icon hover:bg-iui-inbox-control-hover hover:text-iui-inbox-icon-hover focus-visible:ring-iui-inbox-ring rounded-md p-1.5 focus-visible:ring-2 focus-visible:outline-hidden [@media(hover:hover)]:p-1", so = "text-iui-inbox-muted-foreground flex flex-col items-center gap-3 px-6 py-12 text-center text-sm", co = "text-iui-inbox-icon size-8", lo = "text-iui-inbox-muted-foreground flex justify-center py-3", uo = "relative", fo = "overflow-x-auto", po = "w-full border-collapse text-sm", mo = "text-iui-inbox-muted-foreground px-4 py-2.5 text-start text-xs font-medium", ho = "text-iui-inbox-muted-foreground w-20 px-2 py-2.5 text-center text-xs font-medium sm:w-24", go = "border-iui-inbox-border border-t", _o = "bg-iui-inbox-control-hover/50 px-4 pt-4 pb-2 text-start font-normal", vo = "text-iui-inbox-foreground font-semibold", yo = "min-w-36 px-4 py-3 text-start align-top font-normal", bo = "text-iui-inbox-foreground font-medium", xo = "text-iui-inbox-foreground me-2 font-medium", So = "bg-iui-inbox-control-hover text-iui-inbox-muted-foreground inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", Co = "text-iui-inbox-muted-foreground mt-0.5 block", wo = "px-2 py-3 text-center align-middle", To = "text-iui-inbox-muted-foreground w-40 px-4 py-2.5 text-start text-xs font-medium", Eo = "px-4 py-3 text-start align-middle", Do = "border-iui-inbox-border border-t px-4 py-3 text-sm", Oo = "min-w-0 grow", ko = "flex flex-wrap items-start justify-between gap-x-6 gap-y-3", Ao = "min-w-0 grow basis-64", jo = "bg-iui-inbox-control-hover text-iui-inbox-foreground mt-2 rounded-md px-3 py-2", Mo = "shrink-0 whitespace-nowrap", No = "mt-4", Po = "text-iui-inbox-muted-foreground text-xs font-medium", Fo = "divide-iui-inbox-border border-iui-inbox-border mt-2 divide-y rounded-md border", Io = "flex items-center justify-between gap-4 px-3 py-2", Lo = "border-iui-inbox-border border-t px-4 py-3 text-sm", Ro = "flex items-start gap-3", zo = "mt-3 flex flex-col gap-3 sm:gap-2", Bo = "flex flex-wrap items-start gap-x-4 gap-y-2", Vo = "text-iui-inbox-foreground flex h-8 w-36 shrink-0 items-center gap-3 font-medium", Ho = "flex min-w-0 grow basis-60 flex-col items-start gap-2", Uo = "flex flex-wrap items-center gap-x-3 gap-y-2", Wo = "text-iui-inbox-muted-foreground flex h-8 items-center", Go = "text-iui-inbox-muted-foreground -ms-2 hover:bg-iui-inbox-control-hover hover:text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring rounded-md px-2 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-iui-inbox-muted-foreground", Ko = "text-iui-inbox-muted-foreground flex items-center gap-2 text-xs font-medium", qo = "rounded-iui-inbox border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50", Jo = "rounded-iui-inbox border-iui-inbox-border bg-iui-inbox-surface text-iui-inbox-foreground focus-visible:ring-iui-inbox-ring min-w-full border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-hidden disabled:cursor-default disabled:opacity-50", Yo = "group/switch bg-iui-inbox-icon aria-checked:bg-iui-inbox-accent focus-visible:ring-iui-inbox-ring focus-visible:ring-offset-iui-inbox-surface relative inline-flex h-5 w-9 shrink-0 items-center rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden aria-disabled:cursor-default aria-disabled:opacity-50 forced-colors:border motion-safe:transition-colors", Xo = "bg-iui-inbox-surface ms-0.5 size-4 rounded-full shadow-sm forced-color-adjust-none group-aria-checked/switch:translate-x-4 forced-colors:bg-[ButtonText] forced-colors:group-aria-checked/switch:bg-[Highlight] motion-safe:transition-transform rtl:group-aria-checked/switch:-translate-x-4", Zo = "border-iui-inbox-border text-iui-inbox-accent hover:bg-iui-inbox-control-hover focus-visible:ring-iui-inbox-ring block border-t px-4 py-2.5 text-center text-sm font-medium focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset", Qo = {
 	key: 1,
 	viewBox: "0 0 20 20",
 	fill: "none",
 	stroke: "currentColor",
 	"stroke-width": "2",
 	"aria-hidden": "true"
-}, Qo = ["d"], $o = {
+}, $o = ["d"], es = {
 	key: 2,
 	viewBox: "0 0 20 20",
 	fill: "currentColor",
 	"aria-hidden": "true"
-}, es = ["d"], $ = /* @__PURE__ */ u({
+}, ts = ["d"], $ = /* @__PURE__ */ u({
 	__name: "Icon",
 	props: {
 		name: {},
@@ -2838,7 +2820,7 @@ var Oi = "iui-toast rounded-iui-toast border-iui-toast-border bg-iui-toast-surfa
 		return (t, n) => s.value ? (S(), r(E(s.value), {
 			key: 0,
 			"aria-hidden": "true"
-		})) : i.name === "spinner" ? (S(), a("svg", Zo, [n[0] ||= o("circle", {
+		})) : i.name === "spinner" ? (S(), a("svg", Qo, [n[0] ||= o("circle", {
 			cx: "10",
 			cy: "10",
 			r: "7",
@@ -2846,16 +2828,16 @@ var Oi = "iui-toast rounded-iui-toast border-iui-toast-border bg-iui-toast-surfa
 		}, null, -1), o("path", {
 			d: A(Fe),
 			"stroke-linecap": "round"
-		}, null, 8, Qo)])) : (S(), a("svg", $o, [(S(!0), a(e, null, w(A(Me)(A(ze), i.name), (e) => (S(), a("path", {
+		}, null, 8, $o)])) : (S(), a("svg", es, [(S(!0), a(e, null, w(A(Me)(A(ze), i.name), (e) => (S(), a("path", {
 			key: e,
 			"fill-rule": "evenodd",
 			"clip-rule": "evenodd",
 			d: e
-		}, null, 8, es))), 128))]));
+		}, null, 8, ts))), 128))]));
 	}
 });
 // ../js/inertia.ts
-function ts(e, t, n) {
+function ns(e, t, n) {
 	return {
 		onFlash: (t) => void e.on("flash", (e) => t(e.detail.flash)),
 		onRequest: (e) => void t.onRequest((t) => ({
@@ -2891,25 +2873,25 @@ function ts(e, t, n) {
 	};
 }
 // src/notifications.ts
-function ns(e) {
-	ri(ts(R, L, z), e);
+function rs(e) {
+	ii(ns(R, L, z), e);
 }
 // src/Toaster.vue?vue&type=script&setup=true&lang.ts
-var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
+var is = ["aria-label", "data-toaster"], as = ["data-position"], os = [
 	"data-toast-id",
 	"data-type",
 	"data-state",
 	"data-dismissible",
 	"aria-busy"
-], os = ["src"], ss = {
+], ss = ["src"], cs = {
 	key: 3,
 	viewBox: "0 0 20 20",
 	fill: "currentColor",
 	class: "size-5"
-}, cs = ["d"], ls = { class: "min-w-0 flex-1" }, us = {
+}, ls = ["d"], us = { class: "min-w-0 flex-1" }, ds = {
 	key: 0,
 	class: "sr-only"
-}, ds = ["aria-label", "aria-valuenow"], fs = ["aria-label", "onClick"], ps = /* @__PURE__ */ u({
+}, fs = ["aria-label", "aria-valuenow"], ps = ["aria-label", "onClick"], ms = /* @__PURE__ */ u({
 	__name: "Toaster",
 	props: {
 		position: { default: "bottom-right" },
@@ -2919,7 +2901,7 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 			type: [String, Function],
 			default: void 0
 		},
-		hotkey: { default: () => mi },
+		hotkey: { default: () => hi },
 		typeLabels: { default: () => ({}) },
 		visibleToasts: { default: 3 },
 		expand: {
@@ -2943,7 +2925,7 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 		}
 	},
 	setup(s) {
-		let u = s, d = B(), f = D(Q.getSnapshot()), p = n(() => Ti(f.value.filter((e) => e.toaster === u.name), u.position)), m = D(), g = C(), k = C(), j = C(), M, F, I = (e) => {
+		let u = s, d = B(), f = D(Q.getSnapshot()), p = n(() => Ei(f.value.filter((e) => e.toaster === u.name), u.position)), m = D(), g = C(), k = C(), j = C(), M, F, I = (e) => {
 			if (typeof e.icon == "object" || typeof e.icon == "function") return e.icon;
 			let t = (t, n) => Ue(t, {
 				component: "Toaster",
@@ -2951,13 +2933,13 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 				toast: e
 			}, u.icons, u.iconResolver);
 			return (typeof e.icon == "string" ? t(e.icon, "icon") : void 0) ?? t(e.type, "type");
-		}, L = (e) => Q.dismiss(e.id, "user"), R = (e, t, n) => si(e.id, t, n);
+		}, L = (e) => Q.dismiss(e.id, "user"), R = (e, t, n) => ci(e.id, t, n);
 		return y(() => {
-			ns(), F = Q.subscribe(() => f.value = Q.getSnapshot()), Br(d.flash), f.value = Q.getSnapshot();
+			rs(), F = Q.subscribe(() => f.value = Q.getSnapshot()), Vr(d.flash), f.value = Q.getSnapshot();
 			let e = document.createElement("div");
 			e.className = "iui-toaster-host", document.body.append(e), m.value = e;
 		}), N(g, (e) => {
-			e && !M && (M = Di(Q, {
+			e && !M && (M = Oi(Q, {
 				region: e,
 				host: m.value,
 				polite: k.value,
@@ -2978,7 +2960,7 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 		}, [o("section", {
 			ref_key: "region",
 			ref: g,
-			"aria-label": A(xi)(u.label, u.hotkey),
+			"aria-label": A(Si)(u.label, u.hotkey),
 			tabindex: "-1",
 			class: "iui-toaster outline-none",
 			"data-toaster": u.name
@@ -2997,10 +2979,10 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 				"data-dismissible": String(t.dismissible),
 				"aria-busy": t.type === "loading" || void 0,
 				tabindex: "0",
-				class: h(A(q)(Oi, u.classes.toast))
+				class: h(A(J)(ki, u.classes.toast))
 			}, [o("div", {
 				"data-toast-body": "",
-				class: h(ki)
+				class: h(Ai)
 			}, [A(Me)(u.components, t.type) ? (S(), r(E(A(Me)(u.components, t.type)), {
 				key: 0,
 				toast: t,
@@ -3018,13 +3000,13 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 				t.icon === !1 ? i("", !0) : (S(), a("span", {
 					key: 0,
 					"aria-hidden": "true",
-					class: h(A(q)(Ai, A(Me)(ji, t.type) ?? ji.default, u.classes.icon))
+					class: h(A(J)(ji, A(Me)(Mi, t.type) ?? Mi.default, u.classes.icon))
 				}, [T(n.$slots, "icon", { toast: t }, () => [t.image ? (S(), a("img", {
 					key: 0,
 					src: t.image,
 					alt: "",
-					class: h(Ni)
-				}, null, 10, os)) : I(t) ? (S(), r(E(I(t)), {
+					class: h(Pi)
+				}, null, 10, ss)) : I(t) ? (S(), r(E(I(t)), {
 					key: 1,
 					class: "size-5"
 				})) : t.type === "loading" ? (S(), r($, {
@@ -3037,34 +3019,34 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 					},
 					icons: u.icons,
 					resolver: u.iconResolver,
-					class: h(Pi)
+					class: h(Fi)
 				}, null, 8, [
 					"context",
 					"icons",
 					"resolver",
 					"class"
-				])) : A(Me)(A(Ne), t.type) ? (S(), a("svg", ss, [o("path", {
+				])) : A(Me)(A(Ne), t.type) ? (S(), a("svg", cs, [o("path", {
 					"fill-rule": "evenodd",
 					"clip-rule": "evenodd",
 					d: A(Me)(A(Ne), t.type)
-				}, null, 8, cs)])) : (S(), a("span", {
+				}, null, 8, ls)])) : (S(), a("span", {
 					key: 4,
-					class: h(Mi)
+					class: h(Ni)
 				}, null, 2))])], 2)),
-				o("div", ls, [
-					o("p", { class: h(A(q)(Fi, u.classes.title)) }, [
-						A(Ci)(t.type, u.typeLabels) ? (S(), a("span", us, O(A(Ci)(t.type, u.typeLabels)) + ": ", 1)) : i("", !0),
+				o("div", us, [
+					o("p", { class: h(A(J)(Ii, u.classes.title)) }, [
+						A(wi)(t.type, u.typeLabels) ? (S(), a("span", ds, O(A(wi)(t.type, u.typeLabels)) + ": ", 1)) : i("", !0),
 						c(O(t.title), 1),
 						t.count > 1 ? (S(), a("span", {
 							key: 1,
 							"data-toast-count": "",
 							"aria-hidden": "true",
-							class: h(Ii)
-						}, O(A(J)("toast_count", { count: t.count })), 3)) : i("", !0)
+							class: h(Li)
+						}, O(A(Ye)("toast_count", { count: t.count })), 3)) : i("", !0)
 					], 2),
 					t.description ? (S(), a("p", {
 						key: 0,
-						class: h(A(q)(Li, u.classes.description))
+						class: h(A(J)(Ri, u.classes.description))
 					}, O(t.description), 3)) : i("", !0),
 					t.progress === void 0 ? i("", !0) : (S(), a("div", {
 						key: 1,
@@ -3074,14 +3056,14 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 						"aria-valuemax": "100",
 						"aria-valuenow": Math.round(t.progress * 100),
 						"data-toast-progressbar": "",
-						class: h(Gi)
+						class: h(Ki)
 					}, [o("div", {
-						class: h(A(q)(Ki, A(Me)(ji, t.type) ?? ji.default)),
+						class: h(A(J)(qi, A(Me)(Mi, t.type) ?? Mi.default)),
 						style: _({ width: `${t.progress * 100}%` })
-					}, null, 6)], 10, ds)),
+					}, null, 6)], 10, fs)),
 					t.actions.length > 0 ? (S(), a("div", {
 						key: 2,
-						class: h(A(q)(Ri, u.classes.actions))
+						class: h(A(J)(zi, u.classes.actions))
 					}, [(S(!0), a(e, null, w(t.actions, (e, n) => (S(), r(E(A(be)(e) === void 0 ? "button" : "a"), {
 						key: n,
 						type: A(be)(e) === void 0 ? "button" : void 0,
@@ -3091,7 +3073,7 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 						"aria-disabled": t.pendingAction !== void 0 || void 0,
 						"aria-busy": t.pendingAction === n || void 0,
 						"data-toast-action": "",
-						class: h(A(q)(n === 0 ? Bi : Vi, u.classes.action)),
+						class: h(A(J)(n === 0 ? Vi : Hi, u.classes.action)),
 						onClick: (e) => R(t, n, e)
 					}, {
 						default: P(() => [t.pendingAction === n ? (S(), r($, {
@@ -3105,7 +3087,7 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 							},
 							icons: u.icons,
 							resolver: u.iconResolver,
-							class: h(Hi)
+							class: h(Ui)
 						}, null, 8, [
 							"context",
 							"icons",
@@ -3127,8 +3109,8 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 				t.dismissible ? (S(), a("button", {
 					key: 1,
 					type: "button",
-					"aria-label": A(Si)(u.dismissLabel, t),
-					class: h(A(q)(Ui, u.classes.dismiss)),
+					"aria-label": A(Ci)(u.dismissLabel, t),
+					class: h(A(J)(Wi, u.classes.dismiss)),
 					onClick: (e) => L(t)
 				}, [l($, {
 					name: "dismiss",
@@ -3144,13 +3126,13 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 					"context",
 					"icons",
 					"resolver"
-				])], 10, fs)) : i("", !0)
+				])], 10, ps)) : i("", !0)
 			], void 0, 1)], 2), u.progress && t.duration !== null ? (S(), a("div", {
 				key: 0,
 				"data-toast-progress": "",
 				"aria-hidden": "true",
-				class: h(A(q)(Wi, A(Me)(ji, t.type) ?? ji.default, u.classes.progress))
-			}, null, 2)) : i("", !0)], 10, as))), 128))], 8, is))), 128)),
+				class: h(A(J)(Gi, A(Me)(Mi, t.type) ?? Mi.default, u.classes.progress))
+			}, null, 2)) : i("", !0)], 10, os))), 128))], 8, as))), 128)),
 			o("div", {
 				ref_key: "polite",
 				ref: k,
@@ -3166,54 +3148,54 @@ var rs = ["aria-label", "data-toaster"], is = ["data-position"], as = [
 				"aria-atomic": "true",
 				class: "sr-only"
 			}, null, 512)
-		], 8, rs)], 8, ["to"])) : i("", !0);
+		], 8, is)], 8, ["to"])) : i("", !0);
 	}
-}), ms = [
+}), hs = [
 	"all",
 	"unread",
 	"snoozed",
 	"archived"
-], hs = {
+], gs = {
 	all: "empty",
 	unread: "emptyUnread",
 	snoozed: "emptySnoozed",
 	archived: "emptyArchived"
-}, gs = (e) => [...ms, ...Object.keys(e)], _s = (e) => gs(e.tabs).filter((t) => nt(t, e.allowedActions));
-function vs(e, t, n) {
-	return Object.hasOwn(hs, e) ? Z(t[e]) : Object.hasOwn(n, e) ? n[e].label : e;
+}, _s = (e) => [...hs, ...Object.keys(e)], vs = (e) => _s(e.tabs).filter((t) => rt(t, e.allowedActions));
+function ys(e, t, n) {
+	return Object.hasOwn(gs, e) ? Z(t[e]) : Object.hasOwn(n, e) ? n[e].label : e;
 }
-var ys = (e, t) => Z(t[Object.hasOwn(hs, e) ? hs[e] : "empty"]), bs = (e, t, n) => e.map((e) => ({
+var bs = (e, t) => Z(t[Object.hasOwn(gs, e) ? gs[e] : "empty"]), xs = (e, t, n) => e.map((e) => ({
 	filter: e,
-	label: vs(e, n, t.tabs),
+	label: ys(e, n, t.tabs),
 	selected: t.filter === e,
 	count: e === "unread" ? t.counts.unread : null
-})), xs = (e, t) => t.length > 0 ? e.filter((e) => !t.includes(e.id)) : e;
-function Ss(e, t) {
+})), Ss = (e, t) => t.length > 0 ? e.filter((e) => !t.includes(e.id)) : e;
+function Cs(e, t) {
 	return e.status === "idle" || e.status === "loading" && t === 0 ? "loading" : e.status === "error" ? "error" : t === 0 ? "empty" : "items";
 }
-function Cs(e, t = e.category) {
-	at({
+function ws(e, t = e.category) {
+	ot({
 		...e,
 		category: t
 	}) > 0 && X.markAllAsRead({ category: t });
 }
-var ws = (e) => e.filter === "all" && e.allowedActions.includes("archive");
-function Ts(e, t) {
+var Ts = (e) => e.filter === "all" && e.allowedActions.includes("archive");
+function Es(e, t) {
 	e.length > 0 && X.archiveAll({ category: t });
 }
-function Es(e, t, n, r) {
+function Ds(e, t, n, r) {
 	let i = new URL(e, "http://localhost"), a = i.searchParams;
 	return a.delete("filter"), a.delete("category"), r !== void 0 && a.delete(r), t !== "all" && a.set("filter", t), n !== null && a.set("category", n), `${i.pathname}${i.search}`;
 }
-function Ds(e, t, n, r) {
+function Os(e, t, n, r) {
 	let i = new URL(e, "http://localhost").searchParams, a = i.get("filter");
 	return {
-		filter: n ?? (a !== null && _s(t).includes(a) ? a : "all"),
+		filter: n ?? (a !== null && vs(t).includes(a) ? a : "all"),
 		category: r === void 0 ? i.get("category") || null : r
 	};
 }
-var Os = (e, t, n, r) => Z(e.pausedUntil, { time: Rt(t, n, r) }), ks = (e, t, n) => Rt(It(e.preset, new Date(t)), t, n);
-function As(e, t) {
+var ks = (e, t, n, r) => Z(e.pausedUntil, { time: zt(t, n, r) }), As = (e, t, n) => zt(Lt(e.preset, new Date(t)), t, n);
+function js(e, t) {
 	let n = !t.includes("snooze") || e === "archived" ? [] : [e === "snoozed" ? {
 		action: "unsnooze",
 		icon: "unsnooze",
@@ -3251,12 +3233,12 @@ function As(e, t) {
 		...i
 	];
 }
-var js = (e, t, n = /* @__PURE__ */ new Date()) => e ? e(n) : Nt(t, n);
-function Ms(e, t, n) {
+var Ms = (e, t, n = /* @__PURE__ */ new Date()) => e ? e(n) : Pt(t, n);
+function Ns(e, t, n) {
 	let r = e.filter((e) => e !== t);
 	return n ? [...r, t] : r;
 }
-function Ns(e, t, { scroller: n, listed: r }) {
+function Ps(e, t, { scroller: n, listed: r }) {
 	let i = [], a = (e) => {
 		i = e, t(e);
 	}, o = n ?? window, s = () => n ? n.scrollTop > 0 : e.getBoundingClientRect().top < 0, c = X.onArrival((t) => {
@@ -3280,8 +3262,8 @@ function Ns(e, t, { scroller: n, listed: r }) {
 		}
 	};
 }
-var Ps = 1e3, Fs = 250;
-function Is(e, t, n = e) {
+var Fs = 1e3, Is = 250;
+function Ls(e, t, n = e) {
 	let r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Set(), a = [], o, s = () => {
 		o = void 0;
 		let e = a, n = t().filter((t) => e.includes(t.id));
@@ -3291,11 +3273,11 @@ function Is(e, t, n = e) {
 	}, l = (e) => {
 		r.delete(e);
 		let t = e.dataset.inboxId;
-		t !== void 0 && e.dataset.seen === "false" && e.isConnected && (u.unobserve(e), i.delete(e), a.push(t), o ??= setTimeout(s, Fs));
+		t !== void 0 && e.dataset.seen === "false" && e.isConnected && (u.unobserve(e), i.delete(e), a.push(t), o ??= setTimeout(s, Is));
 	}, u = new IntersectionObserver((e) => {
 		for (let t of e) {
 			let e = t.target, n = t.rootBounds !== null && t.intersectionRect.height >= t.rootBounds.height / 2;
-			t.isIntersecting && (t.intersectionRatio >= .5 || n) ? r.set(e, r.get(e) ?? setTimeout(() => l(e), Ps)) : c(e);
+			t.isIntersecting && (t.intersectionRatio >= .5 || n) ? r.set(e, r.get(e) ?? setTimeout(() => l(e), Fs)) : c(e);
 		}
 	}, {
 		root: n,
@@ -3317,7 +3299,7 @@ function Is(e, t, n = e) {
 		f.disconnect(), u.disconnect(), r.forEach((e) => clearTimeout(e)), o !== void 0 && (clearTimeout(o), s());
 	} };
 }
-function Ls(e, t) {
+function Rs(e, t) {
 	let n = (e.target instanceof Element ? e.target : null)?.closest("[data-inbox-link], [data-inbox-action]"), r = n?.closest("[data-inbox-item]")?.dataset.inboxId, i = r === void 0 ? void 0 : t.find((e) => e.id === r);
 	if (!n || !i) return;
 	if (!n.hasAttribute("data-inbox-action")) return { item: i };
@@ -3327,7 +3309,7 @@ function Ls(e, t) {
 		action: o
 	} : void 0;
 }
-var Rs = 160, zs = [
+var zs = 160, Bs = [
 	"position",
 	"box-sizing",
 	"inset",
@@ -3343,7 +3325,7 @@ var Rs = 160, zs = [
 	"overflow-y",
 	"overscroll-behavior"
 ];
-function Bs(e, t, n) {
+function Vs(e, t, n) {
 	let r, i = null, a, o = t.querySelector("[data-inbox-scroller]"), s = o !== null && typeof ResizeObserver == "function" ? new ResizeObserver(() => {
 		o.offsetHeight > 0 && o.querySelector(":scope > [role=\"status\"]") === null && t.style.setProperty("--inbox-list-height", `${o.offsetHeight}px`);
 	}) : void 0;
@@ -3354,7 +3336,7 @@ function Bs(e, t, n) {
 	}, l = () => {
 		if (!t.matches(":popover-open")) return;
 		if (getComputedStyle(t).getPropertyValue("--inbox-layout").trim() === "sheet") {
-			a?.(), a = void 0, zs.forEach((e) => t.style.removeProperty(e)), delete t.dataset.side;
+			a?.(), a = void 0, Bs.forEach((e) => t.style.removeProperty(e)), delete t.dataset.side;
 			return;
 		}
 		let { placement: r } = oe(e, t, {
@@ -3363,7 +3345,7 @@ function Bs(e, t, n) {
 			viewportMargin: c("--inbox-offset", 8),
 			anchorPositioning: !1
 		});
-		t.dataset.side = r.split("-")[0], a ??= H(e, t, l);
+		t.dataset.side = r.split("-")[0], a ??= H(e, t, l, { keepVisibleWhileFocused: !0 });
 	}, u = () => void (a === void 0 && l()), d = (e) => {
 		e.newState === "open" && requestAnimationFrame(() => a === void 0 && l());
 	}, f = (r) => {
@@ -3380,7 +3362,7 @@ function Bs(e, t, n) {
 				e.some((e) => e.isIntersecting) && n.onEndReached();
 			}, {
 				root: t,
-				rootMargin: `0px 0px ${Rs}px 0px`
+				rootMargin: `0px 0px ${zs}px 0px`
 			}) : void 0), r?.disconnect(), e && r?.observe(e);
 		},
 		place: l,
@@ -3392,7 +3374,7 @@ function Bs(e, t, n) {
 		}
 	};
 }
-var Vs = {
+var Hs = {
 	j: "next",
 	arrowdown: "next",
 	k: "previous",
@@ -3402,15 +3384,15 @@ var Vs = {
 	h: "snooze",
 	x: "select",
 	enter: "open"
-}, Hs = {
+}, Us = {
 	read: "[data-inbox-toggle-read]",
 	archive: "[data-inbox-toggle-archive]",
 	snooze: "[data-inbox-snooze]",
 	select: "[data-inbox-select]",
 	open: "[data-inbox-link]"
 };
-function Us(e, t) {
-	let n = Vs[e.key.toLowerCase()], r = e.target instanceof HTMLElement ? e.target : null;
+function Ws(e, t) {
+	let n = Hs[e.key.toLowerCase()], r = e.target instanceof HTMLElement ? e.target : null;
 	if (!n || !r || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || r.closest("input:not([type=\"checkbox\"]), textarea, select, [contenteditable]:not([contenteditable=\"false\"]), [role=\"tab\"]")) return;
 	let i = [...t.querySelectorAll("[data-inbox-item]")], a = r.closest("[data-inbox-item]"), o = a ? i.indexOf(a) : -1;
 	if ((n === "open" || e.key.startsWith("Arrow")) && r !== a && r !== t) return;
@@ -3419,10 +3401,10 @@ function Us(e, t) {
 		t && (e.preventDefault(), t.focus());
 		return;
 	}
-	let s = a?.querySelector(Hs[n]);
+	let s = a?.querySelector(Us[n]);
 	a && s && (e.preventDefault(), s.click());
 }
-function Ws(e, t = () => e) {
+function Gs(e, t = () => e) {
 	let n, r = (t) => e.querySelector(`[data-inbox-item][data-inbox-id="${CSS.escape(t)}"]`), i = () => Array.from(e.querySelectorAll("[data-inbox-item]"), (e) => e.dataset.inboxId ?? ""), a = () => {
 		let t = document.activeElement, r = t instanceof HTMLElement && e.contains(t) ? t.closest("[data-inbox-item]")?.dataset.inboxId : void 0;
 		n = r === void 0 ? void 0 : {
@@ -3453,17 +3435,17 @@ function Ws(e, t = () => e) {
 		e.removeEventListener("focusin", a), e.removeEventListener("focusout", o), s?.disconnect();
 	};
 }
-function Gs(e, t, n, r, i = !1) {
+function Ks(e, t, n, r, i = !1) {
 	let a = t > 0 ? Z(e.bellNew, {
-		count: Kt(t, n, r),
+		count: qt(t, n, r),
 		number: t
 	}) : Z(e.bell);
 	return i ? Z(e.bellPaused, { label: a }) : a;
 }
-function Ks(e) {
+function qs(e) {
 	return e.trim().split(/\s+/).slice(0, 2).map((e) => Array.from(e)[0]?.toLocaleUpperCase() ?? "").join("");
 }
-function qs(e, t, n, r = !1) {
+function Js(e, t, n, r = !1) {
 	let i = n.indexOf(t), a = {
 		ArrowRight: r ? -1 : 1,
 		ArrowLeft: r ? 1 : -1
@@ -3471,24 +3453,24 @@ function qs(e, t, n, r = !1) {
 	return a === void 0 ? e === "Home" ? n[0] : e === "End" ? n.at(-1) : void 0 : n[(i + a + n.length) % n.length];
 }
 // ../js/overlay.ts
-var Js = () => typeof HTMLElement < "u" && "showPopover" in HTMLElement.prototype, Ys = null;
-function Xs(e) {
+var Ys = () => typeof HTMLElement < "u" && "showPopover" in HTMLElement.prototype, Xs = null;
+function Zs(e) {
 	let t = null, n = (n) => {
-		n && Ys !== t ? (Ys?.hide(), Ys = t) : !n && Ys === t && (Ys = null), e.onOpenChange(n);
+		n && Xs !== t ? (Xs?.hide(), Xs = t) : !n && Xs === t && (Xs = null), e.onOpenChange(n);
 	}, r = (t) => {
 		let n = e.tooltip();
-		if (n) return te(n), se() ? void 0 : V(n, t ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], {
+		if (n) return te(n), W() ? void 0 : V(n, t ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], {
 			duration: t ? 150 : 75,
 			easing: t ? "out" : "in"
 		});
-	}, i = () => t ??= ie({
+	}, i = () => t ??= U({
 		...e,
 		onOpenChange: n,
 		onMount: ({ popover: e }) => () => te(e),
 		transition: r
 	});
 	return {
-		native: Js(),
+		native: Ys(),
 		onPointerEnter: (e) => {
 			e.pointerType !== "touch" && i().onMouseEnter();
 		},
@@ -3500,19 +3482,19 @@ function Xs(e) {
 		onFocusOut: (e) => t?.onFocusOut(e),
 		mount: () => t?.mount(),
 		cleanup: () => {
-			t?.cleanup(), Ys === t && (Ys = null);
+			t?.cleanup(), Xs === t && (Xs = null);
 		}
 	};
 }
 // src/Tooltip.vue?vue&type=script&setup=true&lang.ts
-var Zs = ["popover"], Qs = /* @__PURE__ */ u({
+var Qs = ["popover"], $s = /* @__PURE__ */ u({
 	__name: "Tooltip",
 	props: {
 		text: {},
 		shortcut: {}
 	},
 	setup(e) {
-		let t = C(!1), n = C(), r = C(), o = Xs({
+		let t = C(!1), n = C(), r = C(), o = Zs({
 			reference: () => n.value ?? null,
 			tooltip: () => r.value ?? null,
 			onOpenChange: (e) => t.value = e
@@ -3522,7 +3504,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 		}), v(o.cleanup), (s, l) => (S(), a("span", {
 			ref_key: "trigger",
 			ref: n,
-			class: h(fa),
+			class: h(pa),
 			onPointerenter: l[0] ||= (...e) => A(o).onPointerEnter && A(o).onPointerEnter(...e),
 			onPointerleave: l[1] ||= (...e) => A(o).onPointerLeave && A(o).onPointerLeave(...e),
 			onPointerdown: l[2] ||= (...e) => A(o).onPointerDown && A(o).onPointerDown(...e),
@@ -3535,32 +3517,32 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			role: "tooltip",
 			popover: A(o).native ? "manual" : void 0,
 			"data-inbox-tooltip": "",
-			class: h(pa)
+			class: h(ma)
 		}, [c(O(e.text) + " ", 1), e.shortcut ? (S(), a("kbd", {
 			key: 0,
-			class: h(ma)
-		}, O(e.shortcut), 3)) : i("", !0)], 10, Zs)) : i("", !0)], 34));
+			class: h(ha)
+		}, O(e.shortcut), 3)) : i("", !0)], 10, Qs)) : i("", !0)], 34));
 	}
-}), $s = ["id"], ec = ["aria-disabled"], tc = [
+}), ec = ["id"], tc = ["aria-disabled"], nc = [
 	"aria-label",
 	"aria-expanded",
 	"aria-controls"
-], nc = [
+], rc = [
 	"id",
 	"aria-label",
 	"popover"
-], rc = ["aria-disabled"], ic = ["aria-labelledby"], ac = ["id"], oc = ["onClick"], sc = { "aria-live": "polite" }, cc = { class: "min-w-0 flex-1" }, lc = ["aria-labelledby"], uc = [
+], ic = ["aria-disabled"], ac = ["aria-labelledby"], oc = ["id"], sc = ["onClick"], cc = { "aria-live": "polite" }, lc = { class: "min-w-0 flex-1" }, uc = ["aria-labelledby"], dc = [
 	"id",
 	"aria-selected",
 	"aria-controls",
 	"tabindex",
 	"data-inbox-tab",
 	"onClick"
-], dc = ["aria-label"], fc = [
+], fc = ["aria-label"], pc = [
 	"data-inbox-category",
 	"aria-pressed",
 	"onClick"
-], pc = /* @__PURE__ */ u({
+], mc = /* @__PURE__ */ u({
 	__name: "InboxHeader",
 	props: {
 		component: {},
@@ -3589,19 +3571,19 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 		}
 	},
 	setup(t) {
-		let s = t, u = j(), f = j(), _ = (e) => Z(s.labels[e]), y = n(() => _s(s.state)), b = n(() => bs(y.value, {
+		let s = t, u = j(), f = j(), _ = (e) => Z(s.labels[e]), y = n(() => vs(s.state)), b = n(() => xs(y.value, {
 			...s.state,
 			filter: s.filter
-		}, s.labels)), x = n(() => Object.entries(s.state.categoryFilter)), E = n(() => at({
+		}, s.labels)), x = n(() => Object.entries(s.state.categoryFilter)), E = n(() => ot({
 			...s.state,
 			category: s.category
-		})), D = n(() => ws({
+		})), D = n(() => Ts({
 			filter: s.filter,
 			allowedActions: s.state.allowedActions
 		})), k = n(() => s.filter === "all" || s.filter === "unread"), M = n(() => D.value || s.state.canPause), F = n(() => k.value || M.value), L = (e) => ({
 			component: s.component,
 			part: e
-		}), R = C(), z = C(), B = C(!1), ee = n(() => Lt(s.state.pausePresets, s.labels, s.locale)), V = re({
+		}), R = C(), z = C(), B = C(!1), ee = n(() => Rt(s.state.pausePresets, s.labels, s.locale)), V = re({
 			reference: () => R.value ?? null,
 			popover: () => z.value ?? null,
 			position: {
@@ -3614,13 +3596,13 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 		N(B, async (e) => {
 			e && (await m(), V.mount());
 		}), N(() => s.open, () => V.close(!1)), v(V.cleanup);
-		let H = (e) => void X.pause(It(e.preset)), te = (e) => {
+		let H = (e) => void X.pause(Lt(e.preset)), te = (e) => {
 			let t = e.currentTarget.closest("[data-inbox-panel], [data-inbox-list]");
 			X.resume(), (R.value ?? t)?.focus();
-		}, ne = () => Cs(s.state, s.category), ie = () => Ts(s.items, s.category), oe = (e, t) => void X.load(e, t), se = (e) => {
-			let t = ae(e.currentTarget), n = qs(e.key, s.filter, y.value, t);
-			n !== void 0 && s.panel && (e.preventDefault(), oe(n, s.category), document.getElementById(s.panel.tabId(n))?.focus());
-		}, U = n(() => ({
+		}, ne = () => ws(s.state, s.category), ie = () => Es(s.items, s.category), U = (e, t) => void X.load(e, t), oe = (e) => {
+			let t = ae(e.currentTarget), n = Js(e.key, s.filter, y.value, t);
+			n !== void 0 && s.panel && (e.preventDefault(), U(n, s.category), document.getElementById(s.panel.tabId(n))?.focus());
+		}, W = n(() => ({
 			...s.panel && {
 				titleId: s.panel.titleId,
 				title: s.panel.title,
@@ -3640,29 +3622,29 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			resume: () => void X.resume()
 		}));
 		return (n, s) => (S(), a(e, null, [
-			T(n.$slots, "header", g(d(U.value)), () => [t.panel || y.value.length > 1 || F.value ? (S(), a("div", {
+			T(n.$slots, "header", g(d(W.value)), () => [t.panel || y.value.length > 1 || F.value ? (S(), a("div", {
 				key: 0,
-				class: h(t.panel ? Qi : $i)
+				class: h(t.panel ? $i : ea)
 			}, [
 				t.panel ? (S(), a("h2", {
 					key: 0,
 					id: t.panel.titleId,
-					class: h(na)
-				}, O(t.panel.title), 11, $s)) : i("", !0),
+					class: h(ra)
+				}, O(t.panel.title), 11, ec)) : i("", !0),
 				t.href && y.value.length > 1 ? (S(), a("div", {
 					key: 1,
-					class: h(ea)
+					class: h(ta)
 				}, [(S(!0), a(e, null, w(b.value, (e) => (S(), r(A(I), {
 					key: e.filter,
 					href: t.href(e.filter, t.category),
 					"aria-current": e.selected ? "page" : void 0,
 					"data-inbox-tab": e.filter,
-					class: h(ya)
+					class: h(ba)
 				}, {
 					default: P(() => [T(n.$slots, "tab", p({ ref_for: !0 }, e), () => [c(O(e.label) + " ", 1), e.count !== null && e.count > 0 ? (S(), a("span", {
 						key: 0,
-						class: h(Ca)
-					}, O(A(Kt)(e.count, t.maxCount, t.locale)), 3)) : i("", !0)])]),
+						class: h(wa)
+					}, O(A(qt)(e.count, t.maxCount, t.locale)), 3)) : i("", !0)])]),
 					_: 2
 				}, 1032, [
 					"href",
@@ -3672,15 +3654,15 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				]))), 128))], 2)) : i("", !0),
 				F.value ? (S(), a("div", {
 					key: 2,
-					class: h(t.panel ? ra : ta)
+					class: h(t.panel ? ia : na)
 				}, [k.value ? (S(), a("button", {
 					key: 0,
 					type: "button",
 					"data-inbox-read-all": "",
 					"aria-disabled": E.value === 0 || void 0,
-					class: h(ia),
+					class: h(aa),
 					onClick: ne
-				}, O(_("markAllAsRead")), 11, ec)) : i("", !0), M.value ? (S(), a(e, { key: 1 }, [l(Qs, { text: _("moreActions") }, {
+				}, O(_("markAllAsRead")), 11, tc)) : i("", !0), M.value ? (S(), a(e, { key: 1 }, [l($s, { text: _("moreActions") }, {
 					default: P(() => [o("button", {
 						ref_key: "menuButton",
 						ref: R,
@@ -3690,7 +3672,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						"aria-label": _("moreActions"),
 						"aria-expanded": B.value ? "true" : "false",
 						"aria-controls": B.value ? A(u) : void 0,
-						class: h(A(q)(ao, t.classes.control)),
+						class: h(A(J)(oo, t.classes.control)),
 						onClick: s[0] ||= (...e) => A(V).toggle && A(V).toggle(...e),
 						onPointerdown: s[1] ||= (...e) => A(V).onPointerDown && A(V).onPointerDown(...e),
 						onKeydown: s[2] ||= (...e) => A(V).onKeydown && A(V).onKeydown(...e),
@@ -3705,7 +3687,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						"context",
 						"icons",
 						"resolver"
-					])], 42, tc)]),
+					])], 42, nc)]),
 					_: 1
 				}, 8, ["text"]), B.value ? (S(), a("div", {
 					key: 0,
@@ -3716,7 +3698,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 					"aria-label": _("moreActions"),
 					popover: A(V).native ? "auto" : void 0,
 					"data-inbox-menu": "",
-					class: h(aa)
+					class: h(oa)
 				}, [
 					D.value ? (S(), a("button", {
 						key: 0,
@@ -3724,24 +3706,24 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						role: "menuitem",
 						"data-inbox-archive-all": "",
 						"aria-disabled": t.items.length === 0 || void 0,
-						class: h(oa),
+						class: h(sa),
 						onClick: ie
 					}, [l($, {
 						name: "archive",
 						context: L("archive-all"),
 						icons: t.icons,
 						resolver: t.iconResolver,
-						class: h(la)
+						class: h(ua)
 					}, null, 8, [
 						"context",
 						"icons",
 						"resolver",
 						"class"
-					]), c(" " + O(_("archiveAll")), 1)], 10, rc)) : i("", !0),
+					]), c(" " + O(_("archiveAll")), 1)], 10, ic)) : i("", !0),
 					D.value && t.state.canPause ? (S(), a("div", {
 						key: 1,
 						role: "separator",
-						class: h(ua)
+						class: h(da)
 					}, null, 2)) : i("", !0),
 					t.state.canPause ? (S(), a("div", {
 						key: 2,
@@ -3749,67 +3731,67 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						"aria-labelledby": A(f)
 					}, [o("div", {
 						id: A(f),
-						class: h(ca)
+						class: h(la)
 					}, [l($, {
 						name: "pause",
 						context: L("pause"),
 						icons: t.icons,
 						resolver: t.iconResolver,
-						class: h(la)
+						class: h(ua)
 					}, null, 8, [
 						"context",
 						"icons",
 						"resolver",
 						"class"
-					]), c(" " + O(_("pause")), 1)], 10, ac), (S(!0), a(e, null, w(ee.value, (e) => (S(), a("button", {
+					]), c(" " + O(_("pause")), 1)], 10, oc), (S(!0), a(e, null, w(ee.value, (e) => (S(), a("button", {
 						key: e.label,
 						type: "button",
 						role: "menuitem",
 						"data-inbox-pause-option": "",
-						class: h(sa),
+						class: h(ca),
 						onClick: (t) => H(e)
-					}, [c(O(e.label) + " ", 1), o("span", { class: h(da) }, O(A(ks)(e, t.now, t.locale)), 3)], 10, oc))), 128))], 8, ic)) : i("", !0)
-				], 10, nc)) : i("", !0)], 64)) : i("", !0)], 2)) : i("", !0)
+					}, [c(O(e.label) + " ", 1), o("span", { class: h(fa) }, O(A(As)(e, t.now, t.locale)), 3)], 10, sc))), 128))], 8, ac)) : i("", !0)
+				], 10, rc)) : i("", !0)], 64)) : i("", !0)], 2)) : i("", !0)
 			], 2)) : i("", !0)]),
-			o("div", sc, [t.state.pausedUntil === null ? i("", !0) : (S(), a("p", {
+			o("div", cc, [t.state.pausedUntil === null ? i("", !0) : (S(), a("p", {
 				key: 0,
 				"data-inbox-paused": "",
-				class: h(ha)
+				class: h(ga)
 			}, [
 				l($, {
 					name: "paused",
 					context: L("paused"),
 					icons: t.icons,
 					resolver: t.iconResolver,
-					class: h(ga)
+					class: h(_a)
 				}, null, 8, [
 					"context",
 					"icons",
 					"resolver",
 					"class"
 				]),
-				o("span", cc, O(A(Os)(t.labels, t.state.pausedUntil, t.now, t.locale)), 1),
+				o("span", lc, O(A(ks)(t.labels, t.state.pausedUntil, t.now, t.locale)), 1),
 				o("button", {
 					type: "button",
 					"data-inbox-resume": "",
-					class: h(_a),
+					class: h(va),
 					onClick: te
 				}, O(_("resume")), 3)
 			], 2))]),
 			y.value.length > 1 ? (S(), a(e, { key: 0 }, [t.href && n.$slots.header ? (S(), a("div", {
 				key: 0,
-				class: h(va)
+				class: h(ya)
 			}, [(S(!0), a(e, null, w(b.value, (e) => (S(), r(A(I), {
 				key: e.filter,
 				href: t.href(e.filter, t.category),
 				"aria-current": e.selected ? "page" : void 0,
 				"data-inbox-tab": e.filter,
-				class: h(ya)
+				class: h(ba)
 			}, {
 				default: P(() => [T(n.$slots, "tab", p({ ref_for: !0 }, e), () => [c(O(e.label) + " ", 1), e.count !== null && e.count > 0 ? (S(), a("span", {
 					key: 0,
-					class: h(Ca)
-				}, O(A(Kt)(e.count, t.maxCount, t.locale)), 3)) : i("", !0)])]),
+					class: h(wa)
+				}, O(A(qt)(e.count, t.maxCount, t.locale)), 3)) : i("", !0)])]),
 				_: 2
 			}, 1032, [
 				"href",
@@ -3820,8 +3802,8 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				key: 1,
 				role: "tablist",
 				"aria-labelledby": t.panel.titleId,
-				class: h(va),
-				onKeydown: se
+				class: h(ya),
+				onKeydown: oe
 			}, [(S(!0), a(e, null, w(b.value, (e) => (S(), a("button", {
 				id: t.panel.tabId(e.filter),
 				key: e.filter,
@@ -3831,28 +3813,28 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				"aria-controls": t.panel.listId,
 				tabindex: e.selected ? 0 : -1,
 				"data-inbox-tab": e.filter,
-				class: h(ya),
-				onClick: (n) => oe(e.filter, t.category)
+				class: h(ba),
+				onClick: (n) => U(e.filter, t.category)
 			}, [T(n.$slots, "tab", p({ ref_for: !0 }, e), () => [c(O(e.label) + " ", 1), e.count !== null && e.count > 0 ? (S(), a("span", {
 				key: 0,
-				class: h(Ca)
-			}, O(A(Kt)(e.count, t.maxCount, t.locale)), 3)) : i("", !0)])], 10, uc))), 128))], 42, lc)) : i("", !0)], 64)) : i("", !0),
+				class: h(wa)
+			}, O(A(qt)(e.count, t.maxCount, t.locale)), 3)) : i("", !0)])], 10, dc))), 128))], 42, uc)) : i("", !0)], 64)) : i("", !0),
 			x.value.length > 0 ? (S(), a("div", {
 				key: 1,
 				role: "group",
 				"aria-label": _("categories"),
-				class: h(ba)
+				class: h(xa)
 			}, [(S(!0), a(e, null, w([[null, _("allCategories")], ...x.value], ([n, o]) => (S(), a(e, { key: n ?? "" }, [t.href ? (S(), r(A(I), {
 				key: 0,
 				href: t.href(t.filter, n),
 				"data-inbox-category": n ?? "",
 				"aria-current": t.category === n ? "page" : void 0,
-				class: h(xa)
+				class: h(Sa)
 			}, {
 				default: P(() => [c(O(o) + " ", 1), n !== null && t.state.categoryCounts[n] ? (S(), a("span", {
 					key: 0,
-					class: h(Sa)
-				}, O(A(Kt)(t.state.categoryCounts[n], t.maxCount, t.locale)), 3)) : i("", !0)]),
+					class: h(Ca)
+				}, O(A(qt)(t.state.categoryCounts[n], t.maxCount, t.locale)), 3)) : i("", !0)]),
 				_: 2
 			}, 1032, [
 				"href",
@@ -3864,34 +3846,34 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				type: "button",
 				"data-inbox-category": n ?? "",
 				"aria-pressed": t.category === n ? "true" : "false",
-				class: h(xa),
-				onClick: (e) => oe(t.filter, n)
+				class: h(Sa),
+				onClick: (e) => U(t.filter, n)
 			}, [c(O(o) + " ", 1), n !== null && t.state.categoryCounts[n] ? (S(), a("span", {
 				key: 0,
-				class: h(Sa)
-			}, O(A(Kt)(t.state.categoryCounts[n], t.maxCount, t.locale)), 3)) : i("", !0)], 10, fc))], 64))), 128))], 10, dc)) : i("", !0)
+				class: h(Ca)
+			}, O(A(qt)(t.state.categoryCounts[n], t.maxCount, t.locale)), 3)) : i("", !0)], 10, pc))], 64))), 128))], 10, fc)) : i("", !0)
 		], 64));
 	}
-}), mc = [
+}), hc = [
 	"data-read",
 	"data-archived",
 	"data-selected"
-], hc = ["src"], gc = ["checked", "aria-label"], _c = { class: "min-w-0 flex-1" }, vc = {
+], gc = ["src"], _c = ["checked", "aria-label"], vc = { class: "min-w-0 flex-1" }, yc = {
 	key: 0,
 	class: "sr-only"
-}, yc = {
+}, bc = {
 	key: 1,
 	class: "sr-only"
-}, bc = ["href"], xc = ["src"], Sc = ["src"], Cc = ["datetime", "title"], wc = ["id", "aria-label"], Tc = ["onClick"], Ec = ["aria-label"], Dc = [
+}, xc = ["href"], Sc = ["src"], Cc = ["src"], wc = ["datetime", "title"], Tc = ["id", "aria-label"], Ec = ["onClick"], Dc = ["aria-label"], Oc = [
 	"aria-label",
 	"aria-expanded",
 	"aria-controls"
-], Oc = ["aria-label"], kc = ["aria-label"], Ac = ["aria-label"], jc = /* @__PURE__ */ u({
+], kc = ["aria-label"], Ac = ["aria-label"], jc = ["aria-label"], Mc = /* @__PURE__ */ u({
 	__name: "NotificationItem",
 	props: {
 		item: {},
 		now: {},
-		labels: { default: () => Yt() },
+		labels: { default: () => Xt() },
 		icons: { default: () => ({}) },
 		iconResolver: {
 			type: [Function, null],
@@ -3926,7 +3908,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 		}), d = n(() => s.item.readAt === null), f = n(() => s.item.archivedAt !== null), p = n(() => s.item.icon ? Ue(s.item.icon, u("media"), s.icons, s.iconResolver) : void 0), g = n(() => new Date(s.item.createdAt).toLocaleString(s.locale, {
 			dateStyle: "medium",
 			timeStyle: "short"
-		})), v = n(() => st(s.item, s.now)), y = n(() => Zt(s.labels, s.item)), b = n(() => Xt(s.item)), x = () => d.value ? X.markAsRead(s.item) : X.markAsUnread(s.item), T = () => f.value ? X.unarchive(s.item) : X.archive(s.item), k = () => s.item.muted ? X.unmute(s.item) : X.mute(s.item), M = (e) => s.allowedActions.includes(e), F = (e) => Z(s.labels.itemControl, {
+		})), v = n(() => ct(s.item, s.now)), y = n(() => Qt(s.labels, s.item)), b = n(() => Zt(s.item)), x = () => d.value ? X.markAsRead(s.item) : X.markAsUnread(s.item), T = () => f.value ? X.unarchive(s.item) : X.archive(s.item), k = () => s.item.muted ? X.unmute(s.item) : X.mute(s.item), M = (e) => s.allowedActions.includes(e), F = (e) => Z(s.labels.itemControl, {
 			action: Z(e),
 			title: s.item.title
 		}), I = n(() => M("snooze")), L = j(), R = C(!1), z = D([]), B = C();
@@ -3937,7 +3919,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			if (v.value) X.unsnooze(s.item);
 			else if (R.value = !R.value, R.value) {
 				let e = /* @__PURE__ */ new Date();
-				z.value = s.snooze ? s.snooze(e) : Nt(s.labels, e), await m(), B.value?.querySelector("button")?.focus();
+				z.value = s.snooze ? s.snooze(e) : Pt(s.labels, e), await m(), B.value?.querySelector("button")?.focus();
 			}
 		}, V = (e) => {
 			R.value = !1, X.snooze(s.item, e);
@@ -3946,22 +3928,22 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			"data-read": String(!d.value),
 			"data-archived": String(f.value),
 			"data-selected": t.onSelectedChange ? String(t.selected) : void 0,
-			class: h(A(q)(ja, t.classes.item))
+			class: h(A(J)(Ma, t.classes.item))
 		}, [
-			(S(), r(E(t.onSelectedChange ? "label" : "span"), { class: h(A(q)(Ma, t.onSelectedChange && "z-10 cursor-pointer")) }, {
+			(S(), r(E(t.onSelectedChange ? "label" : "span"), { class: h(A(J)(Na, t.onSelectedChange && "z-10 cursor-pointer")) }, {
 				default: P(() => [
 					o("span", {
 						"aria-hidden": "true",
-						class: h(A(q)(Pa, t.classes.media))
+						class: h(A(J)(Fa, t.classes.media))
 					}, [t.item.actor?.avatar ? (S(), a("img", {
 						key: 0,
 						src: t.item.actor.avatar,
 						alt: "",
 						class: "size-full object-cover"
-					}, null, 8, hc)) : p.value ? (S(), r(E(p.value), {
+					}, null, 8, gc)) : p.value ? (S(), r(E(p.value), {
 						key: 1,
 						class: "size-5"
-					})) : t.item.actor?.name ? (S(), a(e, { key: 2 }, [c(O(A(Ks)(t.item.actor.name)), 1)], 64)) : (S(), r($, {
+					})) : t.item.actor?.name ? (S(), a(e, { key: 2 }, [c(O(A(qs)(t.item.actor.name)), 1)], 64)) : (S(), r($, {
 						key: 3,
 						name: t.item.announcement ? "announcement" : "notification",
 						context: u("media"),
@@ -3976,68 +3958,68 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 					]))], 2),
 					t.onSelectedChange ? (S(), a("span", {
 						key: 0,
-						class: h(Qa)
+						class: h($a)
 					}, [o("input", {
 						type: "checkbox",
 						"data-inbox-select": "",
 						"aria-keyshortcuts": "X",
 						checked: t.selected,
 						"aria-label": A(Z)(t.labels.select, { title: t.item.title }),
-						class: h($a),
+						class: h(eo),
 						onChange: s[0] ||= (e) => t.onSelectedChange(e.target.checked)
-					}, null, 42, gc)], 2)) : i("", !0),
+					}, null, 42, _c)], 2)) : i("", !0),
 					d.value ? (S(), a("span", {
 						key: 1,
 						"aria-hidden": "true",
-						class: h(Na)
+						class: h(Pa)
 					}, null, 2)) : i("", !0)
 				]),
 				_: 1
 			}, 8, ["class"])),
-			o("div", _c, [
-				o("p", { class: h(A(q)(Fa, t.classes.title)) }, [
-					d.value ? (S(), a("span", vc, O(A(Z)(t.labels.unreadState)) + ": ", 1)) : i("", !0),
-					t.item.announcement ? (S(), a("span", yc, O(A(Z)(t.labels.announcement)) + ": ", 1)) : i("", !0),
+			o("div", vc, [
+				o("p", { class: h(A(J)(Ia, t.classes.title)) }, [
+					d.value ? (S(), a("span", yc, O(A(Z)(t.labels.unreadState)) + ": ", 1)) : i("", !0),
+					t.item.announcement ? (S(), a("span", bc, O(A(Z)(t.labels.announcement)) + ": ", 1)) : i("", !0),
 					t.item.url ? (S(), a("a", {
 						key: 2,
 						"data-inbox-link": "",
 						href: t.item.url,
-						class: h(Ia),
+						class: h(La),
 						onClick: s[1] ||= (e) => A(X).open(t.item, e)
-					}, O(t.item.title), 11, bc)) : (S(), a(e, { key: 3 }, [c(O(t.item.title), 1)], 64))
+					}, O(t.item.title), 11, xc)) : (S(), a(e, { key: 3 }, [c(O(t.item.title), 1)], 64))
 				], 2),
 				t.item.body ? (S(), a("p", {
 					key: 0,
-					class: h(A(q)(La, t.classes.body))
+					class: h(A(J)(Ra, t.classes.body))
 				}, O(t.item.body), 3)) : i("", !0),
 				t.item.image ? (S(), a("img", {
 					key: 1,
 					src: t.item.image,
 					alt: "",
-					class: h(Ra)
-				}, null, 10, xc)) : i("", !0),
+					class: h(za)
+				}, null, 10, Sc)) : i("", !0),
 				y.value ? (S(), a("p", {
 					key: 2,
 					"data-inbox-actors": "",
-					class: h(A(q)(Wa, t.classes.actors))
+					class: h(A(J)(Ga, t.classes.actors))
 				}, [o("span", {
 					"aria-hidden": "true",
-					class: h(Ga)
+					class: h(Ka)
 				}, [(S(!0), a(e, null, w(b.value, (t, n) => (S(), a("span", {
 					key: n,
 					style: _({ zIndex: b.value.length - n }),
-					class: h(Ka)
+					class: h(qa)
 				}, [t.avatar ? (S(), a("img", {
 					key: 0,
 					src: t.avatar,
 					alt: "",
 					class: "size-full object-cover"
-				}, null, 8, Sc)) : t.name ? (S(), a(e, { key: 1 }, [c(O(A(Ks)(t.name)), 1)], 64)) : i("", !0)], 6))), 128))], 2), c(" " + O(y.value), 1)], 2)) : i("", !0),
+				}, null, 8, Cc)) : t.name ? (S(), a(e, { key: 1 }, [c(O(A(qs)(t.name)), 1)], 64)) : i("", !0)], 6))), 128))], 2), c(" " + O(y.value), 1)], 2)) : i("", !0),
 				v.value && t.item.snoozedUntil ? (S(), a("p", {
 					key: 3,
 					"data-inbox-snoozed-until": "",
 					"data-allow-mismatch": "",
-					class: h(A(q)(Ba, t.classes.time))
+					class: h(A(J)(Va, t.classes.time))
 				}, [l($, {
 					name: "snooze",
 					context: u("snoozed-until"),
@@ -4048,17 +4030,17 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 					"context",
 					"icons",
 					"resolver"
-				]), c(" " + O(A(Z)(t.labels.snoozedUntil, { time: A(Pt)(t.item.snoozedUntil, t.now, t.locale) })), 1)], 2)) : (S(), a("time", {
+				]), c(" " + O(A(Z)(t.labels.snoozedUntil, { time: A(Ft)(t.item.snoozedUntil, t.now, t.locale) })), 1)], 2)) : (S(), a("time", {
 					key: 4,
 					datetime: t.item.createdAt,
 					title: g.value,
 					"data-allow-mismatch": "",
-					class: h(A(q)(za, t.classes.time))
-				}, O(A(Gt)(t.item.createdAt, t.now, t.locale)), 11, Cc)),
+					class: h(A(J)(Ba, t.classes.time))
+				}, O(A(Kt)(t.item.createdAt, t.now, t.locale)), 11, wc)),
 				t.item.muted ? (S(), a("p", {
 					key: 5,
 					"data-inbox-muted": "",
-					class: h(A(q)(Va, t.classes.time))
+					class: h(A(J)(Ha, t.classes.time))
 				}, [l($, {
 					name: "mute",
 					context: u("muted"),
@@ -4072,7 +4054,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				]), c(" " + O(A(Z)(t.labels.muted)), 1)], 2)) : i("", !0),
 				t.item.result === null ? t.item.actions.length > 0 ? (S(), a("div", {
 					key: 7,
-					class: h(Ua)
+					class: h(Wa)
 				}, [(S(!0), a(e, null, w(t.item.actions, (e, n) => (S(), r(E(A(be)(e) === void 0 ? "button" : "a"), {
 					key: n,
 					type: A(be)(e) === void 0 ? "button" : void 0,
@@ -4082,7 +4064,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 					"aria-disabled": t.pendingAction !== void 0 || void 0,
 					"aria-busy": t.pendingAction === n || void 0,
 					"data-inbox-action": n,
-					class: h(A(q)(n === 0 ? Ya : Xa, t.classes.action)),
+					class: h(A(J)(n === 0 ? Xa : Za, t.classes.action)),
 					onClick: (e) => A(X).runAction(t.item, n, e)
 				}, {
 					default: P(() => [t.pendingAction === n ? (S(), r($, {
@@ -4094,7 +4076,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						},
 						icons: t.icons,
 						resolver: t.iconResolver,
-						class: h(Hi)
+						class: h(Ui)
 					}, null, 8, [
 						"context",
 						"icons",
@@ -4115,7 +4097,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				]))), 128))], 2)) : i("", !0) : (S(), a("p", {
 					key: 6,
 					"data-inbox-result": "",
-					class: h(A(q)(qa, t.classes.result))
+					class: h(A(J)(Ja, t.classes.result))
 				}, [l($, {
 					name: "result",
 					context: u("result"),
@@ -4135,17 +4117,17 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 					role: "group",
 					"aria-label": A(Z)(t.labels.snoozeUntil),
 					"data-inbox-snooze-options": "",
-					class: h(Ua)
+					class: h(Wa)
 				}, [(S(!0), a(e, null, w(z.value, (e) => (S(), a("button", {
 					key: e.label,
 					type: "button",
 					"data-inbox-snooze-option": "",
-					class: h(A(q)(Xa, t.classes.action)),
+					class: h(A(J)(Za, t.classes.action)),
 					onClick: (t) => V(e.until)
-				}, [c(O(e.label) + " ", 1), o("span", { class: h(Ha) }, O(A(Pt)(e.until, t.now, t.locale)), 3)], 10, Tc))), 128))], 10, wc)) : i("", !0)
+				}, [c(O(e.label) + " ", 1), o("span", { class: h(Ua) }, O(A(Ft)(e.until, t.now, t.locale)), 3)], 10, Ec))), 128))], 10, Tc)) : i("", !0)
 			]),
-			o("div", { class: h(Za) }, [
-				l(Qs, {
+			o("div", { class: h(Qa) }, [
+				l($s, {
 					text: A(Z)(d.value ? t.labels.markAsRead : t.labels.markAsUnread),
 					shortcut: "U"
 				}, {
@@ -4154,7 +4136,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						"data-inbox-toggle-read": "",
 						"aria-keyshortcuts": "U",
 						"aria-label": F(d.value ? t.labels.markAsRead : t.labels.markAsUnread),
-						class: h(A(q)(ao, t.classes.control)),
+						class: h(A(J)(oo, t.classes.control)),
 						onClick: x
 					}, [l($, {
 						name: d.value ? "read" : "unread",
@@ -4167,10 +4149,10 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						"context",
 						"icons",
 						"resolver"
-					])], 10, Ec)]),
+					])], 10, Dc)]),
 					_: 1
 				}, 8, ["text"]),
-				I.value && !f.value ? (S(), r(Qs, {
+				I.value && !f.value ? (S(), r($s, {
 					key: 0,
 					text: A(Z)(v.value ? t.labels.unsnooze : t.labels.snooze),
 					shortcut: "H"
@@ -4182,7 +4164,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						"aria-label": F(v.value ? t.labels.unsnooze : t.labels.snooze),
 						"aria-expanded": v.value ? void 0 : R.value ? "true" : "false",
 						"aria-controls": v.value || !R.value ? void 0 : A(L),
-						class: h(A(q)(ao, t.classes.control)),
+						class: h(A(J)(oo, t.classes.control)),
 						onClick: ee
 					}, [l($, {
 						name: v.value ? "unsnooze" : "snooze",
@@ -4195,10 +4177,10 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						"context",
 						"icons",
 						"resolver"
-					])], 10, Dc)]),
+					])], 10, Oc)]),
 					_: 1
 				}, 8, ["text"])) : i("", !0),
-				t.item.group !== null && M("mute") ? (S(), r(Qs, {
+				t.item.group !== null && M("mute") ? (S(), r($s, {
 					key: 1,
 					text: A(Z)(t.item.muted ? t.labels.unmute : t.labels.mute)
 				}, {
@@ -4206,7 +4188,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						type: "button",
 						"data-inbox-mute": "",
 						"aria-label": F(t.item.muted ? t.labels.unmute : t.labels.mute),
-						class: h(A(q)(ao, t.classes.control)),
+						class: h(A(J)(oo, t.classes.control)),
 						onClick: k
 					}, [l($, {
 						name: t.item.muted ? "unmute" : "mute",
@@ -4219,10 +4201,10 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						"context",
 						"icons",
 						"resolver"
-					])], 10, Oc)]),
+					])], 10, kc)]),
 					_: 1
 				}, 8, ["text"])) : i("", !0),
-				M("archive") ? (S(), r(Qs, {
+				M("archive") ? (S(), r($s, {
 					key: 2,
 					text: A(Z)(f.value ? t.labels.unarchive : t.labels.archive),
 					shortcut: "E"
@@ -4232,7 +4214,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						"data-inbox-toggle-archive": "",
 						"aria-keyshortcuts": "E",
 						"aria-label": F(f.value ? t.labels.unarchive : t.labels.archive),
-						class: h(A(q)(ao, t.classes.control)),
+						class: h(A(J)(oo, t.classes.control)),
 						onClick: T
 					}, [l($, {
 						name: f.value ? "unarchive" : "archive",
@@ -4245,10 +4227,10 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						"context",
 						"icons",
 						"resolver"
-					])], 10, kc)]),
+					])], 10, Ac)]),
 					_: 1
 				}, 8, ["text"])) : i("", !0),
-				M("delete") ? (S(), r(Qs, {
+				M("delete") ? (S(), r($s, {
 					key: 3,
 					text: A(Z)(t.labels.delete)
 				}, {
@@ -4256,7 +4238,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						type: "button",
 						"data-inbox-delete": "",
 						"aria-label": F(t.labels.delete),
-						class: h(A(q)(ao, t.classes.control)),
+						class: h(A(J)(oo, t.classes.control)),
 						onClick: s[2] ||= (e) => A(X).delete(t.item)
 					}, [l($, {
 						name: "delete",
@@ -4268,25 +4250,25 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 						"context",
 						"icons",
 						"resolver"
-					])], 10, Ac)]),
+					])], 10, jc)]),
 					_: 1
 				}, 8, ["text"])) : i("", !0)
 			], 2)
-		], 10, mc));
+		], 10, hc));
 	}
-}), Mc = [
+}), Nc = [
 	"data-inbox-id",
 	"data-read",
 	"data-seen",
 	"data-archived",
 	"data-announcement"
-], Nc = ["aria-expanded", "aria-controls"], Pc = ["id"], Fc = [
+], Pc = ["aria-expanded", "aria-controls"], Fc = ["id"], Ic = [
 	"data-inbox-id",
 	"data-read",
 	"data-seen",
 	"data-archived",
 	"data-announcement"
-], Ic = /* @__PURE__ */ u({
+], Lc = /* @__PURE__ */ u({
 	__name: "ItemGroup",
 	props: {
 		group: {},
@@ -4328,19 +4310,19 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			"data-seen": String(n.group.item.seenAt !== null),
 			"data-archived": String(n.group.item.archivedAt !== null),
 			"data-announcement": n.group.item.announcement ? "true" : void 0,
-			class: h(Oa)
-		}, [T(t.$slots, "item", g(d(r(n.group.item))), () => [l(jc, g(d(r(n.group.item))), null, 16)]), n.group.others.length > 0 ? (S(), a(e, { key: 0 }, [o("button", {
+			class: h(ka)
+		}, [T(t.$slots, "item", g(d(r(n.group.item))), () => [l(Mc, g(d(r(n.group.item))), null, 16)]), n.group.others.length > 0 ? (S(), a(e, { key: 0 }, [o("button", {
 			type: "button",
 			"data-inbox-group-toggle": "",
 			"aria-expanded": s.value ? "true" : "false",
 			"aria-controls": s.value ? A(c) : void 0,
-			class: h(ka),
+			class: h(Aa),
 			onClick: u[0] ||= (e) => s.value = !s.value
-		}, O(s.value ? A(Z)(n.labels.showLess) : A(Z)(n.labels.showMore, { count: n.group.others.length })), 11, Nc), s.value ? (S(), a("ul", {
+		}, O(s.value ? A(Z)(n.labels.showLess) : A(Z)(n.labels.showMore, { count: n.group.others.length })), 11, Pc), s.value ? (S(), a("ul", {
 			key: 0,
 			id: A(c),
 			role: "list",
-			class: h(Aa)
+			class: h(ja)
 		}, [(S(!0), a(e, null, w(n.group.others, (e) => (S(), a("li", {
 			key: e.id,
 			tabindex: "-1",
@@ -4350,21 +4332,21 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			"data-seen": String(e.seenAt !== null),
 			"data-archived": String(e.archivedAt !== null),
 			"data-announcement": e.announcement ? "true" : void 0,
-			class: h(Oa)
-		}, [T(t.$slots, "item", p({ ref_for: !0 }, r(e)), () => [l(jc, p({ ref_for: !0 }, r(e)), null, 16)])], 10, Fc))), 128))], 10, Pc)) : i("", !0)], 64)) : i("", !0)], 10, Mc));
+			class: h(ka)
+		}, [T(t.$slots, "item", p({ ref_for: !0 }, r(e)), () => [l(Mc, p({ ref_for: !0 }, r(e)), null, 16)])], 10, Ic))), 128))], 10, Fc)) : i("", !0)], 64)) : i("", !0)], 10, Nc));
 	}
-}), Lc = ["aria-label"], Rc = [
+}), Rc = ["aria-label"], zc = [
 	"checked",
 	"indeterminate",
 	"aria-label"
-], zc = { "aria-live": "polite" }, Bc = [
+], Bc = { "aria-live": "polite" }, Vc = [
 	"data-inbox-batch",
 	"aria-label",
 	"title",
 	"aria-expanded",
 	"aria-controls",
 	"onClick"
-], Vc = ["aria-label", "title"], Hc = ["id", "aria-label"], Uc = ["onClick"], Wc = /* @__PURE__ */ u({
+], Hc = ["aria-label", "title"], Uc = ["id", "aria-label"], Wc = ["onClick"], Gc = /* @__PURE__ */ u({
 	__name: "SelectionBar",
 	props: /*@__PURE__*/ f({
 		component: {},
@@ -4384,7 +4366,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 	}),
 	emits: ["update:selected"],
 	setup(t) {
-		let r = t, s = M(t, "selected"), u = j(), d = (e) => Z(r.labels[e]), f = n(() => r.items.filter((e) => s.value.includes(e.id))), p = n(() => f.value.length === r.items.length), g = n(() => As(r.filter, r.allowedActions)), _ = D(null), v = C();
+		let r = t, s = M(t, "selected"), u = j(), d = (e) => Z(r.labels[e]), f = n(() => r.items.filter((e) => s.value.includes(e.id))), p = n(() => f.value.length === r.items.length), g = n(() => js(r.filter, r.allowedActions)), _ = D(null), v = C();
 		N(() => f.value.length === 0, (e) => {
 			e && (_.value = null);
 		});
@@ -4392,7 +4374,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			let n = f.value;
 			s.value = [], X.batch(e, n, t);
 		}, b = async () => {
-			_.value = _.value ? null : js(r.snooze, r.labels), _.value && (await m(), v.value?.querySelector("button")?.focus());
+			_.value = _.value ? null : Ms(r.snooze, r.labels), _.value && (await m(), v.value?.querySelector("button")?.focus());
 		}, x = (e) => {
 			_.value = null, y("snooze", e);
 		};
@@ -4401,16 +4383,16 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			role: "group",
 			"aria-label": d("selection"),
 			"data-inbox-selection": "",
-			class: h(eo)
-		}, [o("div", { class: h(no) }, [o("input", {
+			class: h(to)
+		}, [o("div", { class: h(ro) }, [o("input", {
 			type: "checkbox",
 			"data-inbox-select-all": "",
 			checked: p.value,
 			indeterminate: !p.value,
 			"aria-label": d("selectAll"),
-			class: h(ro),
+			class: h(io),
 			onChange: r[0] ||= (e) => s.value = p.value ? [] : t.items.map((e) => e.id)
-		}, null, 42, Rc), o("span", zc, O(A(Z)(t.labels.selected, { count: f.value.length })), 1)], 2), o("div", { class: h(ra) }, [(S(!0), a(e, null, w(g.value, (e) => (S(), a("button", {
+		}, null, 42, zc), o("span", Bc, O(A(Z)(t.labels.selected, { count: f.value.length })), 1)], 2), o("div", { class: h(ia) }, [(S(!0), a(e, null, w(g.value, (e) => (S(), a("button", {
 			key: e.action,
 			type: "button",
 			"data-inbox-batch": e.action,
@@ -4418,7 +4400,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			title: d(e.label),
 			"aria-expanded": e.action === "snooze" ? _.value ? "true" : "false" : void 0,
 			"aria-controls": e.action === "snooze" && _.value ? A(u) : void 0,
-			class: h(A(q)(ao, t.classes.control)),
+			class: h(A(J)(oo, t.classes.control)),
 			onClick: (t) => e.action === "snooze" ? b() : y(e.action)
 		}, [l($, {
 			name: e.icon,
@@ -4435,12 +4417,12 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			"context",
 			"icons",
 			"resolver"
-		])], 10, Bc))), 128)), o("button", {
+		])], 10, Vc))), 128)), o("button", {
 			type: "button",
 			"data-inbox-clear-selection": "",
 			"aria-label": d("clearSelection"),
 			title: d("clearSelection"),
-			class: h(A(q)(ao, t.classes.control)),
+			class: h(A(J)(oo, t.classes.control)),
 			onClick: r[1] ||= (e) => s.value = []
 		}, [l($, {
 			name: "dismiss",
@@ -4455,7 +4437,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			"context",
 			"icons",
 			"resolver"
-		])], 10, Vc)], 2)], 10, Lc)) : i("", !0), _.value ? (S(), a("div", {
+		])], 10, Hc)], 2)], 10, Rc)) : i("", !0), _.value ? (S(), a("div", {
 			key: 1,
 			id: A(u),
 			ref_key: "choicesElement",
@@ -4463,30 +4445,30 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			role: "group",
 			"aria-label": d("snoozeUntil"),
 			"data-inbox-batch-snooze-options": "",
-			class: h(io)
+			class: h(ao)
 		}, [(S(!0), a(e, null, w(_.value, (e) => (S(), a("button", {
 			key: e.label,
 			type: "button",
 			"data-inbox-batch-snooze-option": "",
-			class: h(A(q)(Xa, t.classes.action)),
+			class: h(A(J)(Za, t.classes.action)),
 			onClick: (t) => x(e.until)
-		}, [c(O(e.label) + " ", 1), o("span", { class: h(Ha) }, O(A(Pt)(e.until, t.now, t.locale)), 3)], 10, Uc))), 128))], 10, Hc)) : i("", !0)], 64));
+		}, [c(O(e.label) + " ", 1), o("span", { class: h(Ua) }, O(A(Ft)(e.until, t.now, t.locale)), 3)], 10, Wc))), 128))], 10, Uc)) : i("", !0)], 64));
 	}
-}), Gc = {
+}), Kc = {
 	"data-inbox": "",
 	class: "inline-flex"
-}, Kc = [
+}, qc = [
 	"popovertarget",
 	"aria-expanded",
 	"aria-controls",
 	"aria-label",
 	"data-paused"
-], qc = ["id", "aria-labelledby"], Jc = [
+], Jc = ["id", "aria-labelledby"], Yc = [
 	"id",
 	"role",
 	"aria-labelledby",
 	"aria-busy"
-], Yc = { class: "sr-only" }, Xc = { role: "alert" }, Zc = ["data-inbox-selecting"], Qc = { role: "alert" }, $c = /* @__PURE__ */ u({
+], Xc = { class: "sr-only" }, Zc = { role: "alert" }, Qc = ["data-inbox-selecting"], $c = { role: "alert" }, el = /* @__PURE__ */ u({
 	__name: "NotificationCenter",
 	props: /*@__PURE__*/ f({
 		labels: { default: () => ({}) },
@@ -4524,65 +4506,65 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			title: `${x}-title`,
 			list: `${x}-list`,
 			tab: (e) => `${x}-tab-${e}`
-		}, k = D(X.getServerSnapshot()), F = C(Date.now()), L = n(() => Yt(f.labels)), z = (e) => Z(L.value[e]), ee = n(() => k.value.counts[f.count]), V = n(() => ys(k.value.filter, L.value)), H = n(() => _s(k.value)), te = D([]), ne = n(() => xs(k.value.items, te.value)), re = n(() => Ss(k.value, ne.value.length)), ie = n(() => Mt(ne.value, f.group)), ae = C(), oe = C(), se = C(), U = C(), ce, le, ue = [], de, W;
+		}, k = D(X.getServerSnapshot()), F = C(Date.now()), L = n(() => Xt(f.labels)), z = (e) => Z(L.value[e]), ee = n(() => k.value.counts[f.count]), V = n(() => bs(k.value.filter, L.value)), H = n(() => vs(k.value)), te = D([]), ne = n(() => Ss(k.value.items, te.value)), re = n(() => Cs(k.value, ne.value.length)), ie = n(() => Nt(ne.value, f.group)), U = C(), ae = C(), oe = C(), W = C(), se, ce, le = [], ue, de;
 		y(() => {
-			ns(), ue.push(X.subscribe(() => k.value = X.getSnapshot())), Vt(b.props), k.value = X.getSnapshot(), ue.push(Ws(oe.value)), le = Ns(U.value, (e) => te.value = e, {
-				scroller: U.value,
+			rs(), le.push(X.subscribe(() => k.value = X.getSnapshot())), Ht(b.props), k.value = X.getSnapshot(), le.push(Gs(ae.value)), ce = Ps(W.value, (e) => te.value = e, {
+				scroller: W.value,
 				listed: (e) => X.getSnapshot().items.some((t) => t.id === e)
-			}), ue.push(() => le?.destroy());
-			let e = Is(U.value, () => X.getSnapshot().items);
-			ue.push(() => e.destroy()), ce = Bs(ae.value, oe.value, {
+			}), le.push(() => ce?.destroy());
+			let e = Ls(W.value, () => X.getSnapshot().items);
+			le.push(() => e.destroy()), se = Vs(U.value, ae.value, {
 				onToggle(e) {
-					m.value = e, de?.(), de = void 0, e ? (W = window.location.href, de = Wt.subscribe(() => F.value = Wt.getSnapshot()), F.value = Wt.getSnapshot(), X.opened(H.value, {
+					m.value = e, ue?.(), ue = void 0, e ? (de = window.location.href, ue = Gt.subscribe(() => F.value = Gt.getSnapshot()), F.value = Gt.getSnapshot(), X.opened(H.value, {
 						markAllAsSeen: !1,
 						categories: Object.keys(k.value.categoryFilter)
 					})) : X.closed({ markAllAsSeen: !1 });
 				},
 				onEndReached: () => void X.loadMore(),
 				placement: () => f.placement
-			}), ue.push(R.on("navigate", () => window.location.href !== W && ce?.close())), G(m.value);
+			}), le.push(R.on("navigate", () => window.location.href !== de && se?.close())), G(m.value);
 		});
 		let G = (e) => {
-			let t = oe.value?.matches(":popover-open") ?? !1;
-			e && !t ? oe.value?.showPopover() : !e && t && ce?.close();
+			let t = ae.value?.matches(":popover-open") ?? !1;
+			e && !t ? ae.value?.showPopover() : !e && t && se?.close();
 		};
 		N(m, G), N([
 			k,
 			m,
-			se
-		], () => ce?.observe(m.value ? se.value ?? null : null), { flush: "post" }), N(() => f.placement, () => ce?.place()), N(() => H.value.join(), () => {
+			oe
+		], () => se?.observe(m.value ? oe.value ?? null : null), { flush: "post" }), N(() => f.placement, () => se?.place()), N(() => H.value.join(), () => {
 			m.value && H.value.length > 0 && !H.value.includes(k.value.filter) && X.load(H.value[0], k.value.category);
 		}), v(() => {
-			m.value && X.closed({ markAllAsSeen: !1 }), ue.forEach((e) => e()), de?.(), ce?.destroy();
+			m.value && X.closed({ markAllAsSeen: !1 }), le.forEach((e) => e()), ue?.(), se?.destroy();
 		});
-		let fe = (e) => Us(e, oe.value), pe = () => ce?.close(), me = n(() => ({
+		let K = (e) => Ws(e, ae.value), fe = () => se?.close(), q = n(() => ({
 			titleId: E.title,
 			title: z("title"),
 			tabId: E.tab,
 			listId: E.list,
-			close: pe
-		})), K = D([]), he = n(() => ne.value.some((e) => K.value.includes(e.id)));
+			close: fe
+		})), pe = D([]), me = n(() => ne.value.some((e) => pe.value.includes(e.id)));
 		N(() => `${k.value.filter}|${k.value.category}|${m.value}|${k.value.selectable}`, () => {
-			K.value = [], le?.release();
+			pe.value = [], ce?.release();
 		});
-		let ge = (e, t) => {
-			K.value = Ms(K.value, e, t);
-		}, _e = (e) => {
-			let t = Ls(e, k.value.items);
+		let he = (e, t) => {
+			pe.value = Ns(pe.value, e, t);
+		}, ge = (e) => {
+			let t = Rs(e, k.value.items);
 			t?.action ? _("action", t.item, t.action, e) : t && _("itemClick", t.item, e);
 		};
-		return (t, n) => (S(), a("div", Gc, [o("button", {
+		return (t, n) => (S(), a("div", Kc, [o("button", {
 			ref_key: "trigger",
-			ref: ae,
+			ref: U,
 			type: "button",
 			popovertarget: E.panel,
 			"aria-haspopup": "dialog",
 			"aria-expanded": m.value ? "true" : "false",
 			"aria-controls": E.panel,
-			"aria-label": A(Gs)(L.value, ee.value, f.maxCount, f.locale, k.value.pausedUntil !== null),
+			"aria-label": A(Ks)(L.value, ee.value, f.maxCount, f.locale, k.value.pausedUntil !== null),
 			"data-inbox-bell": "",
 			"data-paused": k.value.pausedUntil === null ? void 0 : "true",
-			class: h(A(q)(qi, f.classes.bell))
+			class: h(A(J)(Ji, f.classes.bell))
 		}, [T(t.$slots, "trigger", {
 			open: m.value,
 			count: ee.value,
@@ -4602,31 +4584,31 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			"resolver"
 		]), f.badge !== "none" && ee.value > 0 ? T(t.$slots, "badge", {
 			count: ee.value,
-			text: A(Kt)(ee.value, f.maxCount, f.locale)
+			text: A(qt)(ee.value, f.maxCount, f.locale)
 		}, () => [f.badge === "count" ? (S(), a("span", {
 			key: 0,
 			"data-inbox-badge": "",
 			"aria-hidden": "true",
-			class: h(A(q)(Ji, f.classes.badge))
-		}, O(A(Kt)(ee.value, f.maxCount, f.locale)), 3)) : (S(), a("span", {
+			class: h(A(J)(Yi, f.classes.badge))
+		}, O(A(qt)(ee.value, f.maxCount, f.locale)), 3)) : (S(), a("span", {
 			key: 1,
 			"data-inbox-badge": "",
 			"aria-hidden": "true",
-			class: h(A(q)(Yi, f.classes.badge))
-		}, null, 2))], void 0, 0) : i("", !0)])], 10, Kc), o("div", {
+			class: h(A(J)(Xi, f.classes.badge))
+		}, null, 2))], void 0, 0) : i("", !0)])], 10, qc), o("div", {
 			id: E.panel,
 			ref_key: "panel",
-			ref: oe,
+			ref: ae,
 			popover: "auto",
 			role: "dialog",
 			"aria-labelledby": E.title,
 			tabindex: "-1",
 			"data-inbox-panel": "",
-			class: h(A(q)(Xi, f.classes.panel)),
-			onKeydown: fe,
-			onClickCapture: _e
-		}, [o("div", { class: h(Zi) }, [
-			l(pc, {
+			class: h(A(J)(Zi, f.classes.panel)),
+			onKeydown: K,
+			onClickCapture: ge
+		}, [o("div", { class: h(Qi) }, [
+			l(mc, {
 				component: "NotificationCenter",
 				state: k.value,
 				filter: k.value.filter,
@@ -4639,7 +4621,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				locale: f.locale,
 				"max-count": f.maxCount,
 				now: F.value,
-				panel: me.value,
+				panel: q.value,
 				open: m.value
 			}, s({ _: 2 }, [t.$slots.header ? {
 				name: "header",
@@ -4667,25 +4649,25 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			o("div", {
 				id: E.list,
 				ref_key: "scroller",
-				ref: U,
+				ref: W,
 				"data-inbox-scroller": "",
 				role: H.value.length > 1 ? "tabpanel" : void 0,
 				"aria-labelledby": H.value.length > 1 ? E.tab(k.value.filter) : void 0,
 				"aria-busy": k.value.status === "loading" || k.value.loadingMore || void 0,
-				class: h(wa)
+				class: h(Ta)
 			}, [o("div", {
 				"aria-live": "polite",
-				class: h(Ta)
+				class: h(Ea)
 			}, [te.value.length > 0 ? (S(), a("button", {
 				key: 0,
 				type: "button",
 				"data-inbox-show-new": "",
-				class: h(Ea),
-				onClick: n[0] ||= (e) => A(le)?.reveal()
+				class: h(Da),
+				onClick: n[0] ||= (e) => A(ce)?.reveal()
 			}, O(A(Z)(L.value.showNew, { count: te.value.length })), 3)) : i("", !0)], 2), re.value === "loading" ? (S(), a("div", {
 				key: 0,
 				role: "status",
-				class: h(oo)
+				class: h(so)
 			}, [T(t.$slots, "loading", {}, () => [l($, {
 				name: "spinner",
 				context: {
@@ -4694,27 +4676,27 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				},
 				icons: f.icons,
 				resolver: f.iconResolver,
-				class: h([so, "motion-safe:animate-spin"])
+				class: h([co, "motion-safe:animate-spin"])
 			}, null, 8, [
 				"icons",
 				"resolver",
 				"class"
-			]), o("span", Yc, O(z("loading")), 1)])], 2)) : re.value === "error" ? (S(), a("div", {
+			]), o("span", Xc, O(z("loading")), 1)])], 2)) : re.value === "error" ? (S(), a("div", {
 				key: 1,
 				"data-inbox-error": "",
-				class: h(oo)
+				class: h(so)
 			}, [T(t.$slots, "error", {
 				more: !1,
 				retry: () => void A(X).load()
-			}, () => [o("p", Xc, O(z("error")), 1), o("button", {
+			}, () => [o("p", Zc, O(z("error")), 1), o("button", {
 				type: "button",
 				"data-inbox-retry": "",
-				class: h(Xa),
+				class: h(Za),
 				onClick: n[1] ||= (e) => A(X).load()
 			}, O(z("retry")), 3)])], 2)) : re.value === "empty" ? (S(), a("div", {
 				key: 2,
 				"data-inbox-empty": "",
-				class: h(oo)
+				class: h(so)
 			}, [T(t.$slots, "empty", { filter: k.value.filter }, () => [l($, {
 				name: "empty",
 				context: {
@@ -4724,7 +4706,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				},
 				icons: f.icons,
 				resolver: f.iconResolver,
-				class: h(so)
+				class: h(co)
 			}, null, 8, [
 				"context",
 				"icons",
@@ -4732,9 +4714,9 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				"class"
 			]), o("p", null, O(V.value), 1)])], 2)) : (S(), a(e, { key: 3 }, [o("ul", {
 				role: "list",
-				"data-inbox-selecting": he.value || void 0,
-				class: h(A(q)(Da, f.classes.list))
-			}, [(S(!0), a(e, null, w(ie.value, (e) => (S(), r(Ic, {
+				"data-inbox-selecting": me.value || void 0,
+				class: h(A(J)(Oa, f.classes.list))
+			}, [(S(!0), a(e, null, w(ie.value, (e) => (S(), r(Lc, {
 				key: e.key,
 				group: e,
 				now: F.value,
@@ -4746,8 +4728,8 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				"pending-actions": k.value.pendingActions,
 				snooze: f.snooze,
 				"allowed-actions": k.value.allowedActions,
-				selected: k.value.selectable ? K.value : void 0,
-				select: k.value.selectable ? ge : void 0
+				selected: k.value.selectable ? pe.value : void 0,
+				select: k.value.selectable ? he : void 0
 			}, s({ _: 2 }, [t.$slots.item ? {
 				name: "item",
 				fn: P((e) => [T(t.$slots, "item", p({ ref_for: !0 }, e))]),
@@ -4765,24 +4747,24 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				"allowed-actions",
 				"selected",
 				"select"
-			]))), 128))], 10, Zc), k.value.hasMore && k.value.moreFailed ? (S(), a("div", {
+			]))), 128))], 10, Qc), k.value.hasMore && k.value.moreFailed ? (S(), a("div", {
 				key: 0,
 				"data-inbox-more-failed": "",
-				class: h(oo)
+				class: h(so)
 			}, [T(t.$slots, "error", {
 				more: !0,
 				retry: () => void A(X).loadMore({ retry: !0 })
-			}, () => [o("p", Qc, O(z("error")), 1), o("button", {
+			}, () => [o("p", $c, O(z("error")), 1), o("button", {
 				type: "button",
 				"data-inbox-retry": "",
-				class: h(Xa),
+				class: h(Za),
 				onClick: n[2] ||= (e) => A(X).loadMore({ retry: !0 })
 			}, O(z("retry")), 3)])], 2)) : k.value.hasMore ? (S(), a("div", {
 				key: 1,
 				ref_key: "sentinel",
-				ref: se,
+				ref: oe,
 				"aria-hidden": "true",
-				class: h(co)
+				class: h(lo)
 			}, [k.value.loadingMore ? (S(), r($, {
 				key: 0,
 				name: "spinner",
@@ -4792,15 +4774,15 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				},
 				icons: f.icons,
 				resolver: f.iconResolver,
-				class: h(Pi)
+				class: h(Fi)
 			}, null, 8, [
 				"icons",
 				"resolver",
 				"class"
-			])) : i("", !0)], 2)) : i("", !0)], 64))], 10, Jc),
-			l(Wc, {
-				selected: K.value,
-				"onUpdate:selected": n[3] ||= (e) => K.value = e,
+			])) : i("", !0)], 2)) : i("", !0)], 64))], 10, Yc),
+			l(Gc, {
+				selected: pe.value,
+				"onUpdate:selected": n[3] ||= (e) => pe.value = e,
 				component: "NotificationCenter",
 				items: ne.value,
 				filter: k.value.filter,
@@ -4827,18 +4809,18 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			]),
 			t.$slots.footer || f.href ? T(t.$slots, "footer", {
 				href: f.href,
-				close: pe
+				close: fe
 			}, () => [l(A(I), {
 				href: f.href,
 				"data-inbox-view-all": "",
-				class: h(Xo)
+				class: h(Zo)
 			}, {
 				default: P(() => [c(O(z("viewAll")), 1)]),
 				_: 1
 			}, 8, ["href", "class"])], void 0, 0) : i("", !0)
-		], 2)], 42, qc)]));
+		], 2)], 42, Jc)]));
 	}
-}), el = { class: "sr-only" }, tl = ["aria-busy", "onClick"], nl = /* @__PURE__ */ u({
+}), tl = { class: "sr-only" }, nl = ["aria-busy", "onClick"], rl = /* @__PURE__ */ u({
 	__name: "NotificationList",
 	props: {
 		data: {},
@@ -4873,32 +4855,32 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 	},
 	emits: ["itemClick", "action"],
 	setup(t, { emit: c }) {
-		let u = t, f = c, m = B(), _ = D(X.getServerSnapshot()), b = C(Date.now()), x = n(() => Yt(u.labels)), E = n(() => Ds(m.url, _.value, u.filter, u.category)), k = n(() => ys(E.value.filter, x.value)), j = C(), M = n(() => {
+		let u = t, f = c, m = B(), _ = D(X.getServerSnapshot()), b = C(Date.now()), x = n(() => Xt(u.labels)), E = n(() => Os(m.url, _.value, u.filter, u.category)), k = n(() => bs(E.value.filter, x.value)), j = C(), M = n(() => {
 			let e = m.props[u.data];
-			return Array.isArray(e?.data) ? e.data.map(mt).filter((e) => e !== void 0) : [];
-		}), I = () => jt(X, M.value, E.value.filter, E.value.category), L = D([]), R = n(() => (_.value, xs(I(), L.value))), z = n(() => Mt(R.value, u.group)), ee = n(() => !!m.scrollProps?.[u.data]?.nextPage), V = (e, t) => Es(m.url, e, t, m.scrollProps?.[u.data]?.pageName), H = D([]), te = n(() => R.value.some((e) => H.value.includes(e.id))), ne = (e, t) => {
-			H.value = Ms(H.value, e, t);
+			return Array.isArray(e?.data) ? e.data.map(ht).filter((e) => e !== void 0) : [];
+		}), I = () => Mt(X, M.value, E.value.filter, E.value.category), L = D([]), R = n(() => (_.value, Ss(I(), L.value))), z = n(() => Nt(R.value, u.group)), ee = n(() => !!m.scrollProps?.[u.data]?.nextPage), V = (e, t) => Ds(m.url, e, t, m.scrollProps?.[u.data]?.pageName), H = D([]), te = n(() => R.value.some((e) => H.value.includes(e.id))), ne = (e, t) => {
+			H.value = Ns(H.value, e, t);
 		}, re, ie = [];
 		N(() => `${E.value.filter}|${E.value.category}|${_.value.selectable}`, () => {
 			H.value = [], re?.release();
 		});
-		let ae = (e) => {
-			let t = Ls(e, R.value);
+		let U = (e) => {
+			let t = Rs(e, R.value);
 			t?.action ? f("action", t.item, t.action, e) : t && f("itemClick", t.item, e);
 		};
 		return y(() => {
-			ns(), ie.push(X.subscribe(() => _.value = X.getSnapshot())), ie.push(Wt.subscribe(() => b.value = Wt.getSnapshot())), Vt(m.props), X.remember(M.value), ie.push(N(M, (e) => X.remember(e))), _.value = X.getSnapshot(), b.value = Wt.getSnapshot(), ie.push(Ws(j.value)), re = Ns(j.value, (e) => L.value = e, { listed: (e) => I().some((t) => t.id === e) }), ie.push(() => re?.destroy());
-			let e = Is(j.value, () => R.value, null);
+			rs(), ie.push(X.subscribe(() => _.value = X.getSnapshot())), ie.push(Gt.subscribe(() => b.value = Gt.getSnapshot())), Ht(m.props), X.remember(M.value), ie.push(N(M, (e) => X.remember(e))), _.value = X.getSnapshot(), b.value = Gt.getSnapshot(), ie.push(Gs(j.value)), re = Ps(j.value, (e) => L.value = e, { listed: (e) => I().some((t) => t.id === e) }), ie.push(() => re?.destroy());
+			let e = Ls(j.value, () => R.value, null);
 			ie.push(() => e.destroy());
 		}), v(() => ie.forEach((e) => e())), (t, n) => (S(), a("div", {
 			ref_key: "root",
 			ref: j,
 			"data-inbox-list": "",
 			tabindex: "-1",
-			onKeydown: n[2] ||= (e) => A(Us)(e, j.value),
-			onClickCapture: ae
+			onKeydown: n[2] ||= (e) => A(Ws)(e, j.value),
+			onClickCapture: U
 		}, [
-			l(pc, {
+			l(mc, {
 				component: "NotificationList",
 				state: _.value,
 				filter: E.value.filter,
@@ -4935,12 +4917,12 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			]),
 			o("div", {
 				"aria-live": "polite",
-				class: h(Ta)
+				class: h(Ea)
 			}, [L.value.length > 0 ? (S(), a("button", {
 				key: 0,
 				type: "button",
 				"data-inbox-show-new": "",
-				class: h(Ea),
+				class: h(Da),
 				onClick: n[0] ||= (e) => A(re)?.reveal()
 			}, O(A(Z)(x.value.showNew, { count: L.value.length })), 3)) : i("", !0)], 2),
 			l(A(F), {
@@ -4952,11 +4934,11 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				role: "list",
 				hidden: R.value.length === 0 || void 0,
 				"data-inbox-selecting": te.value || void 0,
-				class: h(A(q)(Da, u.classes.list))
+				class: h(A(J)(Oa, u.classes.list))
 			}, s({
 				loading: P(() => [o("div", {
 					role: "status",
-					class: h(co)
+					class: h(lo)
 				}, [l($, {
 					name: "spinner",
 					context: {
@@ -4965,13 +4947,13 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 					},
 					icons: u.icons,
 					resolver: u.iconResolver,
-					class: h(Pi)
+					class: h(Fi)
 				}, null, 8, [
 					"icons",
 					"resolver",
 					"class"
-				]), o("span", el, O(A(Z)(x.value.loading)), 1)], 2)]),
-				default: P(() => [(S(!0), a(e, null, w(z.value, (e) => (S(), r(Ic, {
+				]), o("span", tl, O(A(Z)(x.value.loading)), 1)], 2)]),
+				default: P(() => [(S(!0), a(e, null, w(z.value, (e) => (S(), r(Lc, {
 					key: e.key,
 					group: e,
 					now: b.value,
@@ -5008,14 +4990,14 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				name: "next",
 				fn: P(({ fetch: e, hasMore: t, loading: n }) => [t ? (S(), a("div", {
 					key: 0,
-					class: h(co)
+					class: h(lo)
 				}, [o("button", {
 					type: "button",
 					"data-inbox-load-more": "",
 					"aria-busy": n || void 0,
-					class: h(Xa),
+					class: h(Za),
 					onClick: e
-				}, O(A(Z)(x.value.loadMore)), 11, tl)], 2)) : i("", !0)]),
+				}, O(A(Z)(x.value.loadMore)), 11, nl)], 2)) : i("", !0)]),
 				key: "0"
 			} : void 0]), 1032, [
 				"data",
@@ -5029,7 +5011,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			R.value.length === 0 && !ee.value ? (S(), a("div", {
 				key: 0,
 				"data-inbox-empty": "",
-				class: h(oo)
+				class: h(so)
 			}, [T(t.$slots, "empty", { filter: E.value.filter }, () => [l($, {
 				name: "empty",
 				context: {
@@ -5039,7 +5021,7 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 				},
 				icons: u.icons,
 				resolver: u.iconResolver,
-				class: h(so)
+				class: h(co)
 			}, null, 8, [
 				"context",
 				"icons",
@@ -5048,8 +5030,8 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 			]), o("p", null, O(k.value), 1)])], 2)) : i("", !0),
 			te.value ? (S(), a("div", {
 				key: 1,
-				class: h(to)
-			}, [l(Wc, {
+				class: h(no)
+			}, [l(Gc, {
 				selected: H.value,
 				"onUpdate:selected": n[1] ||= (e) => H.value = e,
 				component: "NotificationList",
@@ -5080,10 +5062,10 @@ var Zs = ["popover"], Qs = /* @__PURE__ */ u({
 	}
 });
 // src/usePreferences.ts
-function rl() {
-	let e = B(), t = D(vn), r, i = () => $n.load(X.getSnapshot().url);
+function il() {
+	let e = B(), t = D(yn), r, i = () => er.load(X.getSnapshot().url);
 	y(() => {
-		ns(), r = $n.subscribe(() => t.value = $n.getSnapshot()), Vt(e.props), t.value = $n.getSnapshot(), i();
+		rs(), r = er.subscribe(() => t.value = er.getSnapshot()), Ht(e.props), t.value = er.getSnapshot(), i();
 	}), v(() => r?.());
 	let a = (e) => n(() => t.value[e]);
 	return {
@@ -5093,22 +5075,22 @@ function rl() {
 		categories: a("categories"),
 		notificationHours: a("notificationHours"),
 		frequencies: a("frequencies"),
-		sections: n(() => En(t.value)),
+		sections: n(() => Dn(t.value)),
 		load: i,
-		set: $n.set,
-		setChannel: $n.setChannel,
-		setFrequency: $n.setFrequency,
-		setNotificationHours: $n.setNotificationHours,
-		receives: (e, n) => kn(e, n, t.value.channels),
-		frequencyApplies: jn,
-		isDisabled: (e, n) => An(e, n, t.value.channels)
+		set: er.set,
+		setChannel: er.setChannel,
+		setFrequency: er.setFrequency,
+		setNotificationHours: er.setNotificationHours,
+		receives: (e, n) => An(e, n, t.value.channels),
+		frequencyApplies: Mn,
+		isDisabled: (e, n) => jn(e, n, t.value.channels)
 	};
 }
 // src/usePush.ts
-function il() {
-	let e = B(), t = D(nr), r;
+function al() {
+	let e = B(), t = D(rr), r;
 	y(() => {
-		ns(), r = vr.subscribe(() => t.value = vr.getSnapshot()), Vt(e.props), t.value = vr.getSnapshot();
+		rs(), r = yr.subscribe(() => t.value = yr.getSnapshot()), Ht(e.props), t.value = yr.getSnapshot();
 	}), v(() => r?.());
 	let i = (e) => n(() => t.value[e]);
 	return {
@@ -5120,59 +5102,59 @@ function il() {
 		reason: i("reason"),
 		request: i("request"),
 		devices: i("devices"),
-		deviceState: n(() => rr(t.value)),
-		subscribe: vr.enable,
-		unsubscribe: vr.disable,
-		loadDevices: vr.loadDevices,
-		removeDevice: vr.removeDevice
+		deviceState: n(() => ir(t.value)),
+		subscribe: yr.enable,
+		unsubscribe: yr.disable,
+		loadDevices: yr.loadDevices,
+		removeDevice: yr.removeDevice
 	};
 }
 // src/NotificationPreferences.vue?vue&type=script&setup=true&lang.ts
-var al = { class: "sr-only" }, ol = { class: "sr-only" }, sl = {
+var ol = { class: "sr-only" }, sl = { class: "sr-only" }, cl = {
 	key: 0,
 	"data-inbox-preferences-global": ""
-}, cl = [
+}, ll = [
 	"aria-checked",
 	"aria-label",
 	"data-inbox-preference-channel",
 	"onClick"
-], ll = { key: 0 }, ul = ["data-inbox-preference-group"], dl = ["colspan"], fl = ["data-inbox-preference-category"], pl = [
+], ul = { key: 0 }, dl = ["data-inbox-preference-group"], fl = ["colspan"], pl = ["data-inbox-preference-category"], ml = [
 	"aria-checked",
 	"aria-disabled",
 	"aria-label",
 	"data-inbox-preference",
 	"onClick"
-], ml = [
+], hl = [
 	"value",
 	"disabled",
 	"aria-label",
 	"data-inbox-preference-frequency",
 	"onChange"
-], hl = ["value"], gl = ["data-state", "aria-busy"], _l = {
+], gl = ["value"], _l = ["data-state", "aria-busy"], vl = {
 	"aria-live": "polite",
 	"data-inbox-push-device-status": ""
-}, vl = ["aria-disabled"], yl = ["id"], bl = ["aria-labelledby"], xl = ["aria-label", "onClick"], Sl = ["aria-checked", "aria-label"], Cl = ["aria-label", "data-inbox-notification-hours-day"], wl = [
+}, yl = ["aria-disabled"], bl = ["id"], xl = ["aria-labelledby"], Sl = ["aria-label", "onClick"], Cl = ["aria-checked", "aria-label"], wl = ["aria-label", "data-inbox-notification-hours-day"], Tl = [
 	"aria-checked",
 	"aria-disabled",
 	"aria-label",
 	"onClick"
-], Tl = { class: "sr-only" }, El = [
+], El = { class: "sr-only" }, Dl = [
 	"value",
 	"disabled",
 	"onChange"
-], Dl = { class: "sr-only" }, Ol = [
+], Ol = { class: "sr-only" }, kl = [
 	"value",
 	"disabled",
 	"onChange"
-], kl = [
-	"disabled",
-	"aria-label",
-	"onClick"
 ], Al = [
 	"disabled",
 	"aria-label",
 	"onClick"
-], jl = /* @__PURE__ */ u({
+], jl = [
+	"disabled",
+	"aria-label",
+	"onClick"
+], Ml = /* @__PURE__ */ u({
 	__name: "NotificationPreferences",
 	props: {
 		labels: { default: () => ({}) },
@@ -5180,7 +5162,7 @@ var al = { class: "sr-only" }, ol = { class: "sr-only" }, sl = {
 		locale: { default: void 0 }
 	},
 	setup(t) {
-		let s = t, { status: u, channels: d, categories: f, sections: p, notificationHours: m, frequencies: g, load: _, setChannel: b, setFrequency: x, setNotificationHours: C, receives: E, frequencyApplies: k, isDisabled: M } = rl(), P = il(), F = n(() => Qn(s.labels)), I = n(() => er(d.value, f.value, g.value, F.value)), L = (e) => Z(F.value[e]), R = n(() => d.value.some((e) => e.push) ? ir({
+		let s = t, { status: u, channels: d, categories: f, sections: p, notificationHours: m, frequencies: g, load: _, setChannel: b, setFrequency: x, setNotificationHours: C, receives: E, frequencyApplies: k, isDisabled: M } = il(), P = al(), F = n(() => $n(s.labels)), I = n(() => tr(d.value, f.value, g.value, F.value)), L = (e) => Z(F.value[e]), R = n(() => d.value.some((e) => e.push) ? ar({
 			available: P.available.value,
 			supported: P.supported.value,
 			permission: P.permission.value,
@@ -5188,20 +5170,20 @@ var al = { class: "sr-only" }, ol = { class: "sr-only" }, sl = {
 			busy: P.busy.value,
 			reason: P.reason.value,
 			request: P.request.value
-		}) : null), z = D(0), B = n(() => yr(P.devices.value, F.value, z.value, s.locale)), ee = j(), V;
+		}) : null), z = D(0), B = n(() => br(P.devices.value, F.value, z.value, s.locale)), ee = j(), V;
 		y(() => {
-			V = Wt.subscribe(() => z.value = Wt.getSnapshot()), z.value = Wt.getSnapshot();
+			V = Gt.subscribe(() => z.value = Gt.getSnapshot()), z.value = Gt.getSnapshot();
 		}), v(() => V?.()), N(() => R.value !== null, (e) => {
 			e && P.loadDevices();
 		}, { immediate: !0 });
 		let H = (e, t) => {
 			x(e.key, t.target.value);
-		}, te = D(null), ne = n(() => Vn(m.value, te.value, s.locale)), re = (e) => {
+		}, te = D(null), ne = n(() => Hn(m.value, te.value, s.locale)), re = (e) => {
 			e.currentTarget.contains(e.relatedTarget) || (te.value = null);
 		}, ie = (e) => {
-			let t = Hn(m.value, te.value, e);
+			let t = Un(m.value, te.value, e);
 			t && (te.value = t.editing(te.value), C({ days: { [e.day]: t.ranges } }));
-		}, ae = (e, t, n, r) => ie({
+		}, U = (e, t, n, r) => ie({
 			kind: "time",
 			day: e,
 			index: t,
@@ -5210,60 +5192,60 @@ var al = { class: "sr-only" }, ol = { class: "sr-only" }, sl = {
 		});
 		return (t, n) => (S(), a("div", {
 			"data-inbox-preferences": "",
-			class: h(lo)
+			class: h(uo)
 		}, [
 			A(u) === "error" ? (S(), a("div", {
 				key: 0,
 				"data-inbox-preferences-error": "",
-				class: h(oo)
+				class: h(so)
 			}, [o("p", null, O(L("error")), 1), o("button", {
 				type: "button",
-				class: h(Xa),
+				class: h(Za),
 				onClick: n[0] ||= (...e) => A(_) && A(_)(...e)
 			}, O(L("retry")), 3)], 2)) : A(u) !== "ready" && A(f).length === 0 ? (S(), a("div", {
 				key: 1,
 				role: "status",
-				class: h(oo)
+				class: h(so)
 			}, [l($, {
 				name: "spinner",
 				context: {
 					component: "NotificationPreferences",
 					part: "loading"
 				},
-				class: h(Pi)
-			}, null, 8, ["class"]), o("span", al, O(L("loading")), 1)], 2)) : A(f).length === 0 ? (S(), a("div", {
+				class: h(Fi)
+			}, null, 8, ["class"]), o("span", ol, O(L("loading")), 1)], 2)) : A(f).length === 0 ? (S(), a("div", {
 				key: 2,
 				"data-inbox-preferences-empty": "",
-				class: h(oo)
+				class: h(so)
 			}, [T(t.$slots, "empty", {}, () => [o("p", null, O(L("empty")), 1)])], 2)) : (S(), a("div", {
 				key: 3,
-				class: h(uo)
-			}, [o("table", { class: h(A(q)(fo, s.classes.table)) }, [
-				o("caption", ol, O(L("title")), 1),
+				class: h(fo)
+			}, [o("table", { class: h(A(J)(po, s.classes.table)) }, [
+				o("caption", sl, O(L("title")), 1),
 				o("thead", null, [o("tr", null, [
 					o("th", {
 						scope: "col",
-						class: h(A(q)(po, s.classes.head))
+						class: h(A(J)(mo, s.classes.head))
 					}, O(L("category")), 3),
 					(S(!0), a(e, null, w(A(d), (e) => (S(), a("th", {
 						key: e.key,
 						scope: "col",
-						class: h(A(q)(mo, s.classes.head))
+						class: h(A(J)(ho, s.classes.head))
 					}, [T(t.$slots, "channel", { channel: e }, () => [c(O(e.label), 1)])], 2))), 128)),
 					I.value.hasFrequencies ? (S(), a("th", {
 						key: 0,
 						scope: "col",
-						class: h(A(q)(wo, s.classes.head))
+						class: h(A(J)(To, s.classes.head))
 					}, O(L("frequency")), 3)) : i("", !0)
 				])]),
-				I.value.hasGlobalSwitches ? (S(), a("tbody", sl, [o("tr", { class: h(A(q)(ho, s.classes.row)) }, [
+				I.value.hasGlobalSwitches ? (S(), a("tbody", cl, [o("tr", { class: h(A(J)(go, s.classes.row)) }, [
 					o("th", {
 						scope: "row",
-						class: h(vo)
-					}, [o("span", { class: h(A(q)(yo, s.classes.label)) }, O(L("global")), 3), o("span", { class: h(A(q)(So, s.classes.description)) }, O(L("globalDescription")), 3)], 2),
+						class: h(yo)
+					}, [o("span", { class: h(A(J)(bo, s.classes.label)) }, O(L("global")), 3), o("span", { class: h(A(J)(Co, s.classes.description)) }, O(L("globalDescription")), 3)], 2),
 					(S(!0), a(e, null, w(A(d), (e) => (S(), a("td", {
 						key: e.key,
-						class: h(Co)
+						class: h(wo)
 					}, [e.globalSwitch ? (S(), a("button", {
 						key: 0,
 						type: "button",
@@ -5274,49 +5256,49 @@ var al = { class: "sr-only" }, ol = { class: "sr-only" }, sl = {
 							channel: e.label
 						}),
 						"data-inbox-preference-channel": e.key,
-						class: h(A(q)(Jo, s.classes.switch)),
+						class: h(A(J)(Yo, s.classes.switch)),
 						onClick: (t) => A(b)(e.key, !e.enabled)
 					}, [o("span", {
 						"aria-hidden": "true",
-						class: h(Yo)
-					}, null, 2)], 10, cl)) : i("", !0)], 2))), 128)),
-					I.value.hasFrequencies ? (S(), a("td", ll)) : i("", !0)
+						class: h(Xo)
+					}, null, 2)], 10, ll)) : i("", !0)], 2))), 128)),
+					I.value.hasFrequencies ? (S(), a("td", ul)) : i("", !0)
 				], 2)])) : i("", !0),
 				(S(!0), a(e, null, w(A(p), (n) => (S(), a("tbody", {
 					key: n.group?.key ?? "",
 					"data-inbox-preference-group": n.group?.key
 				}, [n.group ? (S(), a("tr", {
 					key: 0,
-					class: h(ho)
+					class: h(go)
 				}, [o("th", {
 					scope: "rowgroup",
 					colspan: I.value.columns,
-					class: h(A(q)(go, s.classes.group))
-				}, [T(t.$slots, "group", { group: n.group }, () => [o("span", { class: h(_o) }, O(n.group.label), 3), n.group.description ? (S(), a("span", {
+					class: h(A(J)(_o, s.classes.group))
+				}, [T(t.$slots, "group", { group: n.group }, () => [o("span", { class: h(vo) }, O(n.group.label), 3), n.group.description ? (S(), a("span", {
 					key: 0,
-					class: h(A(q)(So, s.classes.description))
-				}, O(n.group.description), 3)) : i("", !0)])], 10, dl)], 2)) : i("", !0), (S(!0), a(e, null, w(n.categories, (n) => (S(), a("tr", {
+					class: h(A(J)(Co, s.classes.description))
+				}, O(n.group.description), 3)) : i("", !0)])], 10, fl)], 2)) : i("", !0), (S(!0), a(e, null, w(n.categories, (n) => (S(), a("tr", {
 					key: n.key,
 					"data-inbox-preference-category": n.key,
-					class: h(A(q)(ho, s.classes.row))
+					class: h(A(J)(go, s.classes.row))
 				}, [
 					o("th", {
 						scope: "row",
-						class: h(vo)
+						class: h(yo)
 					}, [T(t.$slots, "category", { category: n }, () => [
-						o("span", { class: h(A(q)(bo, s.classes.label)) }, O(n.label), 3),
+						o("span", { class: h(A(J)(xo, s.classes.label)) }, O(n.label), 3),
 						n.locked ? (S(), a("span", {
 							key: 0,
-							class: h(A(q)(xo, s.classes.badge))
+							class: h(A(J)(So, s.classes.badge))
 						}, O(L("locked")), 3)) : i("", !0),
 						n.description ? (S(), a("span", {
 							key: 1,
-							class: h(A(q)(So, s.classes.description))
+							class: h(A(J)(Co, s.classes.description))
 						}, O(n.description), 3)) : i("", !0)
 					])], 2),
 					(S(!0), a(e, null, w(A(d), (e) => (S(), a("td", {
 						key: e.key,
-						class: h(Co)
+						class: h(wo)
 					}, [n.channels[e.key] === void 0 ? i("", !0) : (S(), a("button", {
 						key: 0,
 						type: "button",
@@ -5328,48 +5310,48 @@ var al = { class: "sr-only" }, ol = { class: "sr-only" }, sl = {
 							channel: e.label
 						}),
 						"data-inbox-preference": `${n.key}.${e.key}`,
-						class: h(A(q)(Jo, s.classes.switch)),
-						onClick: (t) => A(tr)(n, e, A(d))
+						class: h(A(J)(Yo, s.classes.switch)),
+						onClick: (t) => A(nr)(n, e, A(d))
 					}, [o("span", {
 						"aria-hidden": "true",
-						class: h(Yo)
-					}, null, 2)], 10, pl))], 2))), 128)),
+						class: h(Xo)
+					}, null, 2)], 10, ml))], 2))), 128)),
 					I.value.hasFrequencies ? (S(), a("td", {
 						key: 0,
-						class: h(To)
+						class: h(Eo)
 					}, [n.frequency === null ? i("", !0) : (S(), a("select", {
 						key: 0,
 						value: n.frequency,
 						disabled: !A(k)(n, A(d)),
 						"aria-label": A(Z)(F.value.frequencyLabel, { category: n.label }),
 						"data-inbox-preference-frequency": n.key,
-						class: h(A(q)(qo, s.classes.select)),
+						class: h(A(J)(Jo, s.classes.select)),
 						onChange: (e) => H(n, e)
 					}, [(S(!0), a(e, null, w(I.value.frequencyOptions, (e) => (S(), a("option", {
 						key: e.value,
 						value: e.value
-					}, O(e.label), 9, hl))), 128))], 42, ml))], 2)) : i("", !0)
-				], 10, fl))), 128))], 8, ul))), 128))
+					}, O(e.label), 9, gl))), 128))], 42, hl))], 2)) : i("", !0)
+				], 10, pl))), 128))], 8, dl))), 128))
 			], 2)], 2)),
 			R.value !== null && A(u) !== "error" && A(f).length > 0 ? (S(), a("div", {
 				key: 4,
 				"data-inbox-push-device": "",
 				"data-state": R.value.state,
 				"aria-busy": R.value.state === "busy" ? "true" : void 0,
-				class: h(Eo)
-			}, [o("div", { class: h(Oo) }, [o("div", { class: h(ko) }, [o("span", { class: h(A(q)(yo, s.classes.label)) }, O(L("pushDevice")), 3), o("div", _l, [R.value.hint ? (S(), a("p", {
+				class: h(Do)
+			}, [o("div", { class: h(ko) }, [o("div", { class: h(Ao) }, [o("span", { class: h(A(J)(bo, s.classes.label)) }, O(L("pushDevice")), 3), o("div", vl, [R.value.hint ? (S(), a("p", {
 				key: 0,
-				class: h(A(q)(Ao, s.classes.description))
+				class: h(A(J)(jo, s.classes.description))
 			}, O(L(R.value.text)), 3)) : (S(), a("span", {
 				key: 1,
-				class: h(A(q)(So, s.classes.description))
+				class: h(A(J)(Co, s.classes.description))
 			}, O(L(R.value.text)), 3))])], 2), R.value.button ? (S(), a("button", {
 				key: 0,
 				type: "button",
 				"aria-disabled": R.value.state === "busy" || void 0,
 				"data-inbox-push-device-button": "",
-				class: h(A(q)(R.value.button.primary ? Ya : Xa, jo)),
-				onClick: n[1] ||= (e) => A(br)(R.value)
+				class: h(A(J)(R.value.button.primary ? Xa : Za, Mo)),
+				onClick: n[1] ||= (e) => A(xr)(R.value)
 			}, [R.value.state === "busy" ? (S(), r($, {
 				key: 0,
 				name: "spinner",
@@ -5377,94 +5359,94 @@ var al = { class: "sr-only" }, ol = { class: "sr-only" }, sl = {
 					component: "NotificationPreferences",
 					part: "push-busy"
 				},
-				class: h(Hi)
-			}, null, 8, ["class"])) : i("", !0), c(" " + O(L(R.value.button.label)), 1)], 10, vl)) : i("", !0)], 2), B.value.length > 0 ? (S(), a("div", {
+				class: h(Ui)
+			}, null, 8, ["class"])) : i("", !0), c(" " + O(L(R.value.button.label)), 1)], 10, yl)) : i("", !0)], 2), B.value.length > 0 ? (S(), a("div", {
 				key: 0,
 				"data-inbox-push-other-devices": "",
-				class: h(Mo)
+				class: h(No)
 			}, [o("p", {
 				id: A(ee),
-				class: h(No)
-			}, O(L("pushDevices")), 11, yl), o("ul", {
-				"aria-labelledby": A(ee),
 				class: h(Po)
+			}, O(L("pushDevices")), 11, bl), o("ul", {
+				"aria-labelledby": A(ee),
+				class: h(Fo)
 			}, [(S(!0), a(e, null, w(B.value, (e) => (S(), a("li", {
 				key: e.id,
 				"data-inbox-push-other-device": "",
-				class: h(Fo)
-			}, [o("div", { class: h(Do) }, [o("span", { class: h(A(q)(yo, s.classes.label)) }, O(e.name), 3), o("span", { class: h(A(q)(So, s.classes.description)) }, O(e.active), 3)], 2), o("button", {
+				class: h(Io)
+			}, [o("div", { class: h(Oo) }, [o("span", { class: h(A(J)(bo, s.classes.label)) }, O(e.name), 3), o("span", { class: h(A(J)(Co, s.classes.description)) }, O(e.active), 3)], 2), o("button", {
 				type: "button",
 				"aria-label": e.removeLabel,
 				"data-inbox-push-other-device-remove": "",
-				class: h(A(q)(Xa, jo)),
+				class: h(A(J)(Za, Mo)),
 				onClick: (t) => A(P).removeDevice(e.id)
-			}, O(L("pushDeviceRemove")), 11, xl)], 2))), 128))], 10, bl)], 2)) : i("", !0)], 10, gl)) : i("", !0),
+			}, O(L("pushDeviceRemove")), 11, Sl)], 2))), 128))], 10, xl)], 2)) : i("", !0)], 10, _l)) : i("", !0),
 			A(m) !== null && A(u) !== "error" && A(f).length > 0 ? (S(), a("div", {
 				key: 5,
 				"data-inbox-preferences-notification-hours": "",
-				class: h(Io)
-			}, [o("div", { class: h(Lo) }, [o("button", {
+				class: h(Lo)
+			}, [o("div", { class: h(Ro) }, [o("button", {
 				type: "button",
 				role: "switch",
 				"aria-checked": A(m).enabled ? "true" : "false",
 				"aria-label": L("notificationHours"),
 				"data-inbox-notification-hours": "",
-				class: h(A(q)(Jo, s.classes.switch)),
+				class: h(A(J)(Yo, s.classes.switch)),
 				onClick: n[2] ||= (e) => A(C)({ enabled: !A(m).enabled })
 			}, [o("span", {
 				"aria-hidden": "true",
-				class: h(Yo)
-			}, null, 2)], 10, Sl), o("div", null, [o("span", { class: h(A(q)(yo, s.classes.label)) }, O(L("notificationHours")), 3), o("span", { class: h(A(q)(So, s.classes.description)) }, O(L("notificationHoursDescription")), 3)])], 2), o("div", { class: h(Ro) }, [(S(!0), a(e, null, w(ne.value, (t) => (S(), a("div", {
+				class: h(Xo)
+			}, null, 2)], 10, Cl), o("div", null, [o("span", { class: h(A(J)(bo, s.classes.label)) }, O(L("notificationHours")), 3), o("span", { class: h(A(J)(Co, s.classes.description)) }, O(L("notificationHoursDescription")), 3)])], 2), o("div", { class: h(zo) }, [(S(!0), a(e, null, w(ne.value, (t) => (S(), a("div", {
 				key: t.day,
 				role: "group",
 				"aria-label": t.name,
 				"data-inbox-notification-hours-day": t.day,
-				class: h(zo),
+				class: h(Bo),
 				onFocusout: re
-			}, [o("div", { class: h(Bo) }, [o("button", {
+			}, [o("div", { class: h(Vo) }, [o("button", {
 				type: "button",
 				role: "switch",
 				"aria-checked": t.ranges.length > 0 ? "true" : "false",
 				"aria-disabled": t.locked || void 0,
 				"aria-label": A(Z)(F.value.notificationHoursDay, { day: t.name }),
 				"data-inbox-notification-hours-day-switch": "",
-				class: h(A(q)(Jo, s.classes.switch)),
+				class: h(A(J)(Yo, s.classes.switch)),
 				onClick: (e) => ie({
 					kind: "toggle",
 					day: t.day
 				})
 			}, [o("span", {
 				"aria-hidden": "true",
-				class: h(Yo)
-			}, null, 2)], 10, wl), o("span", null, O(t.name), 1)], 2), t.ranges.length > 0 ? (S(), a("div", {
+				class: h(Xo)
+			}, null, 2)], 10, Tl), o("span", null, O(t.name), 1)], 2), t.ranges.length > 0 ? (S(), a("div", {
 				key: 0,
-				class: h(Vo)
+				class: h(Ho)
 			}, [(S(!0), a(e, null, w(t.ranges, ([e, n], r) => (S(), a("div", {
 				key: r,
-				class: h(Ho)
+				class: h(Uo)
 			}, [
-				o("label", { class: h(Go) }, [o("span", Tl, O(L("notificationHoursStart")), 1), o("input", {
+				o("label", { class: h(Ko) }, [o("span", El, O(L("notificationHoursStart")), 1), o("input", {
 					type: "time",
 					required: "",
 					value: e,
 					disabled: !A(m).enabled,
 					"data-inbox-notification-hours-start": "",
-					class: h(A(q)(Ko, s.classes.time)),
-					onChange: (e) => ae(t.day, r, "start", e)
-				}, null, 42, El)], 2),
+					class: h(A(J)(qo, s.classes.time)),
+					onChange: (e) => U(t.day, r, "start", e)
+				}, null, 42, Dl)], 2),
 				o("span", {
 					"aria-hidden": "true",
-					class: h(Go)
+					class: h(Ko)
 				}, "–", 2),
-				o("label", { class: h(Go) }, [o("span", Dl, O(L("notificationHoursEnd")), 1), o("input", {
+				o("label", { class: h(Ko) }, [o("span", Ol, O(L("notificationHoursEnd")), 1), o("input", {
 					type: "time",
 					required: "",
 					value: n,
 					disabled: !A(m).enabled,
 					"data-inbox-notification-hours-end": "",
-					class: h(A(q)(Ko, s.classes.time)),
-					onChange: (e) => ae(t.day, r, "end", e)
-				}, null, 42, Ol)], 2),
+					class: h(A(J)(qo, s.classes.time)),
+					onChange: (e) => U(t.day, r, "end", e)
+				}, null, 42, kl)], 2),
 				t.ranges.length > 1 ? (S(), a("button", {
 					key: 0,
 					type: "button",
@@ -5475,37 +5457,37 @@ var al = { class: "sr-only" }, ol = { class: "sr-only" }, sl = {
 						day: t.name
 					}),
 					"data-inbox-notification-hours-remove": "",
-					class: h(Wo),
+					class: h(Go),
 					onClick: (e) => ie({
 						kind: "remove",
 						day: t.day,
 						index: r
 					})
-				}, O(L("notificationHoursRemove")), 11, kl)) : i("", !0),
+				}, O(L("notificationHoursRemove")), 11, Al)) : i("", !0),
 				r === t.ranges.length - 1 ? (S(), a("button", {
 					key: 1,
 					type: "button",
 					disabled: !t.canAdd,
 					"aria-label": A(Z)(F.value.notificationHoursAddLabel, { day: t.name }),
 					"data-inbox-notification-hours-add": "",
-					class: h(Wo),
+					class: h(Go),
 					onClick: (e) => ie({
 						kind: "add",
 						day: t.day
 					})
-				}, O(L("notificationHoursAdd")), 11, Al)) : i("", !0)
+				}, O(L("notificationHoursAdd")), 11, jl)) : i("", !0)
 			], 2))), 128))], 2)) : (S(), a("p", {
 				key: 1,
-				class: h(Uo)
-			}, O(L("notificationHoursOff")), 3))], 42, Cl))), 128))], 2)], 2)) : i("", !0)
+				class: h(Wo)
+			}, O(L("notificationHoursOff")), 3))], 42, wl))), 128))], 2)], 2)) : i("", !0)
 		], 2));
 	}
 });
 // src/useNotifications.ts
-function Ml() {
+function Nl() {
 	let e = B(), t = D(X.getServerSnapshot()), r;
 	y(() => {
-		ns(), r = X.subscribe(() => t.value = X.getSnapshot()), Vt(e.props), t.value = X.getSnapshot();
+		rs(), r = X.subscribe(() => t.value = X.getSnapshot()), Ht(e.props), t.value = X.getSnapshot();
 	}), v(() => r?.());
 	let i = (e) => n(() => t.value[e]);
 	return {
@@ -5531,31 +5513,31 @@ function Ml() {
 		pausedUntil: i("pausedUntil"),
 		canPause: i("canPause"),
 		pausePresets: i("pausePresets"),
-		...Bt,
-		toast: pi
+		...Vt,
+		toast: mi
 	};
 }
 // src/useToasts.ts
-var Nl = [];
-function Pl(e) {
-	let t = B(), r = D(Nl), i = D(Ar()), a = Mr(), o, s;
+var Pl = [];
+function Fl(e) {
+	let t = B(), r = D(Pl), i = D(jr()), a = Nr(), o, s;
 	return y(() => {
-		ns(), o = Q.subscribe(() => {
-			r.value = Q.getSnapshot(), i.value = Ar();
-		}), s = N(() => k(e), (e, t, n) => n(Q.attach(e)), { immediate: !0 }), Br(t.flash), r.value = Q.getSnapshot(), i.value = Ar();
+		rs(), o = Q.subscribe(() => {
+			r.value = Q.getSnapshot(), i.value = jr();
+		}), s = N(() => k(e), (e, t, n) => n(Q.attach(e)), { immediate: !0 }), Vr(t.flash), r.value = Q.getSnapshot(), i.value = jr();
 	}), v(() => {
 		o?.(), s?.(), a.release();
 	}), {
 		toasts: n(() => r.value.filter((t) => t.toaster === k(e))),
-		toast: pi,
+		toast: mi,
 		update: Q.update,
 		dismiss: Q.dismiss,
 		pause: a.pause,
 		resume: a.resume,
 		timer: (e) => (i.value, Q.timer(e)),
-		runAction: (e, t, n) => n ? si(e, t, n) : oi(e, t)
+		runAction: (e, t, n) => n ? ci(e, t, n) : si(e, t)
 	};
 }
 // src/iconResolver.ts
-var Fl = Ve, Il = He;
-export { Gr as DEFAULT_ERROR_MESSAGES, Jt as DEFAULT_INBOX_LABELS, Xn as DEFAULT_PREFERENCES_LABELS, $c as NotificationCenter, jc as NotificationItem, nl as NotificationList, jl as NotificationPreferences, ps as Toaster, Mt as groupItems, X as inboxStore, ns as initNotifications, st as isSnoozed, It as pauseEnd, Rt as pauseTime, $n as preferencesStore, Gt as relativeTime, fn as requestNotificationPermission, Il as resolveIcon, Fl as setIconResolver, Ke as setTranslations, Nt as snoozeOptions, pi as toast, J as trans, Ml as useNotifications, rl as usePreferences, il as usePush, Pl as useToasts };
+var Il = Ve, Ll = He;
+export { Kr as DEFAULT_ERROR_MESSAGES, Yt as DEFAULT_INBOX_LABELS, Zn as DEFAULT_PREFERENCES_LABELS, el as NotificationCenter, Mc as NotificationItem, rl as NotificationList, Ml as NotificationPreferences, ms as Toaster, Nt as groupItems, X as inboxStore, rs as initNotifications, ct as isSnoozed, Lt as pauseEnd, zt as pauseTime, er as preferencesStore, Kt as relativeTime, pn as requestNotificationPermission, Ll as resolveIcon, Il as setIconResolver, Ke as setTranslations, Pt as snoozeOptions, mi as toast, Ye as trans, Nl as useNotifications, il as usePreferences, al as usePush, Fl as useToasts };

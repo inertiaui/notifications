@@ -591,7 +591,8 @@ export function createNotificationCenterController(
         })
 
         panel.dataset.side = placement.split('-')[0]
-        stopFollowing ??= autoUpdateTopLayerPopover(trigger, panel, follow)
+        // Hiding the panel while it holds focus, such as after scrolling the bell out of view, would move focus to the page.
+        stopFollowing ??= autoUpdateTopLayerPopover(trigger, panel, follow, { keepVisibleWhileFocused: true })
     }
 
     // A resize may move a sheet back next to the bell, which a panel that follows the bell notices by itself.

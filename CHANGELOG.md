@@ -15,6 +15,8 @@ All notable changes to `inertiaui/notifications` will be documented in this file
 - Run the Laravel Rust provider in tests that use `refresh_database`, which create the notification tables in each test's database.
 - Keep the visually hidden labels of `NotificationPreferences` inside the component, so they no longer stretch a page that scrolls in its own container past its end.
 - Stop retrying the tab election's Web Lock on a page in the back/forward cache, which froze the next page when `desktopNotifications` or `sound` was on.
+- Swipe toasts away with `createSwipeDismiss` from `@inertiaui/vanilla`, which the Vue and React packages now need at 1.15 or newer. A drag that moves more up or down than sideways stays a scroll, a second finger ends the swipe, and a toast flicked back toward where it started stays open.
+- Keep the notification panel visible while it holds focus when the page scrolls the bell out of view, so focus no longer moves to the page.
 
 ## 1.0.0
 
