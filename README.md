@@ -26,7 +26,9 @@ The built `vue/dist` and `react/dist` folders are committed: the frontend packag
 
 ### Releasing
 
-Run `./release.sh 1.2.3` from an up-to-date `main`. The script checks CI, bumps the Vue and React package versions, runs `composer build`, commits the versions and builds, pushes a tag, and creates a GitHub release with notes generated from the merged pull requests. The `Update Changelog` workflow then adds those notes to `CHANGELOG.md` and commits it to `main`, so you don't edit the changelog by hand. The release publishes both packages to npm through the `Publish to npm` workflow, and Packagist picks up the tag.
+Run the `Release` workflow on `main` from the Actions tab, or with `gh workflow run release.yml -f version=1.2.3`. The workflow checks that CI passed on the latest commit, bumps the Vue and React package versions, commits them, pushes a tag, and creates a GitHub release with notes generated from the merged pull requests. It then starts the `Publish to npm` workflow, which publishes both packages, and the `Update Changelog` workflow, which adds the release notes to `CHANGELOG.md` and commits it to `main`. Packagist picks up the tag.
+
+A version with a hyphen, such as `1.3.0-beta1`, becomes a GitHub prerelease and goes to the `next` dist-tag on npm. Its notes stay out of `CHANGELOG.md`.
 
 The Boost skill in `resources/boost` repeats each page of the docs for AI agents, as one reference file per page. The reference files and their list in `SKILL.md` are generated: run `pnpm docs:guide` after changing a page, and commit the result with the docs. CI fails when they are out of date.
 

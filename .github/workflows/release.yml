@@ -1,0 +1,100 @@
+name: Release
+
+on:
+    workflow_dispatch:
+        inputs:
+            version:
+                description: 'Version, such as 1.2.3 or 1.2.3-beta1 (no leading v)'
+                required: true
+                type: string
+
+permissions: {}
+
+jobs:
+    release:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        if: github.repository == 'inertiaui/notifications'
+
+        permissions:
+            actions: write
+            contents: write
+
+        env:
+            VERSION: ${{ inputs.version }}
+            GH_TOKEN: ${{ github.token }}
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Check version, branch, and CI
+              run: |
+                  if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
+                      echo "::error::Invalid version $VERSION, expected X.Y.Z or X.Y.Z-suffix without a leading v"
+                      exit 1
+                  fi
+
+                  if [ "$GITHUB_REF" != refs/heads/main ]; then
+                      echo "::error::Releases must be cut from main, not $GITHUB_REF_NAME"
+                      exit 1
+                  fi
+
+                  if git ls-remote --tags --exit-code origin "refs/tags/$VERSION" >/dev/null; then
+                      echo "::error::Tag $VERSION already exists"
+                      exit 1
+                  fi
+
+                  runs=$(gh run list --commit "$GITHUB_SHA" --event push --json workflowName,status,conclusion)
+                  jq -r '.[] | "\(.workflowName): \(if .status == "completed" then .conclusion else .status end)"' <<<"$runs"
+
+                  # Commits that a workflow pushed, such as the changelog commit of the previous release, have no CI runs.
+                  if jq -e 'length == 0' <<<"$runs" >/dev/null; then
+                      echo "::error::No CI runs on ${GITHUB_SHA::7} yet. Wait for CI to start, or merge a change first when a workflow pushed it"
+                      exit 1
+                  fi
+
+                  if ! jq -e 'all(.conclusion == "success")' <<<"$runs" >/dev/null; then
+                      echo "::error::CI has not passed on ${GITHUB_SHA::7}, wait for it to finish or fix it first"
+                      exit 1
+                  fi
+
+            # CI already checked that the committed builds in vue/dist and react/dist match the source.
+            - name: Commit, tag, and push
+              run: |
+                  for stack in vue react; do
+                      (cd "$stack" && npm version "$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts)
+                  done
+
+                  if ! git diff --quiet vue/package.json react/package.json; then
+                      git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                          commit --author 'Pascal Baljet <pascal@pascalbaljet.nl>' -m "$VERSION" vue/package.json react/package.json
+                  fi
+
+                  git tag "$VERSION"
+                  gh auth setup-git
+                  git push --atomic origin HEAD:main "refs/tags/$VERSION"
+
+            # A version with a hyphen, such as 1.3.0-beta1, is a prerelease, which doesn't become the latest release.
+            - name: Create GitHub release
+              run: |
+                  flags=(--title "$VERSION" --generate-notes)
+                  [[ "$VERSION" == *-* ]] && flags+=(--prerelease --latest=false)
+                  gh release create "$VERSION" "${flags[@]}"
+
+            # A release created with GITHUB_TOKEN doesn't trigger the release event, and npm trusted publishing only
+            # accepts publish-to-npm.yml, so this dispatches the workflows that the event starts.
+            - name: Start Publish to npm and Update Changelog
+              run: |
+                  gh workflow run publish-to-npm.yml --ref "$VERSION" -f tag="$VERSION"
+
+                  if [[ "$VERSION" != *-* ]]; then
+                      gh workflow run update-changelog.yml --ref main -f tag="$VERSION"
+                  fi

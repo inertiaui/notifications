@@ -3,6 +3,13 @@ name: 'Update Changelog'
 on:
     release:
         types: [released]
+    # The Release workflow starts this one, since the release it creates doesn't trigger the release event.
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: 'The tag of the release to add, such as 1.2.0'
+                required: true
+                type: string
 
 permissions: {}
 
@@ -13,6 +20,9 @@ jobs:
         if: github.repository == 'inertiaui/notifications'
         permissions:
             contents: write
+        env:
+            TAG: ${{ github.event.release.tag_name || inputs.tag }}
+            BRANCH: ${{ github.event.release.target_commitish || github.ref_name }}
 
         steps:
             - name: Harden runner
@@ -23,17 +33,32 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                  ref: ${{ github.event.release.target_commitish }}
+                  ref: ${{ env.BRANCH }}
+
+            - name: Read the release
+              id: release
+              run: |
+                  release=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json name,body)
+                  delimiter="notes_$(openssl rand -hex 16)"
+
+                  {
+                      echo "name=$(jq -r .name <<<"$release")"
+                      echo "body<<$delimiter"
+                      jq -r .body <<<"$release"
+                      echo "$delimiter"
+                  } >>"$GITHUB_OUTPUT"
+              env:
+                  GH_TOKEN: ${{ github.token }}
 
             - name: Update Changelog
               uses: stefanzweifel/changelog-updater-action@f7c43fed0c8760b25199be6eae5c28fc22830ec6 # v1.13.3
               with:
-                  latest-version: ${{ github.event.release.name }}
-                  release-notes: ${{ github.event.release.body }}
+                  latest-version: ${{ steps.release.outputs.name }}
+                  release-notes: ${{ steps.release.outputs.body }}
 
             - name: Commit updated CHANGELOG
               uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
               with:
-                  branch: ${{ github.event.release.target_commitish }}
-                  commit_message: 'Update CHANGELOG for release ${{ github.event.release.name }}'
+                  branch: ${{ env.BRANCH }}
+                  commit_message: 'Update CHANGELOG for release ${{ steps.release.outputs.name }}'
                   file_pattern: CHANGELOG.md

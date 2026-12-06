@@ -69,7 +69,7 @@ jobs:
             - name: Build
               run: pnpm run build:${{ matrix.stack }}
 
-            # A tag with a hyphen, such as 1.3.0-beta1, is a prerelease, as in release.sh. It goes to the next dist-tag, so
+            # A tag with a hyphen, such as 1.3.0-beta1, is a prerelease, as in the Release workflow. It goes to the next dist-tag, so
             # installs keep getting the latest stable version, whether or not the GitHub release is marked as a prerelease.
             - name: Publish
               run: pnpm publish --access public --provenance --no-git-checks --tag "$DIST_TAG"
