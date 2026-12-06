@@ -28,7 +28,6 @@
 /pnpm-lock.yaml      export-ignore
 /pnpm-workspace.yaml export-ignore
 /rector.php          export-ignore
-/release.sh          export-ignore
 /rust                export-ignore
 /scripts             export-ignore
 /testbench.yaml      export-ignore
