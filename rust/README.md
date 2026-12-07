@@ -14,4 +14,4 @@ The provider registers the package migrations, so `migrate` creates the notifica
 
 ## License
 
-The MIT License (MIT). Please see the [license file](https://github.com/inertiaui/notifications/blob/main/LICENSE.md) for more information.
+The MIT License (MIT). Please see the [license file](LICENSE.md) for more information.

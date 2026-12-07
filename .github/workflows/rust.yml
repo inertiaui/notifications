@@ -8,12 +8,13 @@ on:
             - 'rust/**'
             # The example crate compiles the Laravel Rust examples in the docs.
             - 'docs/**/*.md'
-            # The Rust crates read these fixtures of the PHP tests and serve the same push worker.
+            # The Rust crates read these fixtures of the PHP tests, serve the same push worker, and keep a copy of the license.
             - 'tests/Fixtures/inbox.json'
             - 'tests/Fixtures/preferences.json'
             - 'tests/Fixtures/push.json'
             - 'tests/Fixtures/toasts.json'
             - 'resources/push/worker.js'
+            - 'LICENSE.md'
             # The demo app's browser tests run the committed Vue bundle.
             - 'vue/dist/**'
             - '.github/workflows/rust.yml'
@@ -26,6 +27,7 @@ on:
             - 'tests/Fixtures/push.json'
             - 'tests/Fixtures/toasts.json'
             - 'resources/push/worker.js'
+            - 'LICENSE.md'
             - 'vue/dist/**'
             - '.github/workflows/rust.yml'
 
