@@ -61,4 +61,6 @@ jobs:
               with:
                   branch: ${{ env.BRANCH }}
                   commit_message: 'Update CHANGELOG for release ${{ steps.release.outputs.name }}'
+                  # The actor is github-actions[bot] when the Release workflow starts this one, so the author is set, as on the release commit.
+                  commit_author: 'Pascal Baljet <pascal@pascalbaljet.nl>'
                   file_pattern: CHANGELOG.md
