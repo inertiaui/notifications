@@ -2,7 +2,7 @@
 
 All notable changes to `inertiaui/notifications` will be documented in this file.
 
-## [Unreleased](https://github.com/inertiaui/notifications/compare/1.1.1...HEAD)
+## [Unreleased](https://github.com/inertiaui/notifications/compare/1.1.2...HEAD)
 
 - Add Laravel Rust support with the `inertiaui-notifications` crate. The Vue and React components work the same with either backend.
 - Merge the `inertiaui-notifications-core` crate into `inertiaui-notifications`.
@@ -13,6 +13,15 @@ All notable changes to `inertiaui/notifications` will be documented in this file
 - Redact VAPID private keys, push endpoints, push tokens and device cookies in the `Debug` output of the Rust types.
 - Mark the Rust error enums as `#[non_exhaustive]`, so a later release can add a variant without a breaking change.
 - Run the Laravel Rust provider in tests that use `refresh_database`, which create the notification tables in each test's database.
+
+## [1.1.2](https://github.com/inertiaui/notifications/compare/1.1.1...1.1.2) - 2026-12-07
+
+### What's Changed
+
+* Tidy the changelog after 1.1.1 by @pascalbaljet in https://github.com/inertiaui/notifications/pull/19
+* Release from a GitHub Actions workflow by @pascalbaljet in https://github.com/inertiaui/notifications/pull/20
+
+**Full Changelog**: https://github.com/inertiaui/notifications/compare/1.1.1...1.1.2
 
 ## [1.1.1](https://github.com/inertiaui/notifications/compare/1.1.0...1.1.1) - 2026-12-06
 
