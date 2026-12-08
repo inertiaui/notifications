@@ -158,6 +158,34 @@ inbox.tabs.insert("production".into(), InboxTab {
 });
 ```
 
+```go
+// Laravel Go
+package bootstrap
+
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	laravel "go.laravel.com"
+
+	"app/models"
+)
+
+func Options() laravel.Options {
+	return laravel.Options{
+		Packages: []laravel.Package{
+			notifications.New[models.User](func(cfg *notifications.Config) {
+				cfg.Tabs = append(cfg.Tabs, notifications.Tab{
+					Key:      "production",
+					Label:    "Production",
+					Category: "deployments",
+					Data:     map[string]any{"environment": "production"},
+				})
+			}),
+		},
+		// ...
+	}
+}
+```
+
 Custom tabs show after the built-in tabs. Like **All**, they leave out snoozed and archived notifications, and their labels are translated.
 
 Tab keys may contain letters, numbers, dashes and underscores. Built-in tab names are reserved. Data keys may contain letters, numbers and underscores, and their values must be strings, numbers or booleans. The full inbox page can use the same tab keys.
@@ -188,7 +216,16 @@ for (key, label) in [("comments", "Comments"), ("billing", "Billing"), ("deploym
 }
 ```
 
-Each button displays a translated label. PHP accepts a list of [preference category](preferences-setup.md#list-the-categories) keys or `true` for all preference categories. Rust’s `category_filter` takes an ordered map of keys to labels.
+```go
+// Laravel Go
+cfg.CategoryFilter = []notifications.FilterCategory{
+	{Key: "comments"},
+	{Key: "billing"},
+	{Key: "deployments"},
+}
+```
+
+Each button displays a translated label. PHP accepts a list of [preference category](preferences-setup.md#list-the-categories) keys or `true` for all preference categories. Rust's `category_filter` takes an ordered map of keys to labels. On Laravel Go, `cfg.CategoryFilter` takes a list of `notifications.FilterCategory` values, and a button without a `Label` shows the label of the preference category, or its key.
 
 To give a button a shorter label than the preferences use, such as "Reviews" for "Review requests", list the category with its label. The label is translated, and a category with its own label shows even when the preferences do not list it:
 
@@ -211,6 +248,15 @@ return [
 let inbox = config.section_mut::<CenterConfig>();
 for (key, label) in [("comments", "Comments"), ("review", "Reviews"), ("versions", "Versions")] {
     inbox.category_filter.insert(key.into(), label.into());
+}
+```
+
+```go
+// Laravel Go
+cfg.CategoryFilter = []notifications.FilterCategory{
+	{Key: "comments"},
+	{Key: "review", Label: "Reviews"},
+	{Key: "versions", Label: "Versions"},
 }
 ```
 
@@ -239,6 +285,19 @@ let message = InboxMessage::new(":name commented on issue #:number")
     .title_param("name", comment.author_name.as_str())
     .title_param("number", comment.issue_number)
     .group(format!("issue:{}", comment.issue_id));
+```
+
+```go
+// Laravel Go
+// In the Messages method of a CommentPosted notification
+message := notifications.Message{
+	Title: ":name commented on issue #:number",
+	Replace: map[string]any{
+		"name":   comment.AuthorName,
+		"number": comment.IssueNumber,
+	},
+	Group: "issue:" + strconv.FormatInt(comment.IssueID, 10),
+}
 ```
 
 Each notification in a group keeps its own state, so the user may read or archive one without the others. To show every notification on its own, pass `:group="false"` in Vue or `group={false}` in React.
@@ -272,6 +331,11 @@ return [
 config.section_mut::<CenterConfig>().actions = vec!["archive".into(), "delete".into()];
 ```
 
+```go
+// Laravel Go
+cfg.Actions = []string{"archive", "delete"}
+```
+
 The actions are `snooze`, `archive`, `mute`, and `delete`, and an empty list leaves only marking as read or unread. An action that the list leaves out has no buttons in the panel, the `NotificationList`, or the selection bar, and its endpoints answer with a `404` response, as if they did not exist. Without snoozing, the panel has no **Snoozed** tab, and without archiving, it has no **Archived** tab and its menu has no **Archive all**.
 
 Leaving out an action keeps what users did with it:
@@ -290,7 +354,7 @@ The snooze button of a notification offers three times:
 - **Tomorrow** at 9:00.
 - **Next week**, on Monday at 9:00, unless Monday is tomorrow.
 
-A snoozed notification leaves the inbox and its counts until that time, and shows in the **Snoozed** tab, where its snooze button moves it back. To bring it back as a new, unread notification at the top of the list, schedule the `inertia-notifications:unsnooze` command. The PHP schedule belongs in `routes/console.php`, and the Rust schedule belongs on the application builder.
+A snoozed notification leaves the inbox and its counts until that time, and shows in the **Snoozed** tab, where its snooze button moves it back. To bring it back as a new, unread notification at the top of the list, schedule the `inertia-notifications:unsnooze` command. The PHP schedule belongs in `routes/console.php`, and the Rust schedule belongs on the application builder. On Laravel Go, the package schedules the command to run every minute.
 
 **Laravel PHP**
 
@@ -326,7 +390,7 @@ Pass it as `:snooze="snoozeTimes"` in Vue or `snooze={snoozeTimes}` in React. Bo
 
 A notification with a group key has a mute button. Muting the thread stops later notifications with the same key from reaching the user, such as the replies in a discussion that no longer interests them. The same button unmutes it.
 
-The delivery policy skips a notification in a muted thread. PHP applies it to every channel. In Rust, apply `center.delivery_decision` in your external channel jobs as well. A notification still goes out when its message mentions the user, or when its category is [locked](preferences-setup.md#list-the-categories):
+The delivery policy skips a notification in a muted thread. PHP applies it to every channel. In Rust, apply `center.delivery_decision` in your external channel jobs as well. On Laravel Go, call `notifications.Decide` before you send on an external channel, such as `mail`. A notification still goes out when its message mentions the user, or when its category is [locked](preferences-setup.md#list-the-categories):
 
 **Laravel PHP**
 
@@ -352,6 +416,20 @@ let mut message = InboxMessage::new(":name replied in “:title”")
 message.mention = reply.mentioned_user_ids.contains(&user.id);
 ```
 
+```go
+// Laravel Go
+// In the Messages method of a ReplyPosted notification
+message := notifications.Message{
+	Title: `:name replied in ":title"`,
+	Replace: map[string]any{
+		"name":  reply.AuthorName,
+		"title": reply.DiscussionTitle,
+	},
+	Group:   "discussion:" + strconv.FormatInt(reply.DiscussionID, 10),
+	Mention: slices.Contains(reply.MentionedUserIDs, user.ID),
+}
+```
+
 Send through the inbox channel or `center.deliver` to apply the recipient’s mute rules. Direct record operations write the row without running the delivery policy. You can also mute or unmute a thread from your own settings page.
 
 **Laravel PHP**
@@ -371,6 +449,19 @@ let owner = recipient.owner();
 center.inbox.set_muted(&owner, "discussion:3", true).await?;
 center.inbox.set_muted(&owner, "discussion:3", false).await?;
 assert!(!center.inbox.muted(&owner, "discussion:3").await?);
+```
+
+```go
+// Laravel Go
+if err := notifications.Mute(r, &user, "discussion:3"); err != nil {
+	return err
+}
+
+if err := notifications.Unmute(r, &user, "discussion:3"); err != nil {
+	return err
+}
+
+muted, err := notifications.Muted(r, &user, "discussion:3") // false
 ```
 
 Each notification item has a `muted` field, and `useNotifications` has `mute(item)` and `unmute(item)` for [custom items](notification-center-custom-markup.md#custom-item-markup) and [your own interface](notification-center-custom-interfaces.md).
@@ -400,6 +491,11 @@ return [
 
 ```rust
 config.section_mut::<CenterConfig>().selectable = false;
+```
+
+```go
+// Laravel Go
+cfg.Selectable = false
 ```
 
 The `POST /batch` endpoint then answers with a `404` response. The panel and the list still mark the notifications that they show as seen.
@@ -439,6 +535,14 @@ return [
 let preferences = &mut config.section_mut::<CenterConfig>().preferences;
 preferences.pause_enabled = true;
 preferences.pause_presets = vec![15.into(), 60.into(), 240.into(), "tomorrow".into()];
+```
+
+```go
+// Laravel Go
+cfg.Preferences.Pause = notifications.PauseMenu{
+	Enabled: true,
+	Presets: []any{15, 60, 240, "tomorrow"},
+}
 ```
 
 The `useNotifications` composable and hook return `pausedUntil`, `canPause`, `pause(until)`, and `resume` for [your own interface](notification-center-custom-interfaces.md).

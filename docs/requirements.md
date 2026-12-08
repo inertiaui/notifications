@@ -1,17 +1,17 @@
 ---
 title: Requirements
-description: Check the backend requirements for Laravel PHP or Laravel Rust and the shared Vue, React and Tailwind CSS versions.
+description: Check the backend requirements for Laravel PHP, Laravel Rust or Laravel Go and the shared Vue, React and Tailwind CSS versions.
 ---
 
 # Requirements
 
-Laravel PHP and Laravel Rust serve the same Inertia responses to the Vue and React components.
+Laravel PHP, Laravel Rust and Laravel Go serve the same Inertia responses to the Vue and React components.
 
-| Dependency | Laravel PHP | Laravel Rust |
-| --- | --- | --- |
-| Language | PHP 8.3+ | Rust 1.99+ (edition 2024) |
-| Framework and adapter | Laravel 12 or 13 and Inertia Laravel 3.8+ | Any 0.1 release of [`laravel-rust`](https://github.com/laravel/rust-framework), and `inertia-laravel-rust` 0.1.1 or later. |
-| Notification storage | Laravel database connection. The package tests SQLite, MySQL and PostgreSQL. | The application's default Laravel Rust database connection. The crate tests SQLite, PostgreSQL, MySQL and MariaDB. |
+| Dependency | Laravel PHP | Laravel Rust | Laravel Go |
+| --- | --- | --- | --- |
+| Language | PHP 8.3+ | Rust 1.99+ (edition 2024) | Go 1.27+ |
+| Framework and adapter | Laravel 12 or 13 and Inertia Laravel 3.8+ | Any 0.1 release of [`laravel-rust`](https://github.com/laravel/rust-framework), and `inertia-laravel-rust` 0.1.1 or later. | [Laravel Go](https://laravel.com/go/docs) 0.2, which includes the Inertia adapter. |
+| Notification storage | Laravel database connection. The package tests SQLite, MySQL and PostgreSQL. | The application's default Laravel Rust database connection. The crate tests SQLite, PostgreSQL, MySQL and MariaDB. | The application's default Laravel Go database connection. The module tests SQLite, PostgreSQL, MySQL and MariaDB. |
 
 ## Frontend
 

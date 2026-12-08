@@ -42,20 +42,29 @@ return [
 preferences.notification_hours_enabled = true;
 ```
 
+```go [Laravel Go]
+# import notifications "github.com/inertiaui/notifications/go"
+#
+# func _(cfg *notifications.Config) {
+// Each day defaults to 07:00-22:00.
+cfg.Preferences.NotificationHours.Enabled = true
+# }
+```
+
 :::
 
 The `NotificationPreferences` component then shows a **Notification hours** row below the categories, with a switch. Each day of the week has its own switch and the **From** and **Until** times of each range, with buttons to add and remove a range. Notification hours start off for every user, and the times are in the [timezone of each user](/preferences/digests#the-timezone-of-each-user). The user of the example above already changed their hours to 08:00-18:00 on weekdays, so the example shows them instead of the hours of the configuration.
 
-Outside notification hours, held email waits for the scheduled digest delivery. Connect your mail channel to the digest rules and schedule delivery every minute. [Digest setup](/preferences/digests#setup)
+Outside notification hours, held email waits for the scheduled digest delivery. Laravel Go doesn't have digests yet, so `notifications.Decide` doesn't hold email there. Connect your mail channel to the digest rules and schedule delivery every minute. [Digest setup](/preferences/digests#setup)
 
 ## Configuration
 
 Choose whether to offer notification hours and which ranges users see before they customize their week.
 
-| Setting | Laravel PHP (`notification_hours`) | Laravel Rust (`center.config.preferences`) | Default |
-| --- | --- | --- | --- |
-| Offer the schedule | `enabled` | `notification_hours_enabled` | Off |
-| Initial hours for each weekday | `days` | `days` | `07:00-22:00` every day |
+| Setting | Laravel PHP (`notification_hours`) | Laravel Rust (`center.config.preferences`) | Laravel Go (`cfg.Preferences.NotificationHours`) | Default |
+| --- | --- | --- | --- | --- |
+| Offer the schedule | `enabled` | `notification_hours_enabled` | `Enabled` | Off |
+| Initial hours for each weekday | `days` | `days` | `Days` | `07:00-22:00` every day |
 
 ## Writing the Hours
 
@@ -97,9 +106,28 @@ for (day, ranges) in [
 }
 ```
 
+```go [Laravel Go]
+# import notifications "github.com/inertiaui/notifications/go"
+#
+# func _(cfg *notifications.Config) {
+cfg.Preferences.NotificationHours = notifications.NotificationHours{
+	Enabled: true,
+	Days: map[string][]string{
+		"monday":    {"08:00-12:00", "13:00-18:00"},
+		"tuesday":   {"08:00-12:00", "13:00-18:00"},
+		"wednesday": {"08:00-12:00"},
+		"thursday":  {"08:00-12:00", "13:00-18:00"},
+		"friday":    {"08:00-12:00", "20:00-02:00"},
+		"saturday":  {},
+		"sunday":    {"00:00-00:00"},
+	},
+}
+# }
+```
+
 :::
 
-An empty list leaves a day without notification hours, such as `saturday` above. A range that ends at or before its start runs past midnight and ends the next day, so `20:00-02:00` on Friday lasts until 02:00 on Saturday, and `00:00-00:00` covers the whole day. Notification hours need a range on at least one day of the week.
+An empty list leaves a day without notification hours, such as `saturday` above. In Laravel Go, give that day an empty slice, because a day that `Days` leaves out or sets to nil starts with `07:00-22:00`. A range that ends at or before its start runs past midnight and ends the next day, so `20:00-02:00` on Friday lasts until 02:00 on Saturday, and `00:00-00:00` covers the whole day. Notification hours need a range on at least one day of the week.
 
 ## What Waits Outside Notification Hours
 

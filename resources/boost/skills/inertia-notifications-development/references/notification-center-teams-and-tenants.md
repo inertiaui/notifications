@@ -2,7 +2,7 @@
 
 # Teams and Tenants
 
-To keep team activity in its own inbox, attach the team to the message. Use a model with `for` in PHP or an application-defined key with `context` in Rust. Use the same team identity when reading the inbox.
+To keep team activity in its own inbox, attach the team to the message. Use a model with `for` in PHP or an application-defined key with `context` in Rust. On Laravel Go, set the message's `Context` to such a key. Use the same team identity when reading the inbox.
 
 **Laravel PHP**
 
@@ -20,7 +20,35 @@ let message = InboxMessage::new("Invoice :number paid")
     .context(format!("team:{}", invoice.team_id));
 ```
 
-Resolve the current team from trusted application state. In PHP the resolver belongs in `AppServiceProvider::boot`, and in Rust the authenticated recipient supplies the context.
+```go
+// Laravel Go
+package notifications
+
+import (
+	"fmt"
+
+	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/notification"
+
+	"app/models"
+)
+
+type InvoicePaid struct {
+	Invoice models.Invoice
+}
+
+func (n InvoicePaid) Messages(user *models.User) (notification.Messages, error) {
+	return notification.Messages{
+		Channels: []any{notifications.Message{
+			Title:   "Invoice :number paid",
+			Replace: map[string]any{"number": n.Invoice.Number},
+			Context: fmt.Sprintf("team:%d", n.Invoice.TeamID),
+		}},
+	}, nil
+}
+```
+
+Resolve the current team from trusted application state. In PHP the resolver belongs in `AppServiceProvider::boot`, and in Rust the authenticated recipient supplies the context. On Laravel Go, the user model's `InboxRoute` method returns it.
 
 **Laravel PHP**
 
@@ -43,12 +71,24 @@ if let Some(id) = self.current_team_id {
 Some(route)
 ```
 
+```go
+// Laravel Go
+// On the User model, after your app has checked team membership.
+func (u User) InboxRoute() notifications.Route {
+	if u.CurrentTeamID == nil {
+		return notifications.Route{}
+	}
+
+	return notifications.Route{Context: fmt.Sprintf("team:%d", *u.CurrentTeamID)}
+}
+```
+
 A context can identify a team, organization or tenant. Counts, lists and bulk actions include the selected context and notifications without a context, such as a password change.
 
 Outside a team context, all personal notifications and any announcements without a context are visible. The browser forgets its notifications once the user switches context, and ignores real-time notifications and [changes](notification-center-real-time-updates.md#changes-in-other-sessions) of other contexts. You may give an [announcement](notification-center-announcements.md#teams-and-tenants) a context too.
 
 > [!WARNING] UUID and ULID keys
-> Rust accepts string context keys. PHP context models with UUID or ULID keys need a change to the published notifications and announcements migrations before you run them. Change `nullableMorphs('context', ...)` to `nullableUuidMorphs('context', ...)` or `nullableUlidMorphs('context', ...)`, and keep the name of the index.
+> Laravel Rust and Laravel Go accept string context keys. PHP context models with UUID or ULID keys need a change to the published notifications and announcements migrations before you run them. Change `nullableMorphs('context', ...)` to `nullableUuidMorphs('context', ...)` or `nullableUlidMorphs('context', ...)`, and keep the name of the index.
 
 ## Counting in Another Context
 
@@ -70,7 +110,17 @@ scope.context = Some(format!("team:{}", team.id));
 let unread = center.inbox.counts(&scope).await?.unread;
 ```
 
-For a count across all teams, pass `null` in PHP or set `scope.context` to `None` in Rust. This includes all personal notifications and announcements without a context.
+```go
+// Laravel Go
+counts, err := notifications.CountsIn(ctx, &user, fmt.Sprintf("team:%d", team.ID))
+if err != nil {
+	return err
+}
+
+unread := counts.Unread // 3
+```
+
+For a count across all teams, pass `null` in PHP or set `scope.context` to `None` in Rust. On Laravel Go, pass an empty context. This includes all personal notifications and announcements without a context.
 
 ## Starter Kit Teams
 
@@ -102,7 +152,7 @@ let path = format!("/teams/{}/inbox", team.id);
 let shared = center.shared_prop_at(&recipient, device_cookie, &path).await?;
 ```
 
-PHP’s starter kits register URL defaults for the current team. The Laravel Rust provider uses a static prefix. To use a route parameter instead, mount `router_at` with membership middleware that supplies the authorized `Recipient` for that team.
+PHP’s starter kits register URL defaults for the current team. The Laravel Rust provider uses a static prefix. To use a route parameter instead, mount `router_at` with membership middleware that supplies the authorized `Recipient` for that team. Laravel Go mounts the routes at the static `cfg.Prefix` and has no team-specific path yet.
 
 The [web push](notification-center-web-push.md) service worker uses an application-wide path outside the team routes, `/_inertia-notifications/push/worker.js` by default. Each device shares one worker and subscription across teams.
 

@@ -163,6 +163,25 @@ Toast::success("Review requested")
     .flash()?;
 ```
 
+```go [Laravel Go]
+package artboards
+
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/web"
+)
+
+func RequestReview(r *web.Request) *web.Response {
+	// Request the review...
+
+	notifications.Success("Review requested").
+		ID("review").
+		Flash(r)
+
+	return web.Back()
+}
+```
+
 :::
 
 To keep visit options and callbacks of your own, pass them as the second argument:

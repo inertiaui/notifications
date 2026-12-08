@@ -12,11 +12,11 @@ import LivePreferencesDemo from '../.vitepress/theme/components/LivePreferencesD
 
 Preferences let users choose which categories of notifications they receive on each channel, such as comments in the app but not by email. You list the categories and channels in the configuration, and the `NotificationPreferences` component shows a switch for each category and channel.
 
-The settings page needs the notification center’s routes and shared inbox prop. Register `Route::inertiaNotifications` in Laravel PHP or the `Notifications<User>` service provider in Laravel Rust. [Notification center setup](/notification-center/setup)
+The settings page needs the notification center’s routes and shared inbox prop. Register `Route::inertiaNotifications` in Laravel PHP or the `Notifications<User>` service provider in Laravel Rust. In Laravel Go, the package registers the routes, and your Inertia middleware shares the prop with `notifications.Shared`. [Notification center setup](/notification-center/setup)
 
 ## Run the Migration
 
-Create the preference table before accepting changes from the settings page. Publish and run the migrations in Laravel PHP. In Laravel Rust, register the provider for your [inbox recipient](/notification-center/setup) and run your migrations, which include the package's.
+Create the preference table before accepting changes from the settings page. Publish and run the migrations in Laravel PHP. In Laravel Rust, register the provider for your [inbox recipient](/notification-center/setup) and run your migrations, which include the package's. In Laravel Go, add the package to the `Packages` of your application's options and run `laravel migrate`, which runs the package's migrations with yours.
 
 ::: code-group
 
@@ -34,6 +34,25 @@ let app = Application::configure().with_providers(|providers| {
 });
 ```
 
+```go [Laravel Go]
+package bootstrap
+
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	laravel "go.laravel.com"
+
+	"app/models"
+)
+
+func Options() laravel.Options {
+	return laravel.Options{
+		Packages: []laravel.Package{notifications.New[models.User]()},
+
+		// ...
+	}
+}
+```
+
 :::
 
 > [!WARNING] UUID and ULID keys
@@ -41,7 +60,7 @@ let app = Application::configure().with_providers(|providers| {
 
 ## List the Categories
 
-Choose which notifications users can manage. For Laravel PHP, publish the configuration with `php artisan vendor:publish --tag=inertia-notifications-config` and edit `preferences`. For Laravel Rust, edit the provider’s `CenterConfig` section in your application’s configuration callback. The default configuration already includes the inbox and mail channels.
+Choose which notifications users can manage. For Laravel PHP, publish the configuration with `php artisan vendor:publish --tag=inertia-notifications-config` and edit `preferences`. For Laravel Rust, edit the provider’s `CenterConfig` section in your application’s configuration callback. For Laravel Go, change `cfg.Preferences` in the function that you pass to `notifications.New`. The default configuration already includes the inbox and mail channels.
 
 ::: code-group
 
@@ -88,17 +107,30 @@ let app = app.with_config(|config, _| {
 });
 ```
 
+```go [Laravel Go]
+# import notifications "github.com/inertiaui/notifications/go"
+#
+# func _(cfg *notifications.Config) {
+cfg.Preferences.Categories = append(cfg.Preferences.Categories,
+	notifications.Category{Key: "comments", Label: "Comments", Description: "Replies to the issues you follow."},
+	notifications.Category{Key: "billing", Label: "Billing", Channels: []string{"mail"}},
+	notifications.Category{Key: "security", Label: "Security", Locked: true},
+	notifications.Category{Key: "product", Label: "Product updates", OptIn: true},
+)
+# }
+```
+
 :::
 
-The other preferences guides use `preferences` for this Rust configuration section. When building a center yourself, the same settings are available at `center.config.preferences`.
+The other preferences guides use `preferences` for this Rust configuration section. When building a center yourself, the same settings are available at `center.config.preferences`. Their Laravel Go examples change `cfg.Preferences` the same way.
 
 Each configured channel adds a column of switches.
 
 | Key | Description |
 | --- | --- |
-| `label` | The name displayed above the column. PHP defaults to the key. Rust takes the label as the first argument to `Channel::new`. |
-| `via` | The delivery channel names controlled by this switch. PHP defaults to the channel key. In Rust, pass the names to `Channel::new` and use those names when checking external delivery. |
-| `global_switch` | Whether users may turn the channel off for [every category at once](/preferences/categories#turning-off-a-channel). Defaults to `true`. |
+| `label` | The name displayed above the column. PHP defaults to the key. Rust takes the label as the first argument to `Channel::new`. Go reads the `Label` field of `notifications.PreferenceChannel`. |
+| `via` | The delivery channel names controlled by this switch. PHP defaults to the channel key. In Rust, pass the names to `Channel::new` and use those names when checking external delivery. In Go, list them in the `Via` field and pass those names to `notifications.Decide`. |
+| `global_switch` | Whether users may turn the channel off for [every category at once](/preferences/categories#turning-off-a-channel). Defaults to `true`. Go hides the switch with the `NoGlobalSwitch` field. |
 
 With the configuration above, turning off **In the app** for comments skips the `inbox`, `database`, and `broadcast` channels of comment notifications, and so their [pushes](/notification-center/web-push#how-it-works) too. The package adds a **Push** channel while [web push](/notification-center/web-push#configuration) is enabled, unless one of your channels covers `push`.
 
@@ -116,7 +148,9 @@ Each category adds a row. Its options determine how users can change delivery.
 | `opt_in` | Whether the category is an [opt-in category](/preferences/categories#opt-in-categories), which is off until the user turns it on. |
 | `digest` | Whether users may receive the category in an [hourly, daily, or weekly digest](/preferences/digests). |
 
-Channel and category labels and descriptions pass through PHP’s translator or the Rust recipient’s `translate` callback. [Toast translations](/toasts/flashing-from-laravel#translation)
+In Laravel Go, a category is a `notifications.Category` with its key in the `Key` field and these options as fields, such as `OptIn`. Its `Channels` field offers every channel while it's nil, and no channel when it's an empty slice.
+
+Channel and category labels and descriptions pass through PHP’s translator or the Rust recipient’s `translate` callback. In Laravel Go, they pass through `cfg.Translate`. [Toast translations](/toasts/flashing-from-laravel#translation)
 
 ## Render the Component
 

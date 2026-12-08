@@ -32,13 +32,32 @@ Toast::error("Payment failed")
     .flash()?;
 ```
 
+```go [Laravel Go]
+package payments
+
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/web"
+)
+
+func Store(r *web.Request) *web.Response {
+	// Charge the card...
+
+	notifications.Error("Payment failed").
+		Description("Your card was declined.").
+		Flash(r)
+
+	return web.Back()
+}
+```
+
 :::
 
 ## Duration
 
 By default, a toast stays open for five to twelve seconds, depending on the length of its text, and a warning for at least eight. Errors, loading toasts, and toasts with [actions](/toasts/actions) stay open until the user dismisses them or a newer toast replaces them. A toast whose actions all have alternative text closes after its duration.
 
-You may pass a duration in milliseconds to the `duration` method. To keep any toast open until the user dismisses it, call `persistent`:
+You may pass a duration in milliseconds to the `duration` method. On Laravel Go, the `Duration` method takes a `time.Duration`. To keep any toast open until the user dismisses it, call `persistent`:
 
 <DocsExample>
     <LiveToastOptionsDemo example="duration" />
@@ -65,6 +84,25 @@ Toast::info("Backup complete")
 Toast::warning("Verify your email address")
     .persistent()
     .flash()?;
+```
+
+```go [Laravel Go]
+# import (
+# 	"time"
+#
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	"go.laravel.com/web"
+# )
+#
+# func _(r *web.Request) {
+notifications.Info("Backup complete").
+	Duration(10 * time.Second).
+	Flash(r)
+
+notifications.Warning("Verify your email address").
+	Persistent().
+	Flash(r)
+# }
 ```
 
 :::
@@ -103,6 +141,29 @@ Toast::success("Contacts imported")
     .flash()?;
 ```
 
+```go [Laravel Go]
+# import (
+# 	"fmt"
+#
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+# func _(r *web.Request, imp models.Import) {
+// When the import starts
+notifications.Loading("Importing contacts…").
+	ID(fmt.Sprintf("import-%d", imp.ID)).
+	Flash(r)
+
+// When the next request finds it finished
+notifications.Success("Contacts imported").
+	ID(fmt.Sprintf("import-%d", imp.ID)).
+	Flash(r)
+# }
+```
+
 :::
 
 The replacement restarts the timer. Screen readers announce it again when its type, title, or description differs from the toast it replaces. A toast whose ID matches no open toast is added as usual.
@@ -135,6 +196,25 @@ Toast::loading("Importing contacts…")
     .flash()?;
 ```
 
+```go [Laravel Go]
+# import (
+# 	"fmt"
+#
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+# func _(r *web.Request, imp models.Import) {
+notifications.Loading("Importing contacts…").
+	ID(fmt.Sprintf("import-%d", imp.ID)).
+	Description(fmt.Sprintf("%d of %d contacts", imp.Processed, imp.Total)).
+	Progress(float64(imp.Processed) / float64(max(imp.Total, 1))).
+	Flash(r)
+# }
+```
+
 :::
 
 ## Images
@@ -161,6 +241,22 @@ Toast::info(format!("{} commented", comment.author.name))
     .description(comment.excerpt)
     .image(comment.author.avatar_url)
     .flash()?;
+```
+
+```go [Laravel Go]
+# import (
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+# func _(r *web.Request, comment models.Comment) {
+notifications.Info(comment.AuthorName + " commented").
+	Description(comment.Excerpt).
+	Image(comment.AuthorAvatar).
+	Flash(r)
+# }
 ```
 
 :::
@@ -192,9 +288,23 @@ Toast::make("Sophie invited you to Acme", "invite".parse()?)
     .flash()?;
 ```
 
+```go [Laravel Go]
+# import (
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	"go.laravel.com/web"
+# )
+#
+# func _(r *web.Request) {
+notifications.NewToast("Sophie invited you to Acme").
+	Type("invite").
+	With(map[string]any{"inviter": "Sophie", "team": "Acme", "role": "Editor"}).
+	Flash(r)
+# }
+```
+
 :::
 
-The toast travels through the session as JSON. Each call to `with` or `with_data` adds fields to the data already attached.
+The toast travels through the session as JSON. Each call to `with`, `with_data`, or `With` adds fields to the data already attached.
 
 ## Other Options
 
@@ -227,6 +337,22 @@ Toast::info("Copied")
     .flash()?;
 ```
 
+```go [Laravel Go]
+# import (
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	"go.laravel.com/web"
+# )
+#
+# func _(r *web.Request) {
+notifications.Info("Copied").
+	Icon("clipboard").
+	Dismissible(false).
+	Position(notifications.TopCenter).
+	Toaster("sidebar").
+	Flash(r)
+# }
+```
+
 :::
 
 ## Defaults for Every Toast
@@ -257,9 +383,19 @@ let builder = builder.with_config(|config, _| {
 });
 ```
 
+```go [Laravel Go]
+# import notifications "github.com/inertiaui/notifications/go"
+#
+# func _(cfg *notifications.Config) {
+cfg.ToastDefaults = func(toast *notifications.Toast) {
+	toast.Position(notifications.TopRight)
+}
+# }
+```
+
 :::
 
 > [!WARNING] Laravel Octane
 > Octane keeps your application in memory between requests. A callback that you register while handling a request, such as in middleware or a controller, therefore stays for every later request, and each request adds another one. Call `Toast::configureUsing` in a service provider only.
 
-Every new toast picks up these defaults, including `Toast::success(...)`. To customize one request in Laravel Rust, install a `ToastConfig` request extension before the toast middleware. In Laravel PHP, the container also accepts a `Toast` subclass.
+Every new toast picks up these defaults, including `Toast::success(...)`. To customize one request in Laravel Rust, install a `ToastConfig` request extension before the toast middleware. On Laravel Go, `cfg.ToastDefaults` applies to every request, and a toast's own options apply after it. In Laravel PHP, the container also accepts a `Toast` subclass.

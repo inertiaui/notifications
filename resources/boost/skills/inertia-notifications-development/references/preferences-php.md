@@ -2,7 +2,7 @@
 
 # Backend Preferences API
 
-Read a recipient’s choices before sending a notification or update those choices from your application. In Laravel PHP, pass the user model to `NotificationPreferences`. In Laravel Rust, resolve the notification center or accept it in a handler as `Inject<NotificationCenter>`. Its `preferences_for` handle can read and update the same recipient’s settings.
+Read a recipient’s choices before sending a notification or update those choices from your application. In Laravel PHP, pass the user model to `NotificationPreferences`. In Laravel Rust, resolve the notification center or accept it in a handler as `Inject<NotificationCenter>`. Its `preferences_for` handle can read and update the same recipient’s settings. In Laravel Go, pass the user model to `notifications.PreferencesOf` and `notifications.UpdatePreferences`.
 
 **Laravel PHP**
 
@@ -41,15 +41,49 @@ let saved = prefs.update(changes).await?;
 let listing = saved.listing();
 ```
 
-For an individual delivery, check the category together with the channel. PHP’s `enabled` takes the configured preference channel key. Rust’s `allows` takes the delivery channel name, such as `mail` or `broadcast`. Both respect global switches and locked categories. To read the global switch alone, pass the preference channel key to `channelEnabled` or `channel_enabled`. An unlisted channel or a channel without a global switch is always on.
+```go
+// Laravel Go
+package settings
 
-To display the user’s switches, use `NotificationPreferences::for($user)` or `prefs.get().await?.listing()`. Both return the translated payload read by the settings component. A Rust update returns the committed snapshot so you can also use its listing immediately.
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func UpdateEmail(r *web.Request) *web.Response {
+	user := r.User[models.User]()
+
+	prefs, err := notifications.PreferencesOf(r, user)
+	if err != nil {
+		return web.Fail(err)
+	}
+	billingEmail := prefs.Allows("billing", "mail") // false when the user turned it off
+	productEmail := prefs.Allows("product", "mail") // false until the user turns it on
+	emailEnabled := prefs.ChannelEnabled("mail")    // false when the user turned off email for every category
+
+	_, err = notifications.UpdatePreferences(r, user, notifications.PreferenceChange{
+		Categories: map[string]map[string]bool{"billing": {"mail": false}},
+		Channels:   map[string]bool{"mail": false},
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.Back()
+}
+```
+
+For an individual delivery, check the category together with the channel. PHP’s `enabled` takes the configured preference channel key. Rust’s `allows` takes the delivery channel name, such as `mail` or `broadcast`. Go's `Allows` takes the preference channel key, like PHP's `enabled`. Each respects global switches and locked categories. To read the global switch alone, pass the preference channel key to `channelEnabled`, `channel_enabled` or `ChannelEnabled`. An unlisted channel or a channel without a global switch is always on.
+
+To display the user’s switches, use `NotificationPreferences::for($user)` or `prefs.get().await?.listing()`. Both return the translated payload read by the settings component. A Rust update returns the committed snapshot so you can also use its listing immediately. On Laravel Go, the [preferences endpoint](preferences-custom-forms.md#json-endpoints) returns this payload, and `notifications.UpdatePreferences` returns the saved `UserPreferences`.
 
 Updates apply to editable choices offered by the configuration. Locked categories and channels without a [global switch](preferences-categories.md#turning-off-a-channel) keep their configured behavior.
 
 ## Frequencies and Notification Hours
 
-Use the same recipient preferences to read frequencies and notification hours or change the end of a pause. In Rust, the scoped preferences use the current time. Use `center.preferences_for(&recipient).at(instant)` to evaluate settings at a fixed instant in a test.
+Use the same recipient preferences to read frequencies and notification hours or change the end of a pause. In Rust, the scoped preferences use the current time. Use `center.preferences_for(&recipient).at(instant)` to evaluate settings at a fixed instant in a test. In Go, `WithinNotificationHours` takes the time to check, and `PausedUntil` compares with the application's clock, which a test moves with the client's `Travel` or `TravelTo` method.
 
 **Laravel PHP**
 
@@ -111,7 +145,34 @@ prefs.pause_for(SignedDuration::from_hours(1)).await?;
 prefs.resume().await?;
 ```
 
-Updating hours replaces only the weekdays you include. A valid schedule needs a range on at least one day and a timezone the backend recognizes. PHP throws `InvalidArgumentException` and Rust returns `PreferenceError::Invalid` for invalid schedules. An unoffered frequency in a programmatic update is ignored in PHP and returns `PreferenceError::Invalid` in Rust. [Choosing frequencies](preferences-digests.md#choosing-the-frequencies)
+```go
+// Laravel Go
+prefs, err := notifications.UpdatePreferences(r, &user, notifications.PreferenceChange{
+	Frequencies: map[string]notifications.Frequency{"comments": notifications.Daily},
+	Timezone:    "Europe/Amsterdam",
+	NotificationHours: &notifications.HoursChange{
+		Enabled: new(true),
+		Days:    map[string][]string{"saturday": {}, "sunday": {"10:00-18:00"}},
+	},
+})
+if err != nil {
+	return web.Fail(err)
+}
+frequency := prefs.Frequency("comments")
+zone := prefs.Timezone()
+hours := prefs.NotificationHours()
+withinHours := prefs.WithinNotificationHours(date.Now(r))
+pausedUntil := prefs.PausedUntil() // the end of the user's pause, or nil
+
+if err := notifications.Pause(r, &user, date.Now(r).Add(time.Hour)); err != nil {
+	return web.Fail(err)
+}
+if err := notifications.Resume(r, &user); err != nil {
+	return web.Fail(err)
+}
+```
+
+Updating hours replaces only the weekdays you include. A valid schedule needs a range on at least one day and a timezone the backend recognizes. PHP throws `InvalidArgumentException` and Rust returns `PreferenceError::Invalid` for invalid schedules. An unoffered frequency in a programmatic update is ignored in PHP and returns `PreferenceError::Invalid` in Rust. Go's `notifications.UpdatePreferences` returns an error for both. [Choosing frequencies](preferences-digests.md#choosing-the-frequencies)
 
 ## Listening for Changes
 
@@ -154,16 +215,32 @@ center.preferences = center.preferences.clone().with_events(move |event| {
 });
 ```
 
-In the Rust callback, `newsletter` is your application’s newsletter integration. Attach the callback to the center before registering it with `Notifications::new(center)`. The PHP listener receives a `NotificationPreferencesChanged` event and the Rust callback receives `PreferenceEvent::Changed`.
+```go
+// Laravel Go
+func SyncNewsletterSubscription(ctx context.Context, e notifications.PreferencesChanged[models.User]) error {
+	subscribed, changed := e.Categories["product"]["mail"]
+	if !changed {
+		return nil
+	}
 
-| Changed setting | Laravel PHP | Laravel Rust |
-| --- | --- | --- |
-| Recipient | `notifiable` model | `owner` key |
-| Choices by category and channel | `categories` | `categories` |
-| Global channel switches | `channels` | `channels` |
-| Digest frequencies by category | `frequencies` | `frequencies` |
-| New notification hours, when changed | `notificationHours` | `hours` |
+	return newsletter.Update(ctx, e.User, subscribed)
+}
 
-Each value is the new choice. The event leaves out choices that stayed the same, and the package does not dispatch it when nothing changed, such as for a change of the timezone alone. PHP defers the event until the surrounding database transaction commits. Rust invokes the callback after the preference store commits its update.
+var All = []laravel.Listener{
+	laravel.Listen(SyncNewsletterSubscription),
+}
+```
+
+In the Rust callback and the Go listener, `newsletter` is your application’s newsletter integration. Attach the callback to the center before registering it with `Notifications::new(center)`. In Laravel Go, register the listener with `laravel.Listen` in your application's `listeners.All`. The PHP listener receives a `NotificationPreferencesChanged` event and the Rust callback receives `PreferenceEvent::Changed`. The Go listener receives a `notifications.PreferencesChanged` event with your user model as its type argument.
+
+| Changed setting | Laravel PHP | Laravel Rust | Laravel Go |
+| --- | --- | --- | --- |
+| Recipient | `notifiable` model | `owner` key | `User` model |
+| Choices by category and channel | `categories` | `categories` | `Categories` |
+| Global channel switches | `channels` | `channels` | `Channels` |
+| Digest frequencies by category | `frequencies` | `frequencies` | `Frequencies` |
+| New notification hours, when changed | `notificationHours` | `hours` | `NotificationHours` |
+
+Each value is the new choice. The event leaves out choices that stayed the same, and the package does not dispatch it when nothing changed, such as for a change of the timezone alone. PHP defers the event until the surrounding database transaction commits. Rust invokes the callback after the preference store commits its update. Laravel Go dispatches the event after the change commits, and its listeners also wait for a surrounding database transaction to commit.
 
 Pausing and resuming produce their own events. [Listening for pauses](preferences-pausing.md#listening-for-pauses)

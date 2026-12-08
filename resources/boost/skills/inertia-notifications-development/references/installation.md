@@ -6,7 +6,7 @@
 
 ## Install the Backend
 
-Install Inertia Notifications with your application's package manager. The Laravel Rust crate is in beta, so the Cargo command names its version.
+Install Inertia Notifications with your application's package manager. The Laravel Rust crate and the Laravel Go module are in beta, so their commands name the version.
 
 **Laravel PHP**
 
@@ -20,13 +20,18 @@ composer require inertiaui/notifications
 cargo add inertiaui-notifications@0.1.0-beta.3
 ```
 
-Inertia Notifications for Laravel Rust uses the published `laravel-rust` crate. Keep the framework dependency supplied by the [official application starter](https://github.com/laravel/rust). The crate works with every `laravel-rust` 0.1 release.
+```bash
+# Laravel Go
+go get github.com/inertiaui/notifications/go@v0.1.0-beta.1
+```
+
+Inertia Notifications for Laravel Rust uses the published `laravel-rust` crate. Keep the framework dependency supplied by the [official application starter](https://github.com/laravel/rust). The crate works with every `laravel-rust` 0.1 release. Inertia Notifications for Laravel Go requires Go 1.27 or later and works with Laravel Go 0.2.
 
 <a id="run-the-install-command"></a>
 
 ## Configure the Backend
 
-The PHP installer publishes configuration and migrations. In Laravel Rust, register the provider, which adds the package's migrations to your application's, and wrap the app's Inertia middleware in the web group.
+The PHP installer publishes configuration and migrations. In Laravel Rust, register the provider, which adds the package's migrations to your application's, and wrap the app's Inertia middleware in the web group. In Laravel Go, add the package to the `Packages` of your application's options, and share its prop from the `share` function of your Inertia middleware, both in `bootstrap/app.go`.
 
 **Laravel PHP**
 
@@ -54,9 +59,41 @@ Application::configure()
     })
 ```
 
+```go
+// Laravel Go
+package bootstrap
+
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	laravel "go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/inertia"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Options() laravel.Options {
+	return laravel.Options{
+		Packages: []laravel.Package{notifications.New[models.User]()},
+
+		// ...
+	}
+}
+
+func share(r *web.Request) (inertia.Props, error) {
+	return inertia.Props{
+		"name":             config.From(r).App.Name,
+		notifications.Prop: notifications.Shared(r),
+	}, nil
+}
+```
+
 The PHP command skips files you already published and prints the frontend setup steps. For a PHP starter kit, it also explains how to [move existing toasts](toasts-flashing-from-laravel.md#starter-kit-toasts).
 
 Use your existing session guard when your application already has one. The example uses Laravel’s Eloquent `Users<User>` provider. Implement `Receives<Inbox>` as shown in [notification center setup](notification-center-setup.md). The notifications middleware wraps `HandleInertiaRequests` once to share the inbox count and deliver toasts. The notification tables live on the application's default database connection, which may use SQLite, PostgreSQL, MySQL or MariaDB. To configure the center in code, such as for [Web Push](notification-center-web-push.md), pass a prepared center to `Notifications::<User>::new(center)`.
+
+In Laravel Go, `notifications.New` takes your user model as its type parameter, and the functions you pass to it change the [configuration](notification-center-configuration.md). The package registers its routes, migrations, broadcast channels and console commands, and adds the toast middleware to the `web` group. Go lists the module as `// indirect` in your `go.mod` file until your code imports it, so run `go mod tidy` once you've added the package. Then run `laravel migrate` to create the notification tables on your default database connection, which may use SQLite, PostgreSQL, MySQL or MariaDB.
 
 ### Laravel Boost (Laravel PHP)
 
@@ -68,7 +105,7 @@ php artisan boost:update
 
 ## Install the Frontend Package
 
-Vue and React use the same packages with Laravel PHP and Laravel Rust.
+Vue and React use the same packages with Laravel PHP, Laravel Rust and Laravel Go.
 
 ### Installing From npm
 

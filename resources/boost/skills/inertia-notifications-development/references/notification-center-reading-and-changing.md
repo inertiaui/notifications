@@ -2,7 +2,7 @@
 
 # Reading and Changing Notifications
 
-Read a recipient’s inbox summary to get its unread and unseen counts. Both include visible announcements and exclude archived and snoozed items. In Laravel Rust, pass a user that implements `Receives<Inbox>`. Its route supplies the active context and audiences.
+Read a recipient’s inbox summary to get its unread and unseen counts. Both include visible announcements and exclude archived and snoozed items. In Laravel Rust, pass a user that implements `Receives<Inbox>`. Its route supplies the active context and audiences. In Laravel Go, pass the user to `notifications.CountsOf`, and the user's `InboxRoute` method supplies them.
 
 **Laravel PHP**
 
@@ -27,19 +27,45 @@ let unread = counts.unread;
 let unseen = counts.unseen;
 ```
 
+```go
+// Laravel Go
+package dashboard
+
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/auth"
+	"go.laravel.com/inertia"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Show(r *web.Request) *web.Response {
+	counts, err := notifications.CountsOf(r, auth.User[models.User](r))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Dashboard", inertia.Props{
+		"unread": counts.Unread, // 3
+		"unseen": counts.Unseen, // 1
+	})
+}
+```
+
 If you already have a Rust `NotificationCenter` and a `Recipient`, use `center.counts_for(&recipient).await?` for the same counts.
 
-Filter the notifications according to the state you want to inspect. PHP exposes model query scopes. In Rust, pass the built-in filter name in `ListOptions` or inspect the timestamps of a returned item.
+Filter the notifications according to the state you want to inspect. PHP exposes model query scopes. In Rust, pass the built-in filter name in `ListOptions` or inspect the timestamps of a returned item. In Laravel Go, inspect the timestamps of the notification that `notifications.Find` returns.
 
-| State | Laravel PHP | Laravel Rust |
-| --- | --- | --- |
-| Active | `active()` | `"all"` filter |
-| Unread or read | `unread()`, `read()` | `"unread"` for active unread items, `readAt` for an individual item |
-| Unseen | `unseen()` | Inspect `seenAt` |
-| Snoozed until a future time | `snoozed()` | `"snoozed"` filter |
-| Archived | `archived()` | `"archived"` filter |
+| State | Laravel PHP | Laravel Rust | Laravel Go |
+| --- | --- | --- | --- |
+| Active | `active()` | `"all"` filter | `ArchivedAt` is nil, and `SnoozedUntil` is nil or past |
+| Unread or read | `unread()`, `read()` | `"unread"` for active unread items, `readAt` for an individual item | Inspect `ReadAt` |
+| Unseen | `unseen()` | Inspect `seenAt` | Inspect `SeenAt` |
+| Snoozed until a future time | `snoozed()` | `"snoozed"` filter | Inspect `SnoozedUntil` |
+| Archived | `archived()` | `"archived"` filter | Inspect `ArchivedAt` |
 
-Mark an item as read, snooze it until a given time, or save the result of an action. Scope the operation to the recipient whose state you intend to change.
+Mark an item as read, snooze it until a given time, or save the result of an action. Scope the operation to the recipient whose state you intend to change. In Laravel Go, `notifications.Find` returns the user's notification, and its methods change it for that user. A notification that another user owns, or that doesn't exist, gives an error that `web.Fail` answers with a 404.
 
 **Laravel PHP**
 
@@ -77,6 +103,24 @@ center.inbox.set_result(&owner, &id, Some(("Approved", &Default::default()))).aw
 center.inbox.set_result(&owner, &id, None).await?;
 ```
 
+```go
+// Laravel Go
+notification, err := notifications.Find(r, &user, id)
+if err != nil {
+	return web.Fail(err)
+}
+
+err = notification.MarkAsRead(r) // also marks it as seen
+err = notification.MarkAsUnread(r)
+err = notification.MarkAsSeen(r)
+err = notification.Archive(r)
+err = notification.Unarchive(r)
+err = notification.Snooze(r, date.Now(r).AddDate(0, 0, 1))
+err = notification.Unsnooze(r)
+err = notification.Complete(r, "Approved")
+err = notification.RevertResult(r)
+```
+
 For links opened from an email or a push, mark the notification as read and update the recipient’s open panels. Enable [changes in other sessions](notification-center-real-time-updates.md#changes-in-other-sessions) to broadcast the change.
 
 **Laravel PHP**
@@ -93,7 +137,12 @@ Inbox::markAsRead($notification);
 center.mark_as_read(&recipient, &id).await?;
 ```
 
-Marking an already-read notification leaves the read time intact. The Rust method returns `true` when it marks a visible personal notification as read. Its ID can also be opened through the authenticated [push link](notification-center-web-push.md#how-it-works).
+```go
+// Laravel Go
+_, err := notifications.MarkAsRead(r, &user, id)
+```
+
+Marking an already-read notification leaves the read time intact. The Rust method returns `true` when it marks a visible personal notification as read. Its ID can also be opened through the authenticated [push link](notification-center-web-push.md#how-it-works). The Laravel Go function reports whether the notification was unread, and reports `false` for a notification that another user owns.
 
 To customize the Eloquent model in a PHP application, extend `InertiaUI\Notifications\Models\InboxNotification` and set the `inbox.model` [configuration option](notification-center-configuration.md).
 
@@ -127,6 +176,22 @@ let message = InboxMessage::new("Expense #:number needs your approval")
         .result("Approved"))?
     .try_action(ToastAction::new("Decline").post(format!("/expenses/{id}/decline"))
         .result("Declined"))?;
+```
+
+```go
+// Laravel Go
+message := notifications.Message{
+	Title:   "Expense #:number needs your approval",
+	Replace: map[string]any{"number": expense.Number},
+	Actions: []*notifications.Action{
+		notifications.NewAction("Approve").
+			Post(fmt.Sprintf("/expenses/%d/approve", expense.ID)).
+			Result("Approved"),
+		notifications.NewAction("Decline").
+			Post(fmt.Sprintf("/expenses/%d/decline", expense.ID)).
+			Result("Declined"),
+	},
+}
 ```
 
 The result is saved once the action succeeds, including from the notification's [toast](notification-center-sending-notifications.md#showing-a-toast). A failed action keeps its buttons. The result is translated with its replacements, like the title. An action that redirects back keeps the page's state and scroll position, as described in [Preserving State and Scroll](toasts-actions.md#preserving-state-and-scroll).
@@ -163,6 +228,19 @@ center.change_by_key(None, &key, KeyChange::Result(Some(("Approved by :name", &r
 center.change_by_key(Some(&submitter), &key, KeyChange::Result(Some(("Approved", &Default::default())))).await?;
 ```
 
+```go
+// Laravel Go
+// In the handler where another admin approves expense...
+key := fmt.Sprintf("expense-%d", expense.ID)
+
+// Every user who received the notification with this key...
+_, err := notifications.Complete(r, key, "Approved by :name", map[string]any{"name": user.Name})
+
+// One user, or one notification that notifications.Find returned...
+_, err = notifications.CompleteFor(r, &submitter, key, "Approved")
+err = notification.Complete(r, "Approved")
+```
+
 Clear the result to bring the action buttons back. The same recipient scope applies.
 
 **Laravel PHP**
@@ -175,6 +253,11 @@ Inbox::revertResult("expense-{$expense->id}");
 
 ```rust
 center.change_by_key(None, &key, KeyChange::Result(None)).await?;
+```
+
+```go
+// Laravel Go
+_, err := notifications.RevertResult(r, fmt.Sprintf("expense-%d", expense.ID))
 ```
 
 With [changes in other sessions](notification-center-real-time-updates.md#changes-in-other-sessions) turned on, open panels show both changes right away.
@@ -209,9 +292,20 @@ let message = InboxMessage::new("Build #:number passed")
 Inbox::update(format!("build-{}", build.id), message).await?;
 ```
 
+```go
+// Laravel Go
+_, err := notifications.Update(r, fmt.Sprintf("build-%d", build.ID), notifications.Message{
+	Title:       "Build #:number passed",
+	Replace:     map[string]any{"number": build.Number},
+	Body:        "Deployed to production in :seconds seconds.",
+	BodyReplace: map[string]any{"seconds": build.Duration},
+	URL:         fmt.Sprintf("/builds/%d", build.ID),
+})
+```
+
 The new message replaces the title, body, icon, image, URL, actions, actor, toast type, and `with` data. The notification keeps its read, seen, archived, and snoozed state, its place in the list, its category, its group key, and its context.
 
-A key can identify a copy for each recipient. To personalize an update, build the message from that recipient's data. On Laravel PHP, the closure receives each user who holds the key. On Laravel Rust, `Inbox::update_for` updates the copy of the user you pass.
+A key can identify a copy for each recipient. To personalize an update, build the message from that recipient's data. On Laravel PHP, the closure receives each user who holds the key. On Laravel Rust, `Inbox::update_for` updates the copy of the user you pass. On Laravel Go, `notifications.UpdateFor` does the same.
 
 **Laravel PHP**
 
@@ -229,6 +323,20 @@ for user in &users {
         .title_param("number", build.number.clone());
 
     Inbox::update_for(user, format!("build-{}", build.id), message).await?;
+}
+```
+
+```go
+// Laravel Go
+for _, user := range users {
+	message := notifications.Message{
+		Title:   "Your build #:number passed",
+		Replace: map[string]any{"number": build.Number},
+	}
+
+	if _, err := notifications.UpdateFor(r, &user, fmt.Sprintf("build-%d", build.ID), message); err != nil {
+		return err
+	}
 }
 ```
 
@@ -254,9 +362,20 @@ Inbox::retract(format!("build-{}", build.id)).await?;
 Inbox::retract_for(&author, format!("build-{}", build.id)).await?;
 ```
 
+```go
+// Laravel Go
+key := fmt.Sprintf("build-%d", build.ID)
+
+// Every user who received the notification with the key...
+_, err := notifications.Retract(r, key)
+
+// One user...
+_, err = notifications.RetractFor(r, &author, key)
+```
+
 Retracting deletes the notification, whatever the [`actions` option](notification-center-component.md#choosing-the-actions) says.
 
-On Laravel Rust, `Inbox::update` and `Inbox::retract` broadcast each change on the user's default private channel. To reach an inbox route with its own channel, context, or locale, use `Inbox::update_for` and `Inbox::retract_for`, or pass a resolver to `center.change_by_key_with`.
+On Laravel Rust, `Inbox::update` and `Inbox::retract` broadcast each change on the user's default private channel. To reach an inbox route with its own channel, context, or locale, use `Inbox::update_for` and `Inbox::retract_for`, or pass a resolver to `center.change_by_key_with`. On Laravel Go, `notifications.Update`, `notifications.Retract` and their `For` variants broadcast each change on the private channel of the user who holds the notification.
 
 With [changes in other sessions](notification-center-real-time-updates.md#changes-in-other-sessions) turned on, open panels, [notification pages](notification-center-notifications-page.md), and toasts update right away. Otherwise, a page shows them the next time it loads the list.
 
@@ -266,7 +385,7 @@ An email or desktop alert already delivered keeps its original content. A channe
 
 ## Importing Past Notifications
 
-To import past notifications, supply the original recipient, UUID, type, message and sent time. Include a read time for items the recipient already opened.
+To import past notifications, supply the original recipient, UUID, type, message and sent time. Include a read time for items the recipient already opened. On Laravel Go, the message's `ID` and `Type` fields hold the notification's UUID and type, and the read time is a `*time.Time` that stays nil for an unread notification.
 
 **Laravel PHP**
 
@@ -303,6 +422,24 @@ for row in historical_notifications {
         &recipient.owner(), &row.id, &row.kind, &message,
         row.created_at.as_second(), row.read_at.map(|t: jiff::Timestamp| t.as_second()),
     ).await?;
+}
+```
+
+```go
+// Laravel Go
+// In a command that imports the notifications of user...
+for _, row := range past {
+	message := notifications.Message{
+		ID:    row.ID,
+		Type:  row.Type,
+		Title: row.Title,
+		Body:  row.Body,
+		URL:   row.URL,
+	}
+
+	if err := notifications.Import(ctx, &user, message, row.CreatedAt, row.ReadAt); err != nil {
+		return err
+	}
 }
 ```
 

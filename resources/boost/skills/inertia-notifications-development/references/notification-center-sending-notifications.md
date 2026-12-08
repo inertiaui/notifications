@@ -59,9 +59,45 @@ impl InvoicePaid {
 }
 ```
 
-In PHP the channel calls `toInbox` and requires an `InboxMessage`. A missing method or invalid return value raises a `LogicException`. In Rust, `InboxDelivery::new` gives each prepared message a UUID. Laravel stores it in the queued payload and reuses it on every job retry. To identify the same event across separate calls to `send` or `queue`, use `InboxDelivery::with_id(event_uuid, "invoice-paid", message)`.
+```go
+// Laravel Go
+package notifications
 
-In PHP, run `php artisan make:inbox-notification InvoicePaid` to generate the notification in `app/Notifications`. The generator includes the `inbox` channel and the trait for delayed delivery. In Rust, `#[laravel::notification]` builds the channel implementation from the method marked `#[via(Inbox)]`.
+import (
+	"fmt"
+
+	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/notification"
+
+	"app/models"
+)
+
+type InvoicePaid struct {
+	Invoice models.Invoice
+}
+
+func (n InvoicePaid) Messages(user *models.User) (notification.Messages, error) {
+	url := fmt.Sprintf("/invoices/%d", n.Invoice.ID)
+
+	return notification.Messages{
+		Channels: []any{notifications.Message{
+			Type:    "invoice-paid",
+			Title:   "Invoice :number paid",
+			Replace: map[string]any{"number": n.Invoice.Number},
+			Body:    "Paid by card.",
+			URL:     url,
+			Actions: []*notifications.Action{
+				notifications.NewAction("Send receipt").Post(url + "/receipt"),
+			},
+			Category: "billing",
+		}},
+	}, nil
+}
+```
+
+In PHP the channel calls `toInbox` and requires an `InboxMessage`. A missing method or invalid return value raises a `LogicException`. In Rust, `InboxDelivery::new` gives each prepared message a UUID. Laravel stores it in the queued payload and reuses it on every job retry. To identify the same event across separate calls to `send` or `queue`, use `InboxDelivery::with_id(event_uuid, "invoice-paid", message)`. On Laravel Go, a message without an `ID` takes the ID of the queued job that delivers it, which stays the same on every retry. Outside a queued job, it gets a new UUID. To identify the same event across separate calls to `notification.Send` or `notification.Queue`, set the message's `ID`.
+
+In PHP, run `php artisan make:inbox-notification InvoicePaid` to generate the notification in `app/Notifications`. The generator includes the `inbox` channel and the trait for delayed delivery. In Rust, `#[laravel::notification]` builds the channel implementation from the method marked `#[via(Inbox)]`. On Laravel Go, the notification's `Messages` method returns a `notifications.Message` in its `Channels`, which Laravel sends through the package's inbox channel.
 
 Deliver the notification to its recipient.
 
@@ -83,32 +119,37 @@ let paid = InvoicePaid {
 notification::to(&user).send(paid).await?;
 ```
 
-To send another channel alongside the inbox copy, apply the same delivery rules to it. PHP integrates those rules with [Laravel notifications](https://laravel.com/docs/notifications). In Rust, check `center.delivery_decision` in your mail or other external channel job.
+```go
+// Laravel Go
+err := notification.Send(r, notifications.InvoicePaid{Invoice: invoice}, &user)
+```
+
+To send another channel alongside the inbox copy, apply the same delivery rules to it. PHP integrates those rules with [Laravel notifications](https://laravel.com/docs/notifications). In Rust, check `center.delivery_decision` in your mail or other external channel job. On Laravel Go, call `notifications.Decide` before you send the other channel, and send only on `notifications.DecisionSend`.
 
 ## Available Methods
 
-Use the message builder to describe what the user sees and how later deliveries affect the stored row.
+Use the message builder to describe what the user sees and how later deliveries affect the stored row. On Laravel Go, these are the fields of `notifications.Message`.
 
-| Laravel PHP | Laravel Rust | Purpose |
-| --- | --- | --- |
-| `make($title, $replace)` | `new(title)`, `title_param(name, value)` | Set the title and its [translation replacements](#translation). |
-| `body($body, $replace)` | `body(body)`, `body_param(name, value)` | Add text below the title and its replacements. |
-| `url($url)` | `url(url)` | Visit this URL with Inertia when the user opens the notification and marks it as read. |
-| `action($action, $url)`, `actions($actions)` | `try_action(action)?`, `action(json)` | Add [action buttons](toasts-actions.md). PHP also accepts a label and URL. |
-| `icon($icon)` | `icon(name)` | Select an icon from the component’s `icons` prop or an [icon resolver](icons.md). |
-| `image($url)` | `image(url)` | Display an image below the body. |
-| `actor($actor, $name, $avatar)` | `actor(Actor { key, name, avatar })` | Identify who caused the notification. PHP can read the name and avatar from a model. Both accept a name for an external actor such as a service. |
-| `category($category)` | `category(category)` | Use a [category filter](notification-center-component.md#filtering-by-category) and the user’s [channel preferences](preferences-setup.md). |
-| `group($key)` | `group(key)` | [Group related notifications](notification-center-component.md#grouping) in the panel. |
-| `for($context)` | `context(key)` | Associate the notification with a [team or tenant](notification-center-teams-and-tenants.md). |
-| `key($key)` | `key(key)` | [Replace a stored notification](#replacing-a-notification) using a stable key. |
-| `once($key)` | `once(key)` | Deliver [once per recipient](#sending-a-notification-once). |
-| `mention($mention)` | `mention()` or `mention` field | Reach a user directly in a [muted thread](notification-center-component.md#muting-threads). |
-| `collapse($minutes)` | `collapse(minutes)` | [Collapse later notifications](#collapsing-notifications) in the same group for this many minutes. PHP defaults to 60. |
-| `toast($type)` | `toast(kind)` | [Show the notification as a toast](#showing-a-toast). |
-| `push($push)` | `push()` or `push` field | Send [web push](notification-center-web-push.md) to subscribed devices. |
-| `unlessReadWithin($minutes, $channels)` | `unless_read_within(minutes, channels)?` | [Wait for a read](#waiting-for-a-read) before sending the named channels. |
-| `with($data)` | `with(data)` | Attach extra frontend data, available as `item.data`. |
+| Laravel PHP | Laravel Rust | Laravel Go | Purpose |
+| --- | --- | --- | --- |
+| `make($title, $replace)` | `new(title)`, `title_param(name, value)` | `Title`, `Replace` | Set the title and its [translation replacements](#translation). |
+| `body($body, $replace)` | `body(body)`, `body_param(name, value)` | `Body`, `BodyReplace` | Add text below the title and its replacements. |
+| `url($url)` | `url(url)` | `URL` | Visit this URL with Inertia when the user opens the notification and marks it as read. |
+| `action($action, $url)`, `actions($actions)` | `try_action(action)?`, `action(json)` | `Actions` | Add [action buttons](toasts-actions.md). PHP also accepts a label and URL. |
+| `icon($icon)` | `icon(name)` | `Icon` | Select an icon from the component’s `icons` prop or an [icon resolver](icons.md). |
+| `image($url)` | `image(url)` | `Image` | Display an image below the body. |
+| `actor($actor, $name, $avatar)` | `actor(Actor { key, name, avatar })` | `Actor` with `Key`, `Name` and `Avatar` | Identify who caused the notification. PHP can read the name and avatar from a model. Every backend accepts a name for an external actor such as a service. |
+| `category($category)` | `category(category)` | `Category` | Use a [category filter](notification-center-component.md#filtering-by-category) and the user’s [channel preferences](preferences-setup.md). |
+| `group($key)` | `group(key)` | `Group` | [Group related notifications](notification-center-component.md#grouping) in the panel. |
+| `for($context)` | `context(key)` | `Context` | Associate the notification with a [team or tenant](notification-center-teams-and-tenants.md). |
+| `key($key)` | `key(key)` | `Key` | [Replace a stored notification](#replacing-a-notification) using a stable key. |
+| `once($key)` | `once(key)` | `Once` | Deliver [once per recipient](#sending-a-notification-once). |
+| `mention($mention)` | `mention()` or `mention` field | `Mention` | Reach a user directly in a [muted thread](notification-center-component.md#muting-threads). |
+| `collapse($minutes)` | `collapse(minutes)` | `Collapse`, a `time.Duration` | [Collapse later notifications](#collapsing-notifications) in the same group for this many minutes. PHP defaults to 60. |
+| `toast($type)` | `toast(kind)` | `Toast` | [Show the notification as a toast](#showing-a-toast). |
+| `push($push)` | `push()` or `push` field | Not available yet | Send [web push](notification-center-web-push.md) to subscribed devices. |
+| `unlessReadWithin($minutes, $channels)` | `unless_read_within(minutes, channels)?` | `UnlessReadWithin`, `WaitingChannels` | [Wait for a read](#waiting-for-a-read) before sending the named channels. |
+| `with($data)` | `with(data)` | `Data` | Attach extra frontend data, available as `item.data`. |
 
 ## Translation
 
@@ -133,7 +174,20 @@ let message = InboxMessage::new("invoices.paid")
     .try_action(ToastAction::new("invoices.receipt").url(receipt_url))?;
 ```
 
-PHP resolves keys through Laravel’s translator. In Rust, set `recipient.translate` to a closure that resolves keys in the reader’s locale. A queued Rust delivery carries the recipient identity and locale. For translated worker-generated messages, resolve the locale in the job or supply translated content.
+```go
+// Laravel Go
+message := notifications.Message{
+	Title:       "invoices.paid",
+	Replace:     map[string]any{"number": invoice.Number},
+	Body:        "invoices.paid_by",
+	BodyReplace: map[string]any{"method": "card"},
+	Actions: []*notifications.Action{
+		notifications.NewAction("invoices.receipt").URL(receiptURL),
+	},
+}
+```
+
+PHP resolves keys through Laravel’s translator. In Rust, set `recipient.translate` to a closure that resolves keys in the reader’s locale. A queued Rust delivery carries the recipient identity and locale. For translated worker-generated messages, resolve the locale in the job or supply translated content. On Laravel Go, the `cfg.Translate` function resolves keys, with the request that reads the notification as its context.
 
 A user who changes language sees previously stored notifications in the new language. Text without a translation keeps its original wording. Toasts, emails and broadcasts use the locale in effect when they are sent.
 
@@ -155,9 +209,17 @@ InboxMessage::make('Deployment finished')->toast(ToastType::Success);
 let message = InboxMessage::new("Deployment finished").toast("success");
 ```
 
+```go
+// Laravel Go
+message := notifications.Message{
+	Title: "Deployment finished",
+	Toast: notifications.ToastSuccess,
+}
+```
+
 The package flashes the toast when the notification is sent during a request of the user who receives it, such as after a form submission. With [real-time updates](notification-center-real-time-updates.md), the toast also shows when the notification arrives in the browser. Both toasts share one ID, so the user sees the toast only once.
 
-Use a built-in type such as `success` or the name of a [custom type](toasts-custom-toasts.md#custom-types), such as `deployment`. For an info toast, use `toast()` in PHP or `toast("info")` in Rust. A message with a URL and no actions gets a **View** action. Its alternative text, "Also in your notifications.", tells screen reader users where else to find the notification.
+Use a built-in type such as `success` or the name of a [custom type](toasts-custom-toasts.md#custom-types), such as `deployment`. For an info toast, use `toast()` in PHP or `toast("info")` in Rust. On Laravel Go, set `Toast` to `notifications.ToastInfo`. A message with a URL and no actions gets a **View** action. Its alternative text, "Also in your notifications.", tells screen reader users where else to find the notification.
 
 The panel of the `NotificationCenter` shows the same notifications. Opening the panel closes their toasts, except one whose action is still running, and notifications that arrive while the panel is open show no toast. A notification sent during the user's own request while the panel is open shows in the panel instead of as a toast, also without real-time updates.
 
@@ -181,11 +243,21 @@ let message = InboxMessage::new("Invoice :number paid")
     .unless_read_within(10, vec!["mail".into()])?;
 ```
 
+```go
+// Laravel Go
+message := notifications.Message{
+	Title:            "Invoice :number paid",
+	Replace:          map[string]any{"number": invoice.Number},
+	UnlessReadWithin: 10 * time.Minute,
+	WaitingChannels:  []string{"mail"},
+}
+```
+
 The notification center stores the notification right away. Ten minutes later, the `mail` channel sends only when the notification is still unread. Seeing or archiving the notification does not count as reading it. Any channel except `inbox` may wait, and so may the [push](notification-center-web-push.md#waiting-for-a-read) of the message.
 
 ### Queueing the Notification
 
-Schedule the waiting channel for the end of the delay. PHP notifications use `ShouldQueue` and `InteractsWithInbox`. Rust applications enqueue the external channel job with the delay returned by `read_delay`.
+Schedule the waiting channel for the end of the delay. PHP notifications use `ShouldQueue` and `InteractsWithInbox`. Rust applications enqueue the external channel job with the delay returned by `read_delay`. Laravel Go applications set the message's `ID`, such as to `str.UUID()`, so the inbox copy and the channel's job share it, and queue the job with a delay of `UnlessReadWithin`.
 
 **Laravel PHP**
 
@@ -217,9 +289,25 @@ let delay_minutes = message.read_delay("mail").unwrap_or(0);
 // Enqueue your application's mail job for that delay, carrying id and message.
 ```
 
+```go
+// Laravel Go
+// paid is an InvoicePaid notification whose Channels hold message.
+// Deliver the inbox copy before you queue the mail job.
+if err := notification.Send(r, paid, &user); err != nil {
+	return web.Fail(err)
+}
+
+// Queue your application's mail job for the end of the wait, with the same message.
+_, err := queue.Delay(message.UnlessReadWithin).
+	Dispatch(r, SendInvoicePaidMail{User: user, Message: message})
+if err != nil {
+	return web.Fail(err)
+}
+```
+
 The PHP trait delays the waiting channels in its own `withDelay` method. The other channels keep the delay of a `withDelay` method on a parent class, or else the delay that the notification sets with the `delay` method or the `Delay` attribute. A `withDelay` method on a parent or child class must use the signature of the trait's method, `withDelay(object $notifiable, string $channel): mixed`, or PHP refuses to load the class.
 
-When your notification defines its own PHP `withDelay` method, keep the delay returned by `inboxDelay` for the waiting channels. A Rust worker calls `delivery_decision` when the job runs and sends only on `DeliveryDecision::Send`.
+When your notification defines its own PHP `withDelay` method, keep the delay returned by `inboxDelay` for the waiting channels. A Rust worker calls `delivery_decision` when the job runs and sends only on `DeliveryDecision::Send`. A Laravel Go job calls `notifications.Decide` with the same message and sends only on `notifications.DecisionSend`.
 
 **Laravel PHP**
 
@@ -249,6 +337,27 @@ if decision == DeliveryDecision::Send {
 }
 ```
 
+```go
+// Laravel Go
+type SendInvoicePaidMail struct {
+	User    models.User `queue:"model"`
+	Message notifications.Message
+}
+
+func (j SendInvoicePaidMail) Handle(ctx context.Context) error {
+	decision, err := notifications.Decide(ctx, &j.User, j.Message, "mail")
+	if err != nil {
+		return err
+	}
+
+	if decision == notifications.DecisionSend {
+		// Send the mail through your application's mailer.
+	}
+
+	return nil
+}
+```
+
 A PHP waiting channel throws a `LogicException` once it sends without having waited, such as for a notification:
 
 - That does not implement `ShouldQueue` or does not use the `InteractsWithInbox` trait.
@@ -274,6 +383,14 @@ return InboxMessage::make('Invoice :number paid', ['number' => $this->invoice->n
 
 ```rust
 let message = InboxMessage::new("Invoice paid").once(format!("invoice-{}-paid", invoice.id));
+```
+
+```go
+// Laravel Go
+message := notifications.Message{
+	Title: "Invoice paid",
+	Once:  fmt.Sprintf("invoice-%d-paid", invoice.ID),
+}
 ```
 
 The package stores no later notification with the same key for the same user, and none of its channels send, such as `mail`. A unique index on the `unique_key` column holds the key per user, even for notifications sent at the same time, until [pruning](notification-center-configuration.md#pruning) deletes the notification.
@@ -305,6 +422,18 @@ let ready = InboxMessage::new("Your files are ready")
     .key(&key);
 ```
 
+```go
+// Laravel Go
+key := fmt.Sprintf("export-%d", export.ID)
+
+started := notifications.Message{Title: "Exporting your files…", Key: key}
+ready := notifications.Message{
+	Title: "Your files are ready",
+	URL:   fmt.Sprintf("/exports/%d/download", export.ID),
+	Key:   key,
+}
+```
+
 The first notification with the key is stored as a new one. A later notification with the same key for the same user replaces it instead of adding one, also when it is another notification class. The notification takes the new message, type, category, group key, and context, and moves to the top as unread, so the bell counts it once. It comes back from the archive or a snooze, and loses the result of an earlier action.
 
 Replacing an item applies the usual [throttle](notification-center-real-time-updates.md#throttling-a-category), [notification hours](preferences-notification-hours.md) and channel preferences. To edit the content quietly and keep the item in place, [update the stored notification](notification-center-reading-and-changing.md#updating-and-retracting-notifications).
@@ -330,6 +459,15 @@ return InboxMessage::make('Your files are ready')
 let message = InboxMessage::new("Your files are ready")
     .key(format!("export-{}", export.id))
     .once(format!("export-{}:ready", export.id));
+```
+
+```go
+// Laravel Go
+message := notifications.Message{
+	Title: "Your files are ready",
+	Key:   fmt.Sprintf("export-%d", export.ID),
+	Once:  fmt.Sprintf("export-%d:ready", export.ID),
+}
 ```
 
 The notification remembers its `once` keys until it is retracted or [pruned](notification-center-configuration.md#pruning), and a later notification stores a new one then. A user who turned off the notification center for the category stores nothing, so the notifications sent to that user meanwhile don't remember their `once` keys, and a replay of one sends its other channels again.
@@ -374,7 +512,25 @@ let message = InboxMessage::new(":name commented on pull request #:number")
     .collapse(60);
 ```
 
-For the next 60 minutes, a notification with the same group key updates the stored one instead of adding one. It takes the new message, moves to the top as unread, and keeps the newest actors, such as "Sophie and 3 others". After 60 minutes, the next notification starts a new one.
+```go
+// Laravel Go
+message := notifications.Message{
+	Title: ":name commented on pull request #:number",
+	Replace: map[string]any{
+		"name":   comment.AuthorName,
+		"number": comment.PullRequestNumber,
+	},
+	Actor: &notifications.Actor{
+		Key:    strconv.FormatInt(comment.AuthorID, 10),
+		Name:   comment.AuthorName,
+		Avatar: comment.AuthorAvatar,
+	},
+	Group:    fmt.Sprintf("pull-request:%d", comment.PullRequestID),
+	Collapse: 60 * time.Minute,
+}
+```
+
+On Laravel Go, `Collapse` is a `time.Duration`. For the next 60 minutes, a notification with the same group key updates the stored one instead of adding one. It takes the new message, moves to the top as unread, and keeps the newest actors, such as "Sophie and 3 others". After 60 minutes, the next notification starts a new one.
 
 ### Naming Every Actor
 
@@ -404,9 +560,20 @@ let message = InboxMessage::new(":actors commented on pull request #:number")
     .collapse(60);
 ```
 
+```go
+// Laravel Go
+message := notifications.Message{
+	Title:    ":actors commented on pull request #:number",
+	Replace:  map[string]any{"number": comment.PullRequestNumber},
+	Actor:    actor,
+	Group:    fmt.Sprintf("pull-request:%d", comment.PullRequestID),
+	Collapse: 60 * time.Minute,
+}
+```
+
 The package replaces `:actors` with the names, newest first, such as "Sophie", "Sophie and Maria", or "Sophie and 3 others". The panel, full list, toasts, pushes and [digests](preferences-digests.md) use the same title. Add `:name and :other` and `:name and :count others` to your application’s translations.
 
 Notifications only collapse into one that is still in the inbox and belongs to the same [context](notification-center-teams-and-tenants.md), not one the user archived or snoozed. Each notification still sends its other channels, such as `mail`. A [digest](preferences-digests.md) lists the notifications that collapsed into one only once, with the newest message.
 
 > [!WARNING] Group keys, key(), and once()
-> A message without a group key, or with a [`key`](#replacing-a-notification) or a [`once` key](#sending-a-notification-once), cannot collapse. The store rejects invalid combinations in both backends.
+> A message without a group key, or with a [`key`](#replacing-a-notification) or a [`once` key](#sending-a-notification-once), cannot collapse. The store rejects invalid combinations in every backend.

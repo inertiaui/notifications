@@ -38,6 +38,8 @@ middleware.web(|web| {
 
 :::
 
+On Laravel Go, the package adds its toast middleware to the `web` group itself.
+
 Flash a toast in the handler as usual. The middleware sends it in the `X-InertiaUI-Toasts` response header, which the frontend reads.
 
 ::: code-group
@@ -68,6 +70,23 @@ async fn archive() -> laravel::Result<Json<Value>> {
     // Archive the message here.
     Toast::new("Message archived").flash()?;
     Ok(Json(json!({"archived": true})))
+}
+```
+
+```go [Laravel Go]
+package messages
+
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/web"
+)
+
+func Archive(r *web.Request) *web.Response {
+	// Archive the message...
+
+	notifications.NewToast("Message archived").Flash(r)
+
+	return web.JSON(map[string]bool{"archived": true})
 }
 ```
 
@@ -102,6 +121,24 @@ let deleted = StatusCode::NO_CONTENT.with_toasts([Toast::success("Deleted")])?;
 
 // Return the chosen Axum response from a Laravel handler.
 let response = laravel::http::Response::new(copied);
+```
+
+```go [Laravel Go]
+# import (
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	"go.laravel.com/web"
+# )
+#
+func Copy(r *web.Request) *web.Response {
+	return notifications.WithToasts(r, web.JSON(map[string]bool{"copied": true}),
+		notifications.Success("Copied"),
+		notifications.NewToast("Shared with your team"),
+	)
+}
+
+func Destroy(r *web.Request) *web.Response {
+	return notifications.WithToasts(r, web.NoContent(), notifications.Success("Deleted"))
+}
 ```
 
 :::

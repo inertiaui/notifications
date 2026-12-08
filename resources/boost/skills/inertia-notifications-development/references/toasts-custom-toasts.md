@@ -26,6 +26,36 @@ Toast::make("Deployed to production", "deployment".parse()?).flash()?;
 let message = InboxMessage::new("Deployment finished").toast("deployment");
 ```
 
+```go
+// Laravel Go
+package deployments
+
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/notification"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Finish(r *web.Request) *web.Response {
+	notifications.NewToast("Deployed to production").Type("deployment").Flash(r)
+
+	return web.Back()
+}
+
+type DeploymentFinished struct{}
+
+func (n DeploymentFinished) Messages(user *models.User) (notification.Messages, error) {
+	return notification.Messages{
+		Channels: []any{notifications.Message{
+			Title: "Deployment finished",
+			Toast: "deployment",
+		}},
+	}, nil
+}
+```
+
 In the browser, pass the name as the `type` option:
 
 ```js

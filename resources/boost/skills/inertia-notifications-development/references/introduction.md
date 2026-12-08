@@ -2,7 +2,7 @@
 
 # Introduction
 
-Inertia Notifications adds toasts, an inbox, and notification preferences to [Inertia.js](https://inertiajs.com) applications. Flash a toast or send a notification from Laravel PHP or Laravel Rust, and display it with Vue or React. The package is part of [Inertia UI](https://inertiaui.com).
+Inertia Notifications adds toasts, an inbox, and notification preferences to [Inertia.js](https://inertiajs.com) applications. Flash a toast or send a notification from Laravel PHP, Laravel Rust or Laravel Go, and display it with Vue or React. The package is part of [Inertia UI](https://inertiaui.com).
 
 - [Toasts flashed from Laravel](toasts-flashing-from-laravel.md) with `Toast`, which use Inertia flash data, so they never show again when the user navigates back
 - [Toasts from Vue or React](toasts-browser-toasts.md) with `toast`, including promises and Inertia visits
@@ -57,6 +57,25 @@ Toast::success("Profile saved")
 Ok(Redirect::back())
 ```
 
+```go
+// Laravel Go
+package users
+
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/web"
+)
+
+func Update(r *web.Request) *web.Response {
+	// After the profile has been saved:
+	notifications.Success("Profile saved").
+		Description("Your changes are live.").
+		Flash(r)
+
+	return web.Back()
+}
+```
+
 The notification center keeps Laravel notifications for users to read later. Its `NotificationCenter` component shows them in a panel under a bell that counts new notifications. Define `InvoicePaid` with the [inbox channel](notification-center-sending-notifications.md), then send it to the invoice owner.
 
 **Laravel PHP**
@@ -78,18 +97,26 @@ notification::to(&owner)
     .await?;
 ```
 
+```go
+// Laravel Go
+err := notification.Send(r, notifications.InvoicePaid{Invoice: invoice}, &owner)
+```
+
 ## Getting Started
 
 | Application | Package |
 | --- | --- |
 | Laravel PHP | `inertiaui/notifications` (Composer) |
 | Laravel Rust | Inertia Notifications for Laravel Rust (`inertiaui-notifications` via Cargo) |
+| Laravel Go | Inertia Notifications for Laravel Go (`github.com/inertiaui/notifications/go` via `go get`) |
 | Vue 3 | `@inertiaui/notifications-vue` |
 | React 19 | `@inertiaui/notifications-react` |
 
 See [requirements](requirements.md) and [installation](installation.md) to get started. [Backend differences](backend-differences.md) lists storage options, delivery hooks and background workers.
 
 In the Laravel Rust examples, `center` is the application's `NotificationCenter`, `recipient` is the signed-in user's `Recipient`, and `user` is the signed-in `User` model. Configuration examples run in the application builder's `with_config` callback, where `config` is the application's configuration. Examples that use `?` belong in a function that returns `laravel::Result`.
+
+In the Laravel Go examples, `r` is the handler's `*web.Request`, and `user` is the signed-in `models.User`. Functions that take a `context.Context` accept `r`, and a job or a command passes its own `ctx` instead. Configuration examples run in the function that you pass to `notifications.New`, where `cfg` is the `*notifications.Config`.
 
 ## License and Community
 

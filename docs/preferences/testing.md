@@ -1,6 +1,6 @@
 ---
 title: Testing Preferences
-description: Test preferences, digest delivery, notification hours, and pauses using PHP assertions or the Rust store and a test transport.
+description: Test preferences, digest delivery, notification hours, and pauses using PHP assertions, the Rust store and a test transport, or the Laravel Go test client.
 ---
 
 # Testing Preferences
@@ -39,11 +39,46 @@ assert!(!saved.allows("billing", "mail"));
 assert!(saved.allows("comments", "mail"));
 ```
 
+```go [Laravel Go]
+package feature_test
+
+import (
+	"testing"
+
+	notifications "github.com/inertiaui/notifications/go"
+
+	"app/database/factories"
+	"app/tests"
+)
+
+func TestTurningOffBillingEmails(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+
+	client.ActingAs(&user).
+		PostJSON("/_inertia-notifications/preferences", map[string]any{
+			"preferences": map[string]any{"billing": map[string]bool{"mail": false}},
+		}).
+		AssertOK()
+
+	prefs, err := notifications.PreferencesOf(client.Context(), &user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if prefs.Allows("billing", "mail") {
+		t.Error("billing emails are still on")
+	}
+	if !prefs.Allows("comments", "mail") {
+		t.Error("comment emails are off")
+	}
+}
+```
+
 :::
 
-Use the application’s normal preference configuration in the test. The Rust service provider registers the package migrations, so `refresh_database` creates the tables in each test's database. Resolve the registered `NotificationCenter` from the application and use the same recipient as the test user’s inbox route. PHP’s `InteractsWithNotificationCenter` trait adds the preference assertions to a Pest or PHPUnit test. [Notification center test setup](/notification-center/testing)
+Use the application’s normal preference configuration in the test. The Rust service provider registers the package migrations, so `refresh_database` creates the tables in each test's database. Resolve the registered `NotificationCenter` from the application and use the same recipient as the test user’s inbox route. In Laravel Go, the package registers its migrations too, so the `laraveltest.RefreshDatabase` option of your `tests.New` creates the tables, and `notifications.PreferencesOf` reads the saved preferences with `client.Context()`. PHP’s `InteractsWithNotificationCenter` trait adds the preference assertions to a Pest or PHPUnit test. [Notification center test setup](/notification-center/testing)
 
-PHP’s `assertPreferenceSet` requires a configured category and a channel it offers. When testing the Rust store directly, use a configured key in the assertion. Unknown categories allow delivery by design.
+PHP’s `assertPreferenceSet` requires a configured category and a channel it offers. Use a configured key in the assertion when testing the Rust store or `notifications.PreferencesOf` directly. Unknown categories allow delivery by design.
 
 To test a global channel switch, turn off mail and check the global state as well as a category that offers mail. [Turning off a channel](/preferences/categories#turning-off-a-channel)
 
@@ -77,6 +112,38 @@ app.post("/_inertia-notifications/preferences")
 let saved = center.preferences_for(&recipient).get().await?;
 assert!(!saved.channel_enabled("mail"));
 assert!(!saved.allows("billing", "mail"));
+```
+
+```go [Laravel Go]
+# package feature_test
+#
+# import (
+# 	"testing"
+#
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	"go.laravel.com/laraveltest"
+#
+# 	"app/models"
+# )
+#
+# func _(t *testing.T, client *laraveltest.Client, user models.User) {
+client.ActingAs(&user).
+	PostJSON("/_inertia-notifications/preferences", map[string]any{
+		"channels": map[string]bool{"mail": false},
+	}).
+	AssertOK()
+
+prefs, err := notifications.PreferencesOf(client.Context(), &user)
+if err != nil {
+	t.Fatal(err)
+}
+if prefs.ChannelEnabled("mail") {
+	t.Error("email is still on")
+}
+if prefs.Allows("billing", "mail") {
+	t.Error("billing emails are still on")
+}
+# }
 ```
 
 :::
@@ -161,6 +228,8 @@ assert_eq!(retry.recipients_sent, 0);
 | Digest content and count | `assertDigestSent($notifiable, $callback)`, `assertNoDigestSent($notifiable)` | Inspect the sender callback’s `DigestBatch` and the returned report’s `recipients_sent` and `failures`. |
 | Inside or outside the schedule | `assertWithinNotificationHours($notifiable)`, `assertOutsideNotificationHours($notifiable)` | Read a snapshot with `prefs.at(instant).get().await?` and check `saved.within_notification_hours()`. |
 | Paused until a time, resumed, or expired | `assertNotificationsPaused($notifiable, $until)`, `assertNotificationsNotPaused($notifiable)` | Compare `saved.paused_until()` on a snapshot at the test instant with `Some(until)` or `None`. |
+
+On Laravel Go, read the schedule and the pause from `notifications.PreferencesOf(client.Context(), &user)`. Its `WithinNotificationHours` method takes the time to check, and `PausedUntil` returns the end of the pause, or nil.
 
 For PHP assertions, a digest matcher can be a title or a callback. Held-message callbacks also receive the scheduled time in `sendAt` and channel names in `channels`. The PHP pause and notification-hours assertions require the corresponding feature to be enabled.
 

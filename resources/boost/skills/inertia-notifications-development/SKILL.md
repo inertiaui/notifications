@@ -28,10 +28,10 @@ Use inertiaui/notifications to show toasts in Laravel + Inertia.js applications.
 
 ### Getting Started
 
-- [Introduction](references/introduction.md): Use Inertia Notifications from Laravel PHP or Laravel Rust to send toasts and inbox notifications to the same Vue and React components.
-- [Requirements](references/requirements.md): Check the backend requirements for Laravel PHP or Laravel Rust and the shared Vue, React and Tailwind CSS versions.
-- [Installation](references/installation.md): Install the Laravel PHP package or Laravel Rust provider, then configure the shared Vue or React package, Tailwind CSS and the Toaster.
-- [Backend Differences](references/backend-differences.md): Compare storage, delivery, background work and test support in Laravel PHP and Laravel Rust.
+- [Introduction](references/introduction.md): Use Inertia Notifications from Laravel PHP, Laravel Rust or Laravel Go to send toasts and inbox notifications to the same Vue and React components.
+- [Requirements](references/requirements.md): Check the backend requirements for Laravel PHP, Laravel Rust or Laravel Go and the shared Vue, React and Tailwind CSS versions.
+- [Installation](references/installation.md): Install the Laravel PHP package, the Laravel Rust provider or the Laravel Go package, then configure the shared Vue or React package, Tailwind CSS and the Toaster.
+- [Backend Differences](references/backend-differences.md): Compare storage, delivery, background work and test support in Laravel PHP, Laravel Rust and Laravel Go.
 
 ### Toasts
 
@@ -47,7 +47,7 @@ Use inertiaui/notifications to show toasts in Laravel + Inertia.js applications.
 
 ### Notification Center
 
-- [Setup](references/notification-center-setup.md): Store Laravel notifications in an inbox and show them in a bell with a panel. Set up storage, identify the recipient, share the inbox and register routes in Laravel PHP or Laravel Rust.
+- [Setup](references/notification-center-setup.md): Store Laravel notifications in an inbox and show them in a bell with a panel. Set up storage, identify the recipient, share the inbox and register routes in Laravel PHP, Laravel Rust or Laravel Go.
 - [Sending Notifications](references/notification-center-sending-notifications.md): Send Laravel notifications to the notification center with the inbox channel and an InboxMessage. Translate them, show a toast, wait for a read before sending other channels, send a notification once, and collapse the notifications about one thing.
 - [Announcements](references/notification-center-announcements.md): Publish one message to every user in an audience, including users who sign up later, with an optional expiry and a read state per user.
 - [Real-Time Updates](references/notification-center-real-time-updates.md): Show notifications the moment they are sent with Laravel broadcasting and Echo. Run code on arrival, throttle a category, share changes with other sessions, or poll the counts.
@@ -71,8 +71,8 @@ Use inertiaui/notifications to show toasts in Laravel + Inertia.js applications.
 - [Pausing Notifications](references/preferences-pausing.md): Let users pause their notifications until a time they choose, such as for an hour or until tomorrow, while the notification center still shows each notification right away.
 - [Component](references/preferences-component.md): Save each preference right away with the NotificationPreferences component, add classes to its parts, replace its markup with slots or render props, and change its labels.
 - [Custom Forms](references/preferences-custom-forms.md): Build your own preferences form with the usePreferences() composable in Vue and hook in React, including digest frequencies, notification hours, and push notifications with usePush(), or call the JSON endpoints yourself.
-- [Backend API](references/preferences-php.md): Read and save the preferences, digest frequencies, notification hours, and pause of a user in Laravel PHP or Rust, and handle preference changes after commit.
-- [Testing](references/preferences-testing.md): Test preferences, digest delivery, notification hours, and pauses using PHP assertions or the Rust store and a test transport.
+- [Backend API](references/preferences-php.md): Read and save the preferences, digest frequencies, notification hours, and pause of a user in Laravel PHP, Rust or Go, and handle preference changes after commit.
+- [Testing](references/preferences-testing.md): Test preferences, digest delivery, notification hours, and pauses using PHP assertions, the Rust store and a test transport, or the Laravel Go test client.
 
 ### Advanced
 

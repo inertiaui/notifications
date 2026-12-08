@@ -23,15 +23,23 @@ return [
 preferences.pause_enabled = true;
 ```
 
+```go [Laravel Go]
+# import notifications "github.com/inertiaui/notifications/go"
+#
+# func _(cfg *notifications.Config) {
+cfg.Preferences.Pause.Enabled = true
+# }
+```
+
 :::
 
-The **More actions** menu in the notification center offers **For 30 minutes**, **For 1 hour**, **For 2 hours**, and **Until tomorrow**. During a pause the bell shows the paused state, and the panel shows its end time and a **Resume** button. Customize the menu with `pause.presets` in PHP or `center.config.preferences.pause_presets` in Rust. [Pause controls](/notification-center/component#pausing-notifications)
+The **More actions** menu in the notification center offers **For 30 minutes**, **For 1 hour**, **For 2 hours**, and **Until tomorrow**. During a pause the bell shows the paused state, and the panel shows its end time and a **Resume** button. Customize the menu with `pause.presets` in PHP or `center.config.preferences.pause_presets` in Rust. In Go, set `cfg.Preferences.Pause.Presets`. [Pause controls](/notification-center/component#pausing-notifications)
 
 A pause works with or without notification hours. Configure digest delivery so queued email can go out when the pause ends. [Digest setup](/preferences/digests#setup)
 
 ## What Waits During a Pause
 
-While a user's notifications are paused, notifications reach them as they do [outside their notification hours](/preferences/notification-hours#what-waits-outside-notification-hours). The notification center stores each notification right away without a toast, sound, desktop notification, or push, and the channels that digests hold, such as `mail`, wait until the pause ends. A digest whose time falls within the pause waits as well.
+While a user's notifications are paused, notifications reach them as they do [outside their notification hours](/preferences/notification-hours#what-waits-outside-notification-hours). The notification center stores each notification right away without a toast, sound, desktop notification, or push, and the channels that digests hold, such as `mail`, wait until the pause ends. A digest whose time falls within the pause waits as well. Laravel Go doesn't have digests yet, so `notifications.Decide` doesn't hold email there.
 
 Locked categories, and notifications without a category in the configuration, send as usual. A notification that arrives during a pause has a `quiet` key of `true`, like one that arrives outside the notification hours.
 
@@ -49,7 +57,7 @@ A pause stops on its own once its time has come, so the package treats a pause t
 
 ## Pausing from the Backend
 
-Pause one recipient until a future time, or for a duration such as two hours. In Rust, use `pause_until(until)` when the end time is already known. Resume the recipient explicitly to allow delivery sooner.
+Pause one recipient until a future time, or for a duration such as two hours. In Rust, use `pause_until(until)` when the end time is already known. In Go, `notifications.Pause` takes the end time. Resume the recipient explicitly to allow delivery sooner.
 
 ::: code-group
 
@@ -75,13 +83,45 @@ let until = saved.paused_until();
 prefs.resume().await?;
 ```
 
+```go [Laravel Go]
+# import (
+# 	"time"
+#
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	"go.laravel.com/date"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+# func _(r *web.Request, user models.User) *web.Response {
+err := notifications.Pause(r, &user, date.Now(r).Add(2*time.Hour))
+if err != nil {
+	return web.Fail(err)
+}
+
+prefs, err := notifications.PreferencesOf(r, &user)
+if err != nil {
+	return web.Fail(err)
+}
+until := prefs.PausedUntil() // the end of the pause, or nil
+
+if err := notifications.Resume(r, &user); err != nil {
+	return web.Fail(err)
+}
+# 	_ = until
+#
+# 	return web.Back()
+# }
+```
+
 :::
 
-A past end time raises `InvalidArgumentException` in PHP or returns `PreferenceError::Invalid` in Rust. A programmatically saved pause takes effect while the application offers pausing.
+A past end time raises `InvalidArgumentException` in PHP or returns `PreferenceError::Invalid` in Rust. A programmatically saved pause takes effect while the application offers pausing. In Go, `notifications.Pause` returns an error for an end time that isn't in the future. Go's `notifications.Pause` and `notifications.Resume` also return an error while the application doesn't offer pausing.
 
 ### Listening for Pauses
 
-To reflect a pause elsewhere, listen for a change to the recipient’s pause or an early resumption. Register the PHP listener or attach the Rust callback to the preference store before booting the service provider.
+To reflect a pause elsewhere, listen for a change to the recipient’s pause or an early resumption. Register the PHP listener or attach the Rust callback to the preference store before booting the service provider. In Laravel Go, listen for `notifications.Paused` and `notifications.Resumed` with your user model as the type argument, and register the listeners with `laravel.Listen` in `listeners.All`.
 
 ::: code-group
 
@@ -113,9 +153,39 @@ center.preferences = center.preferences.clone().with_events(move |event| match e
 });
 ```
 
+```go [Laravel Go]
+# package listeners
+#
+# import (
+# 	"context"
+#
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	laravel "go.laravel.com"
+#
+# 	"app/models"
+# )
+#
+# var chat interface {
+# 	SetStatus(ctx context.Context, user *models.User, status string) error
+# }
+#
+func ShowPausedStatus(ctx context.Context, e notifications.Paused[models.User]) error {
+	return chat.SetStatus(ctx, e.User, "Notifications paused until "+e.Until.Format("15:04"))
+}
+
+func ClearPausedStatus(ctx context.Context, e notifications.Resumed[models.User]) error {
+	return chat.SetStatus(ctx, e.User, "")
+}
+
+var All = []laravel.Listener{
+	laravel.Listen(ShowPausedStatus),
+	laravel.Listen(ClearPausedStatus),
+}
+```
+
 :::
 
-The `chat` object in the Rust callback is your application’s team chat integration. A pause event identifies the recipient and carries the new end time. A resumption identifies the recipient whose active pause ended early. PHP exposes the recipient as `notifiable`. Rust supplies its owner key. Handlers run after the change commits. Resuming an expired pause produces no event.
+The `chat` object in the Rust callback and the Go listeners is your application’s team chat integration. A pause event identifies the recipient and carries the new end time. A resumption identifies the recipient whose active pause ended early. PHP exposes the recipient as `notifiable`. Rust supplies its owner key. Go's events hold the user model in their `User` field. Handlers run after the change commits. Resuming an expired pause produces no event.
 
 ## JSON Endpoints
 
