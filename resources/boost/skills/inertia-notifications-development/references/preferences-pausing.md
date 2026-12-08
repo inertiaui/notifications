@@ -33,7 +33,7 @@ A pause works with or without notification hours. Configure digest delivery so q
 
 ## What Waits During a Pause
 
-While a user's notifications are paused, notifications reach them as they do [outside their notification hours](preferences-notification-hours.md#what-waits-outside-notification-hours). The notification center stores each notification right away without a toast, sound, desktop notification, or push, and the channels that digests hold, such as `mail`, wait until the pause ends. A digest whose time falls within the pause waits as well. Laravel Go doesn't have digests yet, so `notifications.Decide` doesn't hold email there.
+While a user's notifications are paused, notifications reach them as they do [outside their notification hours](preferences-notification-hours.md#what-waits-outside-notification-hours). The notification center stores each notification right away without a toast, sound, desktop notification, or push, and the channels that digests hold, such as `mail`, wait until the pause ends. A digest whose time falls within the pause waits as well. On Laravel Go, `notifications.Decide` returns `notifications.DecisionHeld` for those channels.
 
 Locked categories, and notifications without a category in the configuration, send as usual. A notification that arrives during a pause has a `quiet` key of `true`, like one that arrives outside the notification hours.
 
@@ -228,4 +228,60 @@ assert_eq!(decision, DeliveryDecision::Held);
 assert!(prefs.resume().await?.paused_until().is_none());
 ```
 
-PHP’s `assertNotificationsPaused` accepts the expected end time as a second argument. In Rust, `at(now)` fixes the time used by the scoped preference operations and their snapshots. [Testing preferences](preferences-testing.md#digests-and-notification-hours)
+```go
+// Laravel Go
+package feature_test
+
+import (
+	"testing"
+	"time"
+
+	notifications "github.com/inertiaui/notifications/go"
+	"github.com/inertiaui/notifications/go/notificationstest"
+	"go.laravel.com/date"
+	"go.laravel.com/notification"
+	"go.laravel.com/str"
+
+	"app/database/factories"
+	appnotifications "app/notifications"
+	"app/tests"
+)
+
+func TestCommentEmailsWaitWhileTheUserIsPaused(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	user := client.Create(factories.User)
+	until := date.Now(ctx).Add(time.Hour).Truncate(time.Second)
+
+	client.ActingAs(&user).
+		PostJSON("/_inertia-notifications/pause", map[string]any{"until": until.Format(time.RFC3339)}).
+		AssertOK()
+
+	comment := appnotifications.CommentPosted{ID: str.UUID()}
+	if err := notification.Send(ctx, comment, &user); err != nil {
+		t.Fatal(err)
+	}
+
+	// The comment's mail job decides with the same message.
+	decision, err := notifications.Decide(ctx, &user, comment.Message(), "mail")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decision != notifications.DecisionHeld {
+		t.Errorf("the mail is %q, want held", decision)
+	}
+	notificationstest.AssertHeldForDigest(t, ctx, &user, "Sophie commented on your post")
+
+	client.ActingAs(&user).PostJSON("/_inertia-notifications/resume", nil).AssertOK()
+
+	prefs, err := notifications.PreferencesOf(ctx, &user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if prefs.PausedUntil() != nil {
+		t.Errorf("the user is still paused until %v", prefs.PausedUntil())
+	}
+}
+```
+
+PHP’s `assertNotificationsPaused` accepts the expected end time as a second argument. In Rust, `at(now)` fixes the time used by the scoped preference operations and their snapshots. In Go, `notifications.PreferencesOf` returns the end of the pause from its `PausedUntil` method. [Testing preferences](preferences-testing.md#digests-and-notification-hours)

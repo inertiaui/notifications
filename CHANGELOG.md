@@ -18,6 +18,8 @@ All notable changes to `inertiaui/notifications` will be documented in this file
 - Add the Laravel Go notification center: the `notifications.Message` of the inbox channel, `Decide` for mail and other channels, `Page`, `CountsOf`, `CountsIn`, `MarkAsRead`, `Find` with the methods of `Notification`, `Update`, `UpdateFor`, `Retract`, `RetractFor`, `Complete`, `CompleteFor`, `RevertResult`, `RevertResultFor`, `Mute`, `Unmute`, `Muted`, `Import` and `Announcement`. The package schedules the `inertia-notifications:unsnooze` and `inertia-notifications:prune` commands.
 - Add Laravel Go notification preferences, with `notifications.PreferencesOf`, `UpdatePreferences`, `Pause` and `Resume`, and the `PreferencesChanged`, `Paused` and `Resumed` events.
 - Add the `notificationstest` package for Laravel Go tests, with `FakeToasts` and assertions for the notification center.
+- Add digests to Laravel Go. `notifications.Decide` returns `DecisionHeld` for the digest channels while a user receives a category hourly, daily or weekly, outside their notification hours and during a pause, and the scheduled `inertia-notifications:send-digests` command sends one digest per user and channel.
+- Add Web Push to Laravel Go, with `Config.Push`, `Message.Push`, the push endpoints and service worker, the `inertia-notifications:vapid`, `check-push`, `test-push` and scheduled `send-pushes` commands, and `notificationstest.FakePush`.
 
 ## [1.1.2](https://github.com/inertiaui/notifications/compare/1.1.1...1.1.2) - 2026-12-07
 
