@@ -13,6 +13,11 @@ All notable changes to `inertiaui/notifications` will be documented in this file
 - Redact VAPID private keys, push endpoints, push tokens and device cookies in the `Debug` output of the Rust types.
 - Mark the Rust error enums as `#[non_exhaustive]`, so a later release can add a variant without a breaking change.
 - Run the Laravel Rust provider in tests that use `refresh_database`, which create the notification tables in each test's database.
+- Add Laravel Go support with the `github.com/inertiaui/notifications/go` module, which requires Go 1.27 and Laravel Go 0.2. Install it with `notifications.New[models.User]()` in the `Packages` of the application's options, and share `notifications.Shared` under `notifications.Prop` from the Inertia middleware. The Vue and React components work the same with every backend.
+- Add toasts to Laravel Go with `notifications.NewToast`, `Success`, `Info`, `Warning`, `Error`, `Loading` and `NewAction`, flashed with `Flash`, or sent to a JSON endpoint's caller with `notifications.WithToasts`.
+- Add the Laravel Go notification center: the `notifications.Message` of the inbox channel, `Decide` for mail and other channels, `Page`, `CountsOf`, `CountsIn`, `MarkAsRead`, `Find` with the methods of `Notification`, `Update`, `UpdateFor`, `Retract`, `RetractFor`, `Complete`, `CompleteFor`, `RevertResult`, `RevertResultFor`, `Mute`, `Unmute`, `Muted`, `Import` and `Announcement`. The package schedules the `inertia-notifications:unsnooze` and `inertia-notifications:prune` commands.
+- Add Laravel Go notification preferences, with `notifications.PreferencesOf`, `UpdatePreferences`, `Pause` and `Resume`, and the `PreferencesChanged`, `Paused` and `Resumed` events.
+- Add the `notificationstest` package for Laravel Go tests, with `FakeToasts` and assertions for the notification center.
 
 ## [1.1.2](https://github.com/inertiaui/notifications/compare/1.1.1...1.1.2) - 2026-12-07
 

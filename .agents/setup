@@ -89,6 +89,26 @@ TOML
     cargo fetch --locked --manifest-path rust/examples/laravel/Cargo.toml
 }
 
+install_go() {
+    # Go 1.27 matches go/go.mod and CI. The checksum is go.dev's for this archive.
+    local version=1.27.4 checksum=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+    if [[ "$(go env GOVERSION 2>/dev/null)" != "go$version" ]]; then
+        local archive
+        archive=$(mktemp --suffix=.tar.gz)
+        curl -fsSL "https://go.dev/dl/go$version.linux-amd64.tar.gz" -o "$archive"
+        echo "$checksum  $archive" | sha256sum --check --quiet
+        sudo rm -rf /usr/local/go
+        sudo tar -C /usr/local -xzf "$archive"
+        sudo ln -sf /usr/local/go/bin/go /usr/local/go/bin/gofmt /usr/local/bin/
+        rm -f "$archive"
+    fi
+    go version
+    local module
+    for module in go go/examples/docs go/examples/laravel go/scripts/check-module-archive; do
+        go -C "$module" mod download
+    done
+}
+
 prepare_demo_environment() {
     [[ -f demo-app/.env ]] || cp demo-app/.env.example demo-app/.env
     grep -Eq '^APP_KEY=.+' demo-app/.env || php demo-app/artisan key:generate --no-interaction --quiet
@@ -110,6 +130,7 @@ step 'JavaScript dependencies' install_node_tools
 step 'PHP package dependencies' install_php_dependencies .
 step 'Demo PHP dependencies' install_php_dependencies demo-app
 step 'Rust toolchain and crates' install_rust
+step 'Go 1.27 and module dependencies' install_go
 step 'Demo environment' prepare_demo_environment
 step 'Frontend library builds' pnpm run build
 step 'Demo assets (Vue and React)' pnpm run build:demo
