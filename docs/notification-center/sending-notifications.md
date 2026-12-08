@@ -140,7 +140,7 @@ err := notification.Send(r, notifications.InvoicePaid{Invoice: invoice}, &user)
 
 :::
 
-To send another channel alongside the inbox copy, apply the same delivery rules to it. PHP integrates those rules with [Laravel notifications](https://laravel.com/docs/notifications). In Rust, check `center.delivery_decision` in your mail or other external channel job. On Laravel Go, call `notifications.Decide` before you send the other channel, and send only on `notifications.DecisionSend`.
+To send another channel alongside the inbox copy, apply the same delivery rules to it. PHP integrates those rules with [Laravel notifications](https://laravel.com/docs/notifications). In Rust, check `center.delivery_decision` in your mail or other external channel job. On Laravel Go, call `notifications.Decide` before you send the other channel, and send only on `notifications.DecisionSend`. A `notifications.DecisionHeld` decision means a [digest](/preferences/digests) sends the notification later.
 
 ## Available Methods
 

@@ -569,6 +569,8 @@ type storedDelivery struct {
 	read       bool
 	archived   bool
 	message    Message
+	// item is the row, as the recipient's notification center holds it.
+	item item
 }
 
 // lookup finds the row that holds a delivery, after it collapsed into a row or replaced one by
@@ -592,6 +594,7 @@ func lookup(ctx context.Context, owner, deliveryID string) (*storedDelivery, err
 		read:       it.state.read != nil,
 		archived:   it.state.archived != nil,
 		message:    it.message,
+		item:       it,
 	}, nil
 }
 

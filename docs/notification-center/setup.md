@@ -235,4 +235,4 @@ export default function Layout({ children }) {
 
 :::
 
-The `href` prop adds a link to [a page with every notification](/notification-center/notifications-page) at the bottom of the panel. You may leave it out when your application has no such page. To link the [digest mail](/preferences/digests#linking-to-your-pages) to the same page, set `digests.inbox_url` in PHP or `DigestMailOptions::inbox_url` in the Rust digest worker. Laravel Go doesn't send digests yet.
+The `href` prop adds a link to [a page with every notification](/notification-center/notifications-page) at the bottom of the panel. You may leave it out when your application has no such page. To link the [digest mail](/preferences/digests#linking-to-your-pages) to the same page, set `digests.inbox_url` in PHP, `DigestMailOptions::inbox_url` in the Rust digest worker, or `cfg.DigestInboxURL` in Go.

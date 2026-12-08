@@ -6,6 +6,7 @@ import (
 	"time"
 
 	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/mail"
 )
 
 type User struct {
@@ -29,6 +30,11 @@ func (u User) InboxRoute() notifications.Route {
 	}
 
 	return notifications.Route{Context: "team:" + strconv.FormatInt(*u.CurrentTeamID, 10)}
+}
+
+// MailAddress is where the user's mail goes, such as their digests.
+func (u User) MailAddress() mail.Address {
+	return mail.Address{Name: u.Name, Email: u.Email}
 }
 
 type Team struct {

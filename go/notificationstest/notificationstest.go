@@ -1,5 +1,5 @@
 // Package notificationstest records the toasts of Laravel Go tests, and asserts on the
-// notifications in a user's notification center:
+// notifications in a user's notification center and on those held for their digests:
 //
 //	func TestSendingAnInvoice(t *testing.T) {
 //		client := tests.New(t)
@@ -16,10 +16,13 @@ import (
 	"context"
 	"encoding/json/v2"
 	"fmt"
+	"slices"
 	"testing"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/notificationtest"
 
+	notifications "github.com/inertiaui/notifications/go"
 	"github.com/inertiaui/notifications/go/internal/recording"
 )
 
@@ -158,6 +161,62 @@ func AssertArchived(t testing.TB, ctx context.Context, user any, title ...string
 	t.Helper()
 
 	assertEach(t, ctx, user, title, "archived", func(item map[string]any) bool { return item["archivedAt"] != nil })
+}
+
+// Held returns the notifications held for the user's digests, oldest first. Each has the fields
+// the frontend receives, such as "title" and "category", with the time its digest goes out in
+// "sendAt", such as "2026-11-17T13:00:00+00:00", and the channels that hold it in "channels".
+func Held(t testing.TB, ctx context.Context, user any) []map[string]any {
+	t.Helper()
+
+	held, err := laravel.ServicesOf[*recording.Digests](ctx).Held(ctx, user)
+	if err != nil {
+		t.Fatalf("notificationstest: reading the held notifications: %v", err)
+	}
+
+	return held
+}
+
+// AssertHeldForDigest fails the test unless a notification with this title, as the user reads it,
+// is held for the user's digest.
+func AssertHeldForDigest(t testing.TB, ctx context.Context, user any, title string) {
+	t.Helper()
+
+	if held := Held(t, ctx, user); len(matching(held, title)) == 0 {
+		t.Errorf("notificationstest: no notification titled %q is held for a digest. Held: %s", title, titles(held))
+	}
+}
+
+// AssertNotHeldForDigest fails the test when a notification with this title is held for the
+// user's digest.
+func AssertNotHeldForDigest(t testing.TB, ctx context.Context, user any, title string) {
+	t.Helper()
+
+	if len(matching(Held(t, ctx, user), title)) > 0 {
+		t.Errorf("notificationstest: a notification titled %q is held for a digest", title)
+	}
+}
+
+// AssertNothingHeldForDigest fails the test when any notification is held for the user's
+// digest.
+func AssertNothingHeldForDigest(t testing.TB, ctx context.Context, user any) {
+	t.Helper()
+
+	if held := Held(t, ctx, user); len(held) > 0 {
+		t.Errorf("notificationstest: expected nothing to be held for a digest. Held: %s", titles(held))
+	}
+}
+
+// DigestWith matches a digest that holds a notification with this title, as the user reads it,
+// for the assertions of a notificationtest.Fake:
+//
+//	sent.AssertSentTo(&user, notificationstest.DigestWith[models.User]("Sophie commented on your post"))
+func DigestWith[U any](title string) func(sent notificationtest.Sent[notifications.Digest[U]]) bool {
+	return func(sent notificationtest.Sent[notifications.Digest[U]]) bool {
+		return slices.ContainsFunc(sent.Notification.Items, func(item notifications.DigestItem) bool {
+			return item.Title == title
+		})
+	}
 }
 
 func assertEach(t testing.TB, ctx context.Context, user any, title []string, state string, holds func(map[string]any) bool) {

@@ -8,9 +8,11 @@ import (
 	"go.laravel.com/schedule"
 )
 
-// scheduleCommands runs the commands: unsnooze every minute, and prune once a day.
+// scheduleCommands runs the commands: unsnooze and send-digests every minute, and prune once a
+// day.
 func scheduleCommands(_ context.Context, s *schedule.Schedule) {
 	s.Command("inertia-notifications:unsnooze").EveryMinute().WithoutOverlapping()
+	s.Command("inertia-notifications:send-digests").EveryMinute().WithoutOverlapping()
 	s.Command("inertia-notifications:prune").Daily()
 }
 

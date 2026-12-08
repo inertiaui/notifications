@@ -1,0 +1,30 @@
+{{.Heading}}
+{{- if .Lead}}
+{{.Lead}}
+{{- end}}
+{{- range .Sections}}
+
+
+{{.Label}} ({{len .Items}})
+{{- range .Items}}
+
+{{.Title}} ({{.Time}})
+{{- if .Body}}
+{{.Body}}
+{{- end}}
+{{- if .URL}}
+{{.URL}}
+{{- end}}
+{{- end}}
+{{- end}}
+{{- if .InboxURL}}
+
+
+{{.InboxLabel}}: {{.InboxURL}}
+{{- end}}
+
+
+{{.Footer}}
+{{- if .PreferencesURL}}
+{{.PreferencesLabel}}: {{.PreferencesURL}}
+{{- end}}
