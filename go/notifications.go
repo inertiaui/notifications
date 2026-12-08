@@ -126,6 +126,10 @@ type Config struct {
 	// such as an sms.Text for "sms", with the user's held notifications, oldest first. The digest
 	// sends it in the Channels of its messages.
 	DigestMessage func(ctx context.Context, user any, channel string, items []DigestItem) (any, error)
+
+	// Push sends notifications to the devices of their recipients with Web Push, once it's
+	// enabled.
+	Push PushConfig
 }
 
 // Tab is a custom tab of the notification center that lists the notifications of a category, or
@@ -171,6 +175,7 @@ func DefaultConfig() Config {
 		Actions:     []string{"snooze", "archive", "mute"},
 		Selectable:  true,
 		Preferences: DefaultPreferences(),
+		Push:        defaultPush(),
 	}
 }
 
@@ -218,6 +223,9 @@ func (c Config) validate() error {
 		if throttle.Limit < 1 || throttle.Per < time.Second {
 			return fmt.Errorf("notifications: the throttle of %q needs a Limit of at least 1 and a Per of at least a second", category)
 		}
+	}
+	if err := c.Push.validate(); err != nil {
+		return err
 	}
 
 	return c.Preferences.validate()
@@ -276,12 +284,16 @@ func New[U any](configure ...func(cfg *Config)) *Package[U] {
 // notification channel, broadcast channel and console commands.
 func (p *Package[U]) Register(app *laravel.Registrar) error {
 	cfg := DefaultConfig()
+	pushFromEnv(&cfg, app.Env())
 	for _, change := range p.configure {
 		change(&cfg)
 	}
 	cfg.Prefix = strings.TrimRight(cfg.Prefix, "/")
 	if cfg.Prefix == "" {
 		cfg.Prefix = "/"
+	}
+	if err := pushForTests(&cfg, app.Config()); err != nil {
+		return err
 	}
 	if err := cfg.validate(); err != nil {
 		return err
@@ -375,7 +387,7 @@ func (p *Package[U]) Register(app *laravel.Registrar) error {
 	app.Commands(&unsnoozeCommand{}, &pruneCommand{}, &sendDigestsCommand{})
 	app.Schedule(scheduleCommands)
 
-	return nil
+	return c.registerPush(app)
 }
 
 func typeName[U any]() string {
@@ -408,6 +420,8 @@ type center struct {
 	// dispatch dispatches the event of a preference change for a user, which may be a U, a *U,
 	// or nil for the signed-in user.
 	dispatch func(ctx context.Context, user any, e preferenceEvent) error
+	// push sends the pushes, or is nil while push is off.
+	push *pusher
 }
 
 // centerOf returns the notification center of ctx's application. It panics when the application

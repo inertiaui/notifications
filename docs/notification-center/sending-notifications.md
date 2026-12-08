@@ -163,7 +163,7 @@ Use the message builder to describe what the user sees and how later deliveries 
 | `mention($mention)` | `mention()` or `mention` field | `Mention` | Reach a user directly in a [muted thread](/notification-center/component#muting-threads). |
 | `collapse($minutes)` | `collapse(minutes)` | `Collapse`, a `time.Duration` | [Collapse later notifications](#collapsing-notifications) in the same group for this many minutes. PHP defaults to 60. |
 | `toast($type)` | `toast(kind)` | `Toast` | [Show the notification as a toast](#showing-a-toast). |
-| `push($push)` | `push()` or `push` field | Not available yet | Send [web push](/notification-center/web-push) to subscribed devices. |
+| `push($push)` | `push()` or `push` field | `Push` | Send [web push](/notification-center/web-push) to subscribed devices. |
 | `unlessReadWithin($minutes, $channels)` | `unless_read_within(minutes, channels)?` | `UnlessReadWithin`, `WaitingChannels` | [Wait for a read](#waiting-for-a-read) before sending the named channels. |
 | `with($data)` | `with(data)` | `Data` | Attach extra frontend data, available as `item.data`. |
 

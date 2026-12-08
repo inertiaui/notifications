@@ -185,7 +185,8 @@ func TestTheSharedPropMatchesTheFixture(t *testing.T) {
 	want := fixture(t, "inbox.json")["shared"].(map[string]any)
 
 	// On Laravel Go, the channel is the user model's morph name and ID, and the context is the one
-	// that InboxRoute returns. The user identity is a hash, and Web Push has its own release.
+	// that InboxRoute returns. The user identity is a hash, and push_test.go compares the push field,
+	// which needs Web Push enabled.
 	if shared["channel"] != userChannel(user) || shared["context"] != "team-1" {
 		t.Errorf("channel %v and context %v", shared["channel"], shared["context"])
 	}

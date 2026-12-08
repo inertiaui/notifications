@@ -184,5 +184,41 @@
         "file": "digest.go",
         "old": "if until := s.pausedUntil(cfg, at); until != nil {",
         "new": "if until := s.pausedUntil(cfg, at); false && until != nil {"
+    },
+    {
+        "name": "the key derivation of RFC 8291 uses its info",
+        "file": "webpush.go",
+        "old": "info := \"WebPush: info\\x00\" + string(browser) + string(server)",
+        "new": "info := \"WebPush: info\\x00\" + string(server) + string(browser)"
+    },
+    {
+        "name": "a leased push waits for its lease to end",
+        "file": "pushsend.go",
+        "old": "WhereNotNull(\"payload\").WhereLe(\"due_at\", at).WhereLe(\"lease_until\", at).",
+        "new": "WhereNotNull(\"payload\").WhereLe(\"due_at\", at)."
+    },
+    {
+        "name": "a device whose push service answers 410 is removed",
+        "file": "pushsend.go",
+        "old": "results[i].status != http.StatusNotFound && results[i].status != http.StatusGone {",
+        "new": "results[i].status != http.StatusNotFound {"
+    },
+    {
+        "name": "a device saved again while its push service answers stays",
+        "file": "pushsend.go",
+        "old": "WhereEq(\"revision\", device.Revision).Delete(ctx)",
+        "new": "Delete(ctx)"
+    },
+    {
+        "name": "a quiet notification is not pushed",
+        "file": "pushsend.go",
+        "old": "if err != nil || stored == nil || !stored.message.Push || stored.quiet || stored.throttled ||",
+        "new": "if err != nil || stored == nil || !stored.message.Push || stored.throttled ||"
+    },
+    {
+        "name": "signing in as another user removes the device",
+        "file": "push.go",
+        "old": "if owner != \"\" && len(owners) > 0 && owners[0] == owner {",
+        "new": "if len(owners) > 0 {"
     }
 ]

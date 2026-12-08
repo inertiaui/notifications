@@ -117,7 +117,8 @@ func (c *center) deliver(ctx context.Context, to recipient, id string, m Message
 			return nil, nil
 		}
 
-		return &outcome.item, nil
+		// A replay queues the push that a failed earlier attempt didn't.
+		return &outcome.item, c.queuePush(ctx, to, id, prefs, s, outcome.item)
 	}
 	if outcome.throttled {
 		return &outcome.item, nil
@@ -143,7 +144,7 @@ func (c *center) deliver(ctx context.Context, to recipient, id string, m Message
 		c.broadcast(ctx, to.channel(), "inertiaui.inbox.arrived", payload)
 	}
 
-	return &outcome.item, nil
+	return &outcome.item, c.queuePush(ctx, to, id, prefs, s, outcome.item)
 }
 
 // requestOf returns the request that ctx belongs to when the recipient is its signed-in user, so
@@ -270,8 +271,8 @@ func (c *center) decide(ctx context.Context, to recipient, m Message, channel st
 	if err := m.Validate(); err != nil {
 		return "", err
 	}
-	if channel == "inbox" || channel == ChannelName {
-		return "", errors.New("notifications: the inbox channel decides for itself")
+	if channel == "inbox" || channel == ChannelName || channel == "push" {
+		return "", errors.New("notifications: the inbox channel decides for itself and for its push")
 	}
 	owner := to.owner()
 	if threadMuted, err := c.threadMuted(ctx, owner, m); err != nil || threadMuted {
@@ -477,8 +478,8 @@ func (a Announcement) Publish(ctx context.Context) (string, error) {
 			return "", errors.New("notifications: announcement actions cannot have a result")
 		}
 	}
-	if m.Key != "" || m.Once != "" || m.Collapse > 0 || m.Mention || m.UnlessReadWithin > 0 || len(m.WaitingChannels) > 0 {
-		return "", errors.New("notifications: announcements cannot use Key, Once, Collapse, Mention or UnlessReadWithin")
+	if m.Key != "" || m.Once != "" || m.Collapse > 0 || m.Mention || m.Push || m.UnlessReadWithin > 0 || len(m.WaitingChannels) > 0 {
+		return "", errors.New("notifications: announcements cannot use Key, Once, Collapse, Mention, Push or UnlessReadWithin")
 	}
 	message, err := marshal(m)
 	if err != nil {
