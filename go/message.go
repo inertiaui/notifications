@@ -75,6 +75,9 @@ type Message struct {
 	// Mention marks the notification as mentioning the recipient directly, so it reaches a muted
 	// thread.
 	Mention bool
+	// Push sends the notification to the recipient's devices with Web Push too, while
+	// Config.Push is enabled. List "push" in WaitingChannels to push only when it's still unread.
+	Push bool
 	// UnlessReadWithin is how long the WaitingChannels wait for the notification to be read.
 	UnlessReadWithin time.Duration
 	// WaitingChannels are the channels, such as "mail", that send only when the notification is
@@ -180,6 +183,7 @@ type storedMessage struct {
 	Once             string           `json:"once,omitzero"`
 	Collapse         int64            `json:"collapse_seconds,omitzero"`
 	Mention          bool             `json:"mention,omitzero"`
+	Push             bool             `json:"push,omitzero"`
 	UnlessReadWithin int64            `json:"read_within_seconds,omitzero"`
 	WaitingChannels  []string         `json:"waiting_channels,omitzero"`
 }
@@ -191,7 +195,7 @@ func (m Message) MarshalJSON() ([]byte, error) {
 		ID: m.ID, Type: m.Type, Title: m.Title, Replace: m.Replace, Body: m.Body,
 		BodyReplace: m.BodyReplace, Icon: m.Icon, Image: m.Image, URL: m.URL, Actor: m.Actor,
 		Category: m.Category, Group: m.Group, Context: m.Context, Toast: m.Toast, Data: m.Data,
-		Key: m.Key, Once: m.Once, Collapse: int64(m.Collapse / time.Second), Mention: m.Mention,
+		Key: m.Key, Once: m.Once, Collapse: int64(m.Collapse / time.Second), Mention: m.Mention, Push: m.Push,
 		UnlessReadWithin: int64(m.UnlessReadWithin / time.Second), WaitingChannels: m.WaitingChannels,
 	}
 	for _, action := range m.Actions {
@@ -216,7 +220,7 @@ func (m *Message) UnmarshalJSON(data []byte) error {
 		URL: stored.URL, Actor: stored.Actor, Category: stored.Category, Group: stored.Group,
 		Context: stored.Context, Toast: stored.Toast, Data: stored.Data, Key: stored.Key,
 		Once: stored.Once, Collapse: time.Duration(stored.Collapse) * time.Second,
-		Mention: stored.Mention, UnlessReadWithin: time.Duration(stored.UnlessReadWithin) * time.Second,
+		Mention: stored.Mention, Push: stored.Push, UnlessReadWithin: time.Duration(stored.UnlessReadWithin) * time.Second,
 		WaitingChannels: stored.WaitingChannels,
 	}
 	for _, action := range stored.Actions {

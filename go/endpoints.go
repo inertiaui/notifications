@@ -24,6 +24,7 @@ import (
 
 // routes registers the endpoints that the Vue and React components call.
 func (c *center) routes(route *routing.Router) {
+	route.Get(c.config.Prefix+"/push/worker.js", c.worker).Name("inertia-notifications.push.worker")
 	route.Get(c.config.Prefix+"/{id}/open", c.open).Name("inertia-notifications.open")
 	route.Prefix(c.config.Prefix).JSON().Group(func(route *routing.Router) {
 		route.Get("/", c.endpoint(c.index)).Name("inertia-notifications.index")
@@ -31,6 +32,7 @@ func (c *center) routes(route *routing.Router) {
 		route.Post("/seen/items", c.endpoint(c.seenItems))
 		route.Get("/preferences", c.endpoint(c.preferences))
 		route.Post("/preferences", c.endpoint(c.updatePreferences))
+		c.pushRoutes(route)
 		route.Get("/{id}", c.endpoint(c.show))
 		route.Post("/{key}", c.endpoint(c.collectionAction))
 		route.Post("/{id}/{action}", c.endpoint(c.itemAction))

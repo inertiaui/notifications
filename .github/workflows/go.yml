@@ -8,10 +8,12 @@ on:
             - 'go/**'
             # The docs module compiles the Laravel Go examples in the docs.
             - 'docs/**/*.md'
-            # The module reads these fixtures of the PHP tests, and keeps a copy of the license.
+            # The module reads these fixtures of the PHP tests and the service worker, and keeps a copy of the license.
             - 'tests/Fixtures/inbox.json'
             - 'tests/Fixtures/preferences.json'
+            - 'tests/Fixtures/push.json'
             - 'tests/Fixtures/toasts.json'
+            - 'resources/push/worker.js'
             - 'LICENSE.md'
             # The example app's browser tests run the committed Vue bundle with the PHP demo's Tailwind plugin.
             - 'vue/dist/**'
@@ -24,7 +26,9 @@ on:
             - 'docs/**/*.md'
             - 'tests/Fixtures/inbox.json'
             - 'tests/Fixtures/preferences.json'
+            - 'tests/Fixtures/push.json'
             - 'tests/Fixtures/toasts.json'
+            - 'resources/push/worker.js'
             - 'LICENSE.md'
             - 'vue/dist/**'
             - 'package.json'

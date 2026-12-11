@@ -136,7 +136,7 @@ if prefs.Allows("billing", "mail") {
 
 ## Digests and Notification Hours
 
-To test a digest, select a frequency, route the notification and check the result after its due time. A Rust test can run the worker with a future timestamp and inspect the batch in the sender callback. In a PHP test, fake the final notification after the package has held the original delivery.
+To test a digest, select a frequency, route the notification and check the result after its due time. A Rust test can run the worker with a future timestamp and inspect the batch in the sender callback. In a PHP test, fake the final notification after the package has held the original delivery. A Laravel Go test travels past the digest time, runs the `inertia-notifications:send-digests` command, and asserts the `notifications.Digest` notification with `notificationtest`.
 
 **Laravel PHP**
 
@@ -206,19 +206,76 @@ let retry = center.digests.send_due(config, &center.inbox, due, |_| async {
 assert_eq!(retry.recipients_sent, 0);
 ```
 
-| What to verify | Laravel PHP | Laravel Rust |
-| --- | --- | --- |
-| Category frequency | `assertDigestFrequency($notifiable, $category, $frequency)` | Compare `saved.frequency(category)` with a `Frequency` value. |
-| A delivery was held | `assertHeldForDigest($notifiable, $callback, $times)` | Check for `DeliveryDecision::Held` from the external channel decision. |
-| No matching deliveries remain | `assertNothingHeldForDigest($notifiable)` | Run `send_due` past all expected due times in an isolated test database and check that the sender receives no batches. |
-| Digest content and count | `assertDigestSent($notifiable, $callback)`, `assertNoDigestSent($notifiable)` | Inspect the sender callback’s `DigestBatch` and the returned report’s `recipients_sent` and `failures`. |
-| Inside or outside the schedule | `assertWithinNotificationHours($notifiable)`, `assertOutsideNotificationHours($notifiable)` | Read a snapshot with `prefs.at(instant).get().await?` and check `saved.within_notification_hours()`. |
-| Paused until a time, resumed, or expired | `assertNotificationsPaused($notifiable, $until)`, `assertNotificationsNotPaused($notifiable)` | Compare `saved.paused_until()` on a snapshot at the test instant with `Some(until)` or `None`. |
+```go
+// Laravel Go
+package feature_test
 
-On Laravel Go, read the schedule and the pause from `notifications.PreferencesOf(client.Context(), &user)`. Its `WithinNotificationHours` method takes the time to check, and `PausedUntil` returns the end of the pause, or nil.
+import (
+	"testing"
+	"time"
 
-For PHP assertions, a digest matcher can be a title or a callback. Held-message callbacks also receive the scheduled time in `sendAt` and channel names in `channels`. The PHP pause and notification-hours assertions require the corresponding feature to be enabled.
+	notifications "github.com/inertiaui/notifications/go"
+	"github.com/inertiaui/notifications/go/notificationstest"
+	"go.laravel.com/notification"
+	"go.laravel.com/notificationtest"
+	"go.laravel.com/str"
 
-`Notification::fake` keeps every channel from running, also the one that holds the notification, so send the notification before you fake. The `assertDigestSent` and `assertNoDigestSent` methods need the fake.
+	"app/database/factories"
+	"app/models"
+	appnotifications "app/notifications"
+	"app/tests"
+)
+
+func TestTheCommentsOfTheDayGoOutInOneDigest(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	user := client.Create(factories.User)
+
+	_, err := notifications.UpdatePreferences(ctx, &user, notifications.PreferenceChange{
+		Frequencies: map[string]notifications.Frequency{"comments": notifications.Daily},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	comment := appnotifications.CommentPosted{ID: str.UUID()}
+	if err := notification.Send(ctx, comment, &user); err != nil {
+		t.Fatal(err)
+	}
+	decision, err := notifications.Decide(ctx, &user, comment.Message(), "mail")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decision != notifications.DecisionHeld {
+		t.Errorf("the mail is %q, want held", decision)
+	}
+
+	notificationstest.AssertInboxMessage(t, ctx, &user, "Sophie commented on your post")
+	notificationstest.AssertHeldForDigest(t, ctx, &user, "Sophie commented on your post")
+
+	sent := notificationtest.New(client)
+
+	client.Travel(24 * time.Hour)
+	client.Command("inertia-notifications:send-digests").AssertSuccessful()
+
+	sent.AssertSentTo(&user, notificationstest.DigestWith[models.User]("Sophie commented on your post"))
+	notificationstest.AssertNothingHeldForDigest(t, ctx, &user)
+}
+```
+
+| What to verify | Laravel PHP | Laravel Rust | Laravel Go |
+| --- | --- | --- | --- |
+| Category frequency | `assertDigestFrequency($notifiable, $category, $frequency)` | Compare `saved.frequency(category)` with a `Frequency` value. | Compare `prefs.Frequency(category)` with a `notifications.Frequency` value. |
+| A delivery was held | `assertHeldForDigest($notifiable, $callback, $times)` | Check for `DeliveryDecision::Held` from the external channel decision. | `notificationstest.AssertHeldForDigest(t, ctx, &user, title)`, or check for `notifications.DecisionHeld`. |
+| No matching deliveries remain | `assertNothingHeldForDigest($notifiable)` | Run `send_due` past all expected due times in an isolated test database and check that the sender receives no batches. | `notificationstest.AssertNothingHeldForDigest(t, ctx, &user)`, `notificationstest.AssertNotHeldForDigest(t, ctx, &user, title)` |
+| Digest content and count | `assertDigestSent($notifiable, $callback)`, `assertNoDigestSent($notifiable)` | Inspect the sender callback’s `DigestBatch` and the returned report’s `recipients_sent` and `failures`. | `sent.AssertSentTo(&user, notificationstest.DigestWith[models.User](title))` with a `notificationtest` fake, or `mails.Sent[notifications.DigestMail]()` with a `mailtest` fake. |
+| Inside or outside the schedule | `assertWithinNotificationHours($notifiable)`, `assertOutsideNotificationHours($notifiable)` | Read a snapshot with `prefs.at(instant).get().await?` and check `saved.within_notification_hours()`. | Check `prefs.WithinNotificationHours(at)`. |
+| Paused until a time, resumed, or expired | `assertNotificationsPaused($notifiable, $until)`, `assertNotificationsNotPaused($notifiable)` | Compare `saved.paused_until()` on a snapshot at the test instant with `Some(until)` or `None`. | Compare `prefs.PausedUntil()` with the end time, or nil. |
+
+On Laravel Go, read the frequencies, the schedule and the pause from `notifications.PreferencesOf(client.Context(), &user)`. Its `WithinNotificationHours` method takes the time to check, and `PausedUntil` returns the end of the pause, or nil.
+
+For PHP assertions, a digest matcher can be a title or a callback. Held-message callbacks also receive the scheduled time in `sendAt` and channel names in `channels`. The PHP pause and notification-hours assertions require the corresponding feature to be enabled. On Laravel Go, `notificationstest.Held` returns the held notifications with the same `sendAt` and `channels` keys for your own checks.
+
+`Notification::fake` keeps every channel from running, also the one that holds the notification, so send the notification before you fake. The `assertDigestSent` and `assertNoDigestSent` methods need the fake. On Laravel Go, the fake that `notificationtest.New` installs keeps the inbox channel from running too, so install it after you send the notification, as the example above does.
 
 A notification-hours check covers the schedule alone. Check the recipient’s pause separately when testing whether delivery should wait. [Testing a pause](preferences-pausing.md#testing)

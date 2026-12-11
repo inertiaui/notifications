@@ -148,5 +148,77 @@
         "file": "delivery.go",
         "old": "current, ok := c.current(ctx)",
         "new": "current, ok := c.current(r)"
+    },
+    {
+        "name": "a held channel doesn't remember that the notification center has it",
+        "file": "digest.go",
+        "old": "\"in_inbox\":  m.ID != \"\" && prefs.allows(cfg, m.Category, \"inbox\"),",
+        "new": "\"in_inbox\":  false,"
+    },
+    {
+        "name": "the digest sends a notification that a later one with its key replaced",
+        "file": "digest_send.go",
+        "old": "current != nil && (current.superseded || current.read && row.UnlessRead)",
+        "new": "current != nil && current.read && row.UnlessRead"
+    },
+    {
+        "name": "the digest sends a notification that waited for a read after it was read",
+        "file": "digest_send.go",
+        "old": "current.superseded || current.read && row.UnlessRead",
+        "new": "current.superseded"
+    },
+    {
+        "name": "a run takes over a batch that another run holds",
+        "file": "digest_send.go",
+        "old": "if taken, err := batch().WhereGt(\"lease_until\", clock).Exists(ctx); err != nil || taken {",
+        "new": "if taken, err := batch().WhereGt(\"lease_until\", clock).Exists(ctx); err != nil || false && taken {"
+    },
+    {
+        "name": "hourly digests go out on the hour in UTC",
+        "file": "digest.go",
+        "old": "elapsed := time.Duration(local.Minute())*time.Minute + time.Duration(local.Second())*time.Second",
+        "new": "elapsed := time.Duration(at.UTC().Minute())*time.Minute + time.Duration(local.Second())*time.Second"
+    },
+    {
+        "name": "held mail goes out during the pause",
+        "file": "digest.go",
+        "old": "if until := s.pausedUntil(cfg, at); until != nil {",
+        "new": "if until := s.pausedUntil(cfg, at); false && until != nil {"
+    },
+    {
+        "name": "the key derivation of RFC 8291 uses its info",
+        "file": "webpush.go",
+        "old": "info := \"WebPush: info\\x00\" + string(browser) + string(server)",
+        "new": "info := \"WebPush: info\\x00\" + string(server) + string(browser)"
+    },
+    {
+        "name": "a leased push waits for its lease to end",
+        "file": "pushsend.go",
+        "old": "WhereNotNull(\"payload\").WhereLe(\"due_at\", at).WhereLe(\"lease_until\", at).",
+        "new": "WhereNotNull(\"payload\").WhereLe(\"due_at\", at)."
+    },
+    {
+        "name": "a device whose push service answers 410 is removed",
+        "file": "pushsend.go",
+        "old": "results[i].status != http.StatusNotFound && results[i].status != http.StatusGone {",
+        "new": "results[i].status != http.StatusNotFound {"
+    },
+    {
+        "name": "a device saved again while its push service answers stays",
+        "file": "pushsend.go",
+        "old": "WhereEq(\"revision\", device.Revision).Delete(ctx)",
+        "new": "Delete(ctx)"
+    },
+    {
+        "name": "a quiet notification is not pushed",
+        "file": "pushsend.go",
+        "old": "if err != nil || stored == nil || !stored.message.Push || stored.quiet || stored.throttled ||",
+        "new": "if err != nil || stored == nil || !stored.message.Push || stored.throttled ||"
+    },
+    {
+        "name": "signing in as another user removes the device",
+        "file": "push.go",
+        "old": "if owner != \"\" && len(owners) > 0 && owners[0] == owner {",
+        "new": "if len(owners) > 0 {"
     }
 ]

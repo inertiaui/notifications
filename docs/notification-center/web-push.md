@@ -23,9 +23,13 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     cargo run -- inertia-notifications:vapid --subject=mailto:you@your-app.com
     ```
 
+    ```shell [Laravel Go]
+    laravel inertia-notifications:vapid --subject=mailto:you@your-app.com
+    ```
+
     :::
 
-    Artisan writes the credentials to `.env` and prompts for the contact address if needed. The Laravel Rust command prints the environment assignments to store with your application's secrets.
+    Artisan writes the credentials to `.env` and prompts for the contact address if needed. The Laravel Rust and Laravel Go commands print the environment assignments to store with your application's secrets.
 
 2. Enable push and configure the URL users should open from a notification.
 
@@ -58,9 +62,34 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     let provider = Notifications::<User>::new(center);
     ```
 
+    ```go [Laravel Go]
+    package bootstrap
+
+    import (
+    	notifications "github.com/inertiaui/notifications/go"
+    	laravel "go.laravel.com"
+
+    	"app/models"
+    )
+
+    func Options() laravel.Options {
+    	return laravel.Options{
+    		Packages: []laravel.Package{
+    			notifications.New[models.User](func(cfg *notifications.Config) {
+    				cfg.Push.Enabled = true
+    			}),
+    		},
+
+    		// ...
+    	}
+    }
+    ```
+
     :::
 
-3. Register the provider and create the device tables. Publish and run the package migrations in Laravel PHP. In Laravel Rust, register the prepared provider and run `cargo run -- migrate`, which runs the package migrations with yours.
+    On Laravel Go, the package reads the keys and the subject from `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`, and every push links to your `APP_URL`.
+
+3. Register the provider and create the device tables. Publish and run the package migrations in Laravel PHP. In Laravel Rust, register the prepared provider and run `cargo run -- migrate`, which runs the package migrations with yours. On Laravel Go, `laravel migrate` runs them with yours too.
 
     ::: code-group
 
@@ -78,9 +107,13 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     })
     ```
 
+    ```shell [Laravel Go]
+    laravel migrate
+    ```
+
     :::
 
-    For UUID and ULID recipients, choose the matching column type in the PHP migration. The Rust provider stores recipient IDs as strings. See [Run the Migration](/notification-center/setup#run-the-migration).
+    For UUID and ULID recipients, choose the matching column type in the PHP migration. The Rust provider and the Laravel Go package store recipient IDs as strings. See [Run the Migration](/notification-center/setup#run-the-migration).
 
 4. Mark the inbox message for push delivery. Send `InvoicePaid` through the [inbox notification channel](/notification-center/sending-notifications).
 
@@ -133,6 +166,35 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     }
     ```
 
+    ```go [Laravel Go]
+    package notifications
+
+    import (
+    	"fmt"
+
+    	notifications "github.com/inertiaui/notifications/go"
+    	"go.laravel.com/notification"
+
+    	"app/models"
+    )
+
+    type InvoicePaid struct {
+    	Invoice models.Invoice
+    }
+
+    func (n InvoicePaid) Messages(user *models.User) (notification.Messages, error) {
+    	return notification.Messages{
+    		Channels: []any{notifications.Message{
+    			Title:    "Invoice :number paid",
+    			Replace:  map[string]any{"number": n.Invoice.Number},
+    			URL:      fmt.Sprintf("/invoices/%d", n.Invoice.ID),
+    			Category: "billing",
+    			Push:     true,
+    		}},
+    	}, nil
+    }
+    ```
+
     :::
 
 5. Check the credentials and device storage before subscribing a browser.
@@ -145,6 +207,10 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
 
     ```shell [Laravel Rust]
     cargo run -- inertia-notifications:check-push
+    ```
+
+    ```shell [Laravel Go]
+    laravel inertia-notifications:check-push
     ```
 
     :::
@@ -164,9 +230,13 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     cargo run -- inertia-notifications:test-push user 1
     ```
 
+    ```shell [Laravel Go]
+    laravel inertia-notifications:test-push 1
+    ```
+
     :::
 
-8. Send the queued pushes. Run a queue worker in Laravel PHP. In Laravel Rust, schedule the `send-pushes` command, which sends up to 100 due pushes per run.
+8. Send the queued pushes. Run a queue worker in Laravel PHP. In Laravel Rust, schedule the `send-pushes` command, which sends up to 100 due pushes per run. On Laravel Go, the package schedules the same command every minute, so run the scheduler.
 
     ::: code-group
 
@@ -181,6 +251,11 @@ An open tab can also show [desktop notifications](/notification-center/browser-a
     .with_schedule(|schedule, _| {
         schedule.command("inertia-notifications:send-pushes").every_minute();
     })
+    ```
+
+    ```shell [Laravel Go]
+    # On your server, run schedule:run from cron every minute instead.
+    laravel schedule:work
     ```
 
     :::
@@ -205,10 +280,10 @@ Turning push off removes the subscription from the server first, then from the b
 
 Users can remove a lost phone or laptop from the list of [other devices](/preferences/component#other-devices). To manage the same subscriptions on the server, use the device ID within the signed-in recipient’s account.
 
-| Operation | Laravel PHP | Laravel Rust |
-| --- | --- | --- |
-| List devices | `$user->pushDevices` | `push.devices(&recipient.owner(), current_hash).await?` |
-| Remove a device | `Push::removeDevice($user, $deviceId)` | `push.remove_device(&recipient.owner(), device_id).await?` |
+| Operation | Laravel PHP | Laravel Rust | Laravel Go |
+| --- | --- | --- | --- |
+| List devices | `$user->pushDevices` | `push.devices(&recipient.owner(), current_hash).await?` | `notifications.PushDevicesOf(r, &user)` |
+| Remove a device | `Push::removeDevice($user, $deviceId)` | `push.remove_device(&recipient.owner(), device_id).await?` | `notifications.RemovePushDevice(r, &user, deviceID)` |
 
 ### Opening a Push
 
@@ -216,7 +291,7 @@ Clicking a push focuses an open tab of your application and visits the notificat
 
 ### Shared Computers
 
-Forget the previous account’s subscription when a user logs out or another user signs in on the same browser. Laravel PHP handles this through its login and logout events. In Laravel Rust, extract `PushDevice` in the handlers that change the session, then return the normal redirect or response through `after_login` or `after_logout`. A failed sign-in leaves the device with its current account.
+Forget the previous account’s subscription when a user logs out or another user signs in on the same browser. Laravel PHP handles this through its login and logout events. In Laravel Rust, extract `PushDevice` in the handlers that change the session, then return the normal redirect or response through `after_login` or `after_logout`. On Laravel Go, the package's middleware in the `web` group handles it, so your login and logout handlers need no changes. A failed sign-in leaves the device with its current account.
 
 ::: code-group
 
@@ -251,6 +326,28 @@ async fn logout(auth: Auth<User>, device: PushDevice) -> laravel::Result<Respons
 }
 ```
 
+```go [Laravel Go]
+# import (
+# 	"go.laravel.com/auth"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+# func _(r *web.Request, user models.User) error {
+// The package's middleware checks the current browser's subscription after the request.
+if err := auth.Login(r, &user, false); err != nil {
+	return err
+}
+
+// In the logout handler, the middleware forgets that subscription.
+if err := auth.Logout(r); err != nil {
+	return err
+}
+# 	return nil
+# }
+```
+
 :::
 
 ## How It Works
@@ -267,11 +364,11 @@ The package removes a device once its push service says that it no longer exists
 
 ## Sending Pushes
 
-Call `push` on the inbox message to notify each subscribed device. You can delay the push to give the recipient time to read the notification in the application.
+Call `push` on the inbox message to notify each subscribed device. On Laravel Go, set the message's `Push` field. You can delay the push to give the recipient time to read the notification in the application.
 
 ### What a Push Shows
 
-A push shows the title and body of the inbox message. Set the recipient’s locale and translations when sending localized content. Its icon is the avatar of the message's actor when that is an absolute URL, or else the [`icon` option](#configuration). The package shortens a long body first, and then the title, so the push fits in the 4 KB that every push service accepts:
+A push shows the title and body of the inbox message. Set the recipient’s locale and translations when sending localized content. On Laravel Go, the `cfg.Translate` function translates the push with the context that sends the notification. Its icon is the avatar of the message's actor when that is an absolute URL, or else the [`icon` option](#configuration). The package shortens a long body first, and then the title, so the push fits in the 4 KB that every push service accepts:
 
 ::: code-group
 
@@ -303,6 +400,34 @@ let message = InboxMessage::new("Invoice :number paid")
 center.notify(&recipient, "InvoicePaid", &message).await?;
 ```
 
+```go [Laravel Go]
+# import (
+# 	"fmt"
+#
+# 	notifications "github.com/inertiaui/notifications/go"
+#
+# 	"app/models"
+# )
+#
+# func _(invoice models.Invoice, customer models.User) {
+// In the Messages method of an InvoicePaid notification
+message := notifications.Message{
+	Title:   "Invoice :number paid",
+	Replace: map[string]any{"number": invoice.Number},
+	Body:    "Paid by card.",
+	URL:     fmt.Sprintf("/invoices/%d", invoice.ID),
+	Actor: &notifications.Actor{
+		Key:    fmt.Sprint(customer.ID),
+		Name:   customer.Name,
+		Avatar: customer.AvatarURL,
+	},
+	Category: "billing",
+	Push:     true,
+}
+# 	_ = message
+# }
+```
+
 :::
 
 Each push has the tag of its notification. A notification that [collapses](/notification-center/sending-notifications#collapsing-notifications) into an earlier one has the same tag, so the device replaces the push it showed before. An open page closes the push of a notification that it already showed as a toast. Safari may show a push without running the service worker, so it may keep such a push until the user reads the notification.
@@ -331,9 +456,31 @@ let message = InboxMessage::new(format!("Invoice {} paid", invoice.number))
 center.notify(&recipient, "InvoicePaid", &message).await?;
 ```
 
+```go [Laravel Go]
+# import (
+# 	"time"
+#
+# 	notifications "github.com/inertiaui/notifications/go"
+#
+# 	"app/models"
+# )
+#
+# func _(invoice models.Invoice) {
+// In the Messages method of an InvoicePaid notification
+message := notifications.Message{
+	Title:            "Invoice :number paid",
+	Replace:          map[string]any{"number": invoice.Number},
+	Push:             true,
+	UnlessReadWithin: 10 * time.Minute,
+	WaitingChannels:  []string{"push"},
+}
+# 	_ = message
+# }
+```
+
 :::
 
-The package stores the notification right away, and the job that sends the push waits ten minutes. The job drops the push once the user read, archived, or deleted the notification in the meantime. The inbox item is available throughout the waiting period. A PHP notification can use this delay independently of `ShouldQueue` or the `InteractsWithInbox` trait.
+The package stores the notification right away, and sends the push ten minutes later. On Laravel PHP, the job that sends the push waits that long. On Laravel Rust and Laravel Go, the push waits in the `inertiaui_push_jobs` table for the first run of the `send-pushes` command after those ten minutes. The package drops the push once the user read, archived, or deleted the notification in the meantime. The inbox item is available throughout the waiting period. A PHP notification can use this delay independently of `ShouldQueue` or the `InteractsWithInbox` trait.
 
 > [!WARNING] The sync connection
 > The PHP `sync` queue connection ignores delays, so it sends a waiting push right away. Set the [`connection` option](#configuration) to a queue that a worker runs.
@@ -378,9 +525,13 @@ php artisan inertia-notifications:vapid --force
 cargo run -- inertia-notifications:vapid --subject=mailto:you@your-app.com
 ```
 
+```shell [Laravel Go]
+laravel inertia-notifications:vapid --subject=mailto:you@your-app.com
+```
+
 :::
 
-Reload the application and worker with the same credentials. Artisan replaces the existing entries when you pass `--force`. The Laravel Rust command prints the assignments for your secret configuration.
+Reload the application and worker with the same credentials. Artisan replaces the existing entries when you pass `--force`. The Laravel Rust and Laravel Go commands print the assignments for your secret configuration.
 
 The package skips the devices of the previous keys. Each of them gets pushes again once its user opens your application on it, as the page then subscribes the device with the new keys. The `check-push` command counts the devices that still wait for this.
 
@@ -390,15 +541,15 @@ Use the same keys in every environment that sends to the same devices, such as e
 
 Configure the public identity, delivery lifetime, host allowlist, and fallback icon when you enable push.
 
-| Setting | Laravel PHP | Laravel Rust |
-| --- | --- | --- |
-| Enable delivery | Set `push.enabled` to `true`. | Pass `PushConfig` and the device-cookie secret to `center.with_push(...)`. |
-| VAPID identity | Set `public_key`, `private_key`, and `subject` in the `push` config. The defaults read `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. | `PushConfig::new(public_key, private_key, subject)` validates the pair and subject. |
-| Time to live | `push.ttl` defaults to 86,400 seconds. | `PushConfig.ttl` has the same one-day default. |
-| Push services | `push.hosts` lists the allowed services. | `PushConfig.hosts` lists the allowed services. |
-| Fallback icon | `push.icon` accepts an absolute URL. | Set `PushConfig.icon` to an absolute URL. |
-| Subscription storage | `push.table` defaults to `push_subscriptions`. Choose the name before migrating. | The package migrations create `inertiaui_push_devices` on the application's default connection. |
-| Worker | `push.connection` and `push.queue` default to the application’s queue connection and queue. | Schedule the `inertia-notifications:send-pushes` command every minute. |
+| Setting | Laravel PHP | Laravel Rust | Laravel Go |
+| --- | --- | --- | --- |
+| Enable delivery | Set `push.enabled` to `true`. | Pass `PushConfig` and the device-cookie secret to `center.with_push(...)`. | Set `cfg.Push.Enabled` to `true`. The `web` group encrypts the device cookie with your `APP_KEY`. |
+| VAPID identity | Set `public_key`, `private_key`, and `subject` in the `push` config. The defaults read `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. | `PushConfig::new(public_key, private_key, subject)` validates the pair and subject. | `cfg.Push.PublicKey`, `PrivateKey`, and `Subject` default to `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. The package validates the pair and subject. |
+| Time to live | `push.ttl` defaults to 86,400 seconds. | `PushConfig.ttl` has the same one-day default. | `cfg.Push.TTL` has the same one-day default. |
+| Push services | `push.hosts` lists the allowed services. | `PushConfig.hosts` lists the allowed services. | `cfg.Push.Hosts` lists the allowed services. |
+| Fallback icon | `push.icon` accepts an absolute URL. | Set `PushConfig.icon` to an absolute URL. | Set `cfg.Push.Icon` to an absolute URL. |
+| Subscription storage | `push.table` defaults to `push_subscriptions`. Choose the name before migrating. | The package migrations create `inertiaui_push_devices` on the application's default connection. | The package migrations create `inertiaui_push_devices` on the application's default connection. |
+| Worker | `push.connection` and `push.queue` default to the application’s queue connection and queue. | Schedule the `inertia-notifications:send-pushes` command every minute. | The package schedules the `inertia-notifications:send-pushes` command every minute. |
 
 The `hosts` option lists the push services of Chrome, Firefox, Safari, and Edge: `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, and `*.notify.windows.com`.
 
@@ -430,12 +581,24 @@ center.config.preferences.channels.insert(
 );
 ```
 
+```go [Laravel Go]
+# import notifications "github.com/inertiaui/notifications/go"
+#
+# func _(cfg *notifications.Config) {
+cfg.Preferences.Channels = append(cfg.Preferences.Channels, notifications.PreferenceChannel{
+	Key:   "push",
+	Label: "On your devices",
+	Via:   []string{"push"},
+})
+# }
+```
+
 :::
 
 A category that lists its own `channels` without that channel has no **Push** switch, and its pushes always send, like those of any channel that a category does not offer.
 
 > [!WARNING] Missing keys
-> Configure both keys and a contact address before enabling push. Invalid credentials stop the PHP shared prop from loading on signed-in pages and cause `PushConfig::new` to return an error in Rust.
+> Configure both keys and a contact address before enabling push. Invalid credentials stop the PHP shared prop from loading on signed-in pages and cause `PushConfig::new` to return an error in Rust. On Laravel Go, the application doesn't start, since the package's `Register` returns the error.
 
 ## Testing
 
@@ -501,11 +664,53 @@ assert_eq!(results.len(), 1);
 assert!(results[0].delivered());
 ```
 
+```go [Laravel Go]
+package feature_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/inertiaui/notifications/go/notificationstest"
+	"go.laravel.com/model"
+
+	"app/database/factories"
+	"app/models"
+	"app/tests"
+)
+
+func TestThePaidInvoiceIsPushedToTheCustomer(t *testing.T) {
+	client := tests.New(t)
+	pushes := notificationstest.FakePush(t, client)
+
+	customer := client.Create(factories.User)
+	notificationstest.CreatePushDevice(t, client.Context(), &customer)
+
+	invoice := models.Invoice{UserID: customer.ID, Number: "INV-7"}
+	if err := model.Create(client.Context(), &invoice); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Post(fmt.Sprintf("/invoices/%d/pay", invoice.ID), nil).AssertRedirectBack()
+
+	pushes.AssertPushed(&customer, "Invoice INV-7 paid")
+	pushes.AssertNotPushed(&customer, "Payment failed")
+
+	pushed := pushes.Pushed(&customer)
+	if len(pushed) != 1 || !strings.HasSuffix(pushed[0]["navigate"].(string), "/open") {
+		t.Errorf("got %v, want one push that opens the notification", pushed)
+	}
+}
+```
+
 :::
 
 Use `PushTransport` to inspect the encrypted request, the returned inbox item to assert on the title and body, and `deliver_due` to check whether the device accepted it. Delayed jobs become eligible for delivery at their scheduled time.
 
 In PHP, `InteractsWithNotificationCenter::fakePush()` supplies test VAPID credentials when needed. Its recorder exposes the plaintext notification, the subscription ID and the whole payload through `recordedPushes()`.
+
+On Laravel Go, `notificationstest.FakePush` records the pushes of the application that the test client drives instead of sending them, and `notificationstest.CreatePushDevice` gives a user a device. It needs `cfg.Push.Enabled`, and the package generates VAPID keys in the testing environment when none are configured. `Pushed` returns the notification of each push, with fields such as `title`, `body`, `navigate`, `tag`, `icon`, and `device`. To inspect the encrypted requests instead, set `cfg.Push.Transport` to your own `notifications.PushTransport`.
 
 | PHP assertion | Passes when |
 | --- | --- |
@@ -513,7 +718,9 @@ In PHP, `InteractsWithNotificationCenter::fakePush()` supplies test VAPID creden
 | `assertNotPushed($notifiable, $callback)` | No matching push reached any of the model’s devices. |
 | `assertNothingPushed()` | No push reached any device. |
 
-The PHP fake runs jobs on the `sync` connection, which sends delayed pushes immediately. With `Queue::fake()`, the job stays in the fake queue until your test runs it.
+The `Pushes` that `FakePush` returns on Laravel Go has the same assertions as methods, such as `pushes.AssertNothingPushed()`. They take a title in place of a callback.
+
+The PHP fake runs jobs on the `sync` connection, which sends delayed pushes immediately. With `Queue::fake()`, the job stays in the fake queue until your test runs it. While the Laravel Go fake records, a push goes out as soon as its notification is stored, also one that waits for a read.
 
 ## Troubleshooting
 
@@ -540,7 +747,7 @@ Start with the configuration check and a test push to one recipient, as shown in
 | `test-push` shows "Not sent: The push service [...] is not in the [inertia-notifications.push.hosts] config." | The device subscribed before its push service left the `hosts` option. | Add the host to the `hosts` option again, or let the user turn push on in a browser whose push service the option lists. |
 | `test-push` shows "Not sent" with a connection error, such as `Could not resolve host`. | Your server could not reach the push service. | Allow your server to make outgoing HTTPS requests to the push services of the [`hosts` option](#configuration). |
 | Push services accept the test push, but nothing shows. | The operating system silences the browser, such as with Focus or Do Not Disturb. | Allow notifications for the browser in the system settings. |
-| Pushes arrive late, or only after a deploy. | No queue worker runs the jobs. | Start the configured queue worker in Laravel PHP, or schedule the `inertia-notifications:send-pushes` command in Laravel Rust. |
-| No notification is pushed. | The message did not request push or did not reach the inbox. | Send the message through the inbox and call `push` on it. |
+| Pushes arrive late, or only after a deploy. | No queue worker runs the jobs. | Start the configured queue worker in Laravel PHP, schedule the `inertia-notifications:send-pushes` command in Laravel Rust, or run the scheduler in Laravel Go. |
+| No notification is pushed. | The message did not request push or did not reach the inbox. | Send the message through the inbox and call `push` on it, or set its `Push` field in Laravel Go. |
 | A notification arrives without a push. | It arrived outside the notification hours, during a pause, over its throttle, or after the user read it. | Nothing. See [Notification Hours, Pausing, and Throttling](#notification-hours-pausing-and-throttling). |
 | A category is never pushed to a user. | The user turned the notification center off for the category, or for every category. | Nothing. A push [needs the notification center](#how-it-works). |

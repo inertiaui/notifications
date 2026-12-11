@@ -74,6 +74,10 @@ func (c *center) shared(ctx context.Context) (any, error) {
 	if c.config.BroadcastAnnouncements {
 		announcements = AnnouncementsChannel
 	}
+	push, err := c.pushState(ctx, to)
+	if err != nil {
+		return nil, err
+	}
 
 	return append(ordered{
 		{"url", c.config.Prefix},
@@ -85,7 +89,7 @@ func (c *center) shared(ctx context.Context) (any, error) {
 		{"categoryFilter", emptyAsList(categories)},
 		{"tabs", emptyAsList(tabs)},
 		{"pause", c.pauseState(ctx, prefs)},
-		{"push", nil},
+		{"push", push},
 	}, counts.fields()...), nil
 }
 

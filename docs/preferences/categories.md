@@ -221,7 +221,7 @@ func (n PaymentFailed) Messages(user *models.User) (notification.Messages, error
 
 For a PHP notification, `notificationCategory` takes precedence over its `toInbox` message. Read the selected key with `NotificationPreferences::category($notifiable, $notification)`. In a Rust mail job, call `center.delivery_decision` with that message and its delivery ID. Send mail on `Send`. A `Disabled` decision skips the channel, and `Held` means the digest queue already has the message. [Routing digest channels](/preferences/digests#which-channels-wait)
 
-In Laravel Go, call `notifications.Decide` with that message and the channel name, such as `mail`, before you send the mail. Send it only on `notifications.DecisionSend`. A `notifications.DecisionDisabled` decision skips the channel.
+In Laravel Go, call `notifications.Decide` with that message and the channel name, such as `mail`, before you send the mail. Send it only on `notifications.DecisionSend`. A `notifications.DecisionDisabled` decision skips the channel, and `notifications.DecisionHeld` means the digest already holds the message.
 
 > [!WARNING] Building a PHP inbox message
 > PHP calls the `toInbox` method for each channel to read the category, so keep that method free of side effects.

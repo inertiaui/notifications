@@ -29,6 +29,8 @@ export default defineConfig({
             '**/bootstrap/ssr/**',
             '**/public/build*/**',
             '**/storage/framework/views/**',
+            // Go templates, which aren't valid HTML.
+            'go/views/**',
         ],
     },
     lint: {

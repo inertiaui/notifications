@@ -112,6 +112,24 @@ type Config struct {
 	// Preferences are the categories and channels that users turn on and off on their settings
 	// page.
 	Preferences Preferences
+
+	// DigestInboxURL is the page with every notification, such as "/notifications", which the
+	// digest mail's button opens. Empty leaves the button out.
+	DigestInboxURL string
+	// DigestPreferencesURL is the page where users change their preferences, which the digest
+	// mail's footer links to. Empty leaves the link out.
+	DigestPreferencesURL string
+	// DigestMail changes the digest mail of a user, a *U of the package's user type, before it's
+	// sent, such as its subject, its links or its views.
+	DigestMail func(ctx context.Context, user any, mail *DigestMail) error
+	// DigestMessage returns the digest message of a channel other than mail that digests hold,
+	// such as an sms.Text for "sms", with the user's held notifications, oldest first. The digest
+	// sends it in the Channels of its messages.
+	DigestMessage func(ctx context.Context, user any, channel string, items []DigestItem) (any, error)
+
+	// Push sends notifications to the devices of their recipients with Web Push, once it's
+	// enabled.
+	Push PushConfig
 }
 
 // Tab is a custom tab of the notification center that lists the notifications of a category, or
@@ -157,6 +175,7 @@ func DefaultConfig() Config {
 		Actions:     []string{"snooze", "archive", "mute"},
 		Selectable:  true,
 		Preferences: DefaultPreferences(),
+		Push:        defaultPush(),
 	}
 }
 
@@ -205,6 +224,9 @@ func (c Config) validate() error {
 			return fmt.Errorf("notifications: the throttle of %q needs a Limit of at least 1 and a Per of at least a second", category)
 		}
 	}
+	if err := c.Push.validate(); err != nil {
+		return err
+	}
 
 	return c.Preferences.validate()
 }
@@ -236,7 +258,7 @@ func scalar(value any) bool {
 
 // Package is the Inertia Notifications package for users of type U, such as models.User. Make it
 // with New.
-type Package[U any] struct {
+type Package[U auth.Authenticatable] struct {
 	configure []func(cfg *Config)
 }
 
@@ -254,7 +276,7 @@ type Package[U any] struct {
 // A user's notifications are stored under the model's morph name and ID. A user model with an
 // InboxRoute method, which returns a [Route], scopes its notification center to a team or
 // tenant and lists the announcement audiences it belongs to.
-func New[U any](configure ...func(cfg *Config)) *Package[U] {
+func New[U auth.Authenticatable](configure ...func(cfg *Config)) *Package[U] {
 	return &Package[U]{configure: configure}
 }
 
@@ -262,12 +284,16 @@ func New[U any](configure ...func(cfg *Config)) *Package[U] {
 // notification channel, broadcast channel and console commands.
 func (p *Package[U]) Register(app *laravel.Registrar) error {
 	cfg := DefaultConfig()
+	pushFromEnv(&cfg, app.Env())
 	for _, change := range p.configure {
 		change(&cfg)
 	}
 	cfg.Prefix = strings.TrimRight(cfg.Prefix, "/")
 	if cfg.Prefix == "" {
 		cfg.Prefix = "/"
+	}
+	if err := pushForTests(&cfg, app.Config()); err != nil {
+		return err
 	}
 	if err := cfg.validate(); err != nil {
 		return err
@@ -301,6 +327,20 @@ func (p *Package[U]) Register(app *laravel.Registrar) error {
 		}
 
 		return recipient{}, fmt.Errorf("notifications: the notification center's users are a *%s, not a %T", typeName[U](), user)
+	}
+	c.userOf = func(ctx context.Context, to recipient) (context.Context, any, error) {
+		if to.kind != c.kind {
+			return ctx, nil, fmt.Errorf("notifications: the recipient %s isn't a %s", to.channel(), c.kind)
+		}
+		user, err := model.Find[U](ctx, to.id)
+		if err != nil {
+			return ctx, nil, err
+		}
+
+		return auth.WithUser(ctx, &user), &user, nil
+	}
+	if err := registerDigests[U](app, c); err != nil {
+		return err
 	}
 
 	c.dispatch = func(ctx context.Context, user any, e preferenceEvent) error {
@@ -344,10 +384,10 @@ func (p *Package[U]) Register(app *laravel.Registrar) error {
 
 		return deliveryRoute{Kind: to.kind, ID: to.id, Context: to.context}
 	}, c.send))
-	app.Commands(&unsnoozeCommand{}, &pruneCommand{})
+	app.Commands(&unsnoozeCommand{}, &pruneCommand{}, &sendDigestsCommand{})
 	app.Schedule(scheduleCommands)
 
-	return nil
+	return c.registerPush(app)
 }
 
 func typeName[U any]() string {
@@ -366,11 +406,22 @@ type center struct {
 	current func(ctx context.Context) (recipient, bool)
 	// recipientOf returns the recipient of a user, which may be a U or a *U.
 	recipientOf func(user any) (recipient, error)
+	// userOf loads the user of a recipient from the database, as a *U, and returns ctx with them as
+	// its signed-in user, for work outside their requests. A deleted user gives an error that
+	// db.IsNotFound reports.
+	userOf func(ctx context.Context, to recipient) (context.Context, any, error)
+	// sendDigest sends a user that userOf loaded the Digest of a channel, with its mail or message.
+	sendDigest func(ctx context.Context, user any, channel string, items []DigestItem, message any) error
+	// digestLease is how long a run of the digest command claims a batch before another run may
+	// take it over, unless the run extends it.
+	digestLease time.Duration
 	// toasts records the toasts the application delivers while a test records them.
 	toasts *recording.Toasts
 	// dispatch dispatches the event of a preference change for a user, which may be a U, a *U,
 	// or nil for the signed-in user.
 	dispatch func(ctx context.Context, user any, e preferenceEvent) error
+	// push sends the pushes, or is nil while push is off.
+	push *pusher
 }
 
 // centerOf returns the notification center of ctx's application. It panics when the application

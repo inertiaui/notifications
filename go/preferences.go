@@ -26,9 +26,9 @@ const (
 	Instant Frequency = "instant"
 	// Hourly sends a digest at the start of each hour in the recipient's timezone.
 	Hourly Frequency = "hourly"
-	// Daily sends a digest each day.
+	// Daily sends a digest each day at Preferences.DigestTime in the recipient's timezone.
 	Daily Frequency = "daily"
-	// Weekly sends a digest each week.
+	// Weekly sends a digest each week on Preferences.DigestWeekday at Preferences.DigestTime.
 	Weekly Frequency = "weekly"
 )
 
@@ -49,6 +49,11 @@ type Preferences struct {
 	// Frequencies are the digest frequencies users may choose besides Instant. Defaults to
 	// Hourly, Daily and Weekly.
 	Frequencies []Frequency
+	// DigestTime is the time of day, in each recipient's timezone, when daily and weekly digests
+	// go out, such as "08:00". Defaults to "08:00".
+	DigestTime string
+	// DigestWeekday is the day when weekly digests go out. Defaults to time.Monday.
+	DigestWeekday time.Weekday
 	// Timezone is the timezone of users who haven't saved one. Defaults to UTC.
 	Timezone *time.Location
 	// NotificationHours lets users choose the hours of each day when notifications reach them.
@@ -129,6 +134,8 @@ func DefaultPreferences() Preferences {
 		},
 		DigestChannels: []string{"mail"},
 		Frequencies:    []Frequency{Hourly, Daily, Weekly},
+		DigestTime:     "08:00",
+		DigestWeekday:  time.Monday,
 		Timezone:       time.UTC,
 		Pause:          PauseMenu{Presets: []any{30, 60, 120, "tomorrow"}},
 	}
@@ -149,6 +156,12 @@ func (p Preferences) validate() error {
 		if !slices.Contains([]Frequency{Hourly, Daily, Weekly}, frequency) {
 			return fmt.Errorf("notifications: the frequency %q isn't hourly, daily or weekly", frequency)
 		}
+	}
+	if _, ok := clock(cmp.Or(p.DigestTime, "08:00")); !ok {
+		return fmt.Errorf("notifications: the DigestTime %q isn't a time of day such as 08:00", p.DigestTime)
+	}
+	if p.DigestWeekday < time.Sunday || p.DigestWeekday > time.Saturday {
+		return fmt.Errorf("notifications: the DigestWeekday %d isn't a day of the week", p.DigestWeekday)
 	}
 	for _, category := range p.Categories {
 		if category.Key == "" || category.Key == "*" {
@@ -642,10 +655,16 @@ func (c *center) preferencesOf(ctx context.Context, owner string) (storedPrefere
 	return stored, nil
 }
 
-// changePreferences changes an owner's preferences in a write transaction and returns them.
+// changePreferences changes an owner's preferences in a write transaction, moves their held
+// digest notifications to match, and returns the preferences.
 func (c *center) changePreferences(ctx context.Context, owner string, change func(s *storedPreferences) error) (storedPreferences, error) {
 	return writeValue(ctx, func(ctx context.Context) (storedPreferences, error) {
 		stored, err := c.preferencesOf(ctx, owner)
+		if err != nil {
+			return stored, err
+		}
+		// The change edits the maps in place, so the earlier preferences are read again.
+		before, err := c.preferencesOf(ctx, owner)
 		if err != nil {
 			return stored, err
 		}
@@ -658,8 +677,11 @@ func (c *center) changePreferences(ctx context.Context, owner string, change fun
 		}
 		_, err = db.Table("inertia_notification_preferences").Upsert(ctx,
 			[]db.Values{{"owner": owner, "settings": string(settings)}}, []string{"owner"}, []string{"settings"})
+		if err != nil {
+			return stored, err
+		}
 
-		return stored, err
+		return stored, c.reschedule(ctx, owner, before, stored)
 	})
 }
 

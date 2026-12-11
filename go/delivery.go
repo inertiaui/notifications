@@ -28,6 +28,10 @@ const (
 	// DecisionDisabled skips the channel: the recipient turned it off for the category, muted the
 	// thread, already read the notification, or already has it under its once key.
 	DecisionDisabled Decision = "disabled"
+	// DecisionHeld holds the notification for a digest, so don't send it now: the recipient
+	// receives its category in a digest, or it arrived outside their notification hours or during
+	// their pause. The inertia-notifications:send-digests command sends it with their next digest.
+	DecisionHeld Decision = "held"
 )
 
 // send is the inbox channel's send function. It stores the message in the recipient's
@@ -113,7 +117,8 @@ func (c *center) deliver(ctx context.Context, to recipient, id string, m Message
 			return nil, nil
 		}
 
-		return &outcome.item, nil
+		// A replay queues the push that a failed earlier attempt didn't.
+		return &outcome.item, c.queuePush(ctx, to, id, prefs, s, outcome.item)
 	}
 	if outcome.throttled {
 		return &outcome.item, nil
@@ -139,7 +144,7 @@ func (c *center) deliver(ctx context.Context, to recipient, id string, m Message
 		c.broadcast(ctx, to.channel(), "inertiaui.inbox.arrived", payload)
 	}
 
-	return &outcome.item, nil
+	return &outcome.item, c.queuePush(ctx, to, id, prefs, s, outcome.item)
 }
 
 // requestOf returns the request that ctx belongs to when the recipient is its signed-in user, so
@@ -239,12 +244,16 @@ func (c *center) changed(ctx context.Context, to recipient, s scope, change any)
 //
 //	decision, err := notifications.Decide(r, &user, message, "mail")
 //
-// It applies the user's preferences for the channel and the thread they muted. With a Key or
-// Once, it claims the key as the inbox delivery does, so each channel sends a once notification
-// at most once. For a channel in the message's WaitingChannels, call Decide from a job that you
-// queue with a delay of UnlessReadWithin: it skips the channel once the user read the
-// notification. With a Key, a Once key or a waiting channel, set the message's ID, such as to
-// str.UUID(), so the inbox delivery and Decide share it.
+// It applies the user's preferences for the channel and the thread they muted. A channel in
+// Preferences.DigestChannels waits while the user receives the category in a digest, outside
+// their notification hours, and during their pause: Decide stores the message for the user's
+// next digest and returns DecisionHeld, and the inertia-notifications:send-digests command sends
+// the digest. With a Key or Once, it claims the key as the inbox delivery does, so each channel
+// sends a once notification at most once. For a channel in the message's WaitingChannels, call
+// Decide from a job that you queue with a delay of UnlessReadWithin: it skips the channel once the
+// user read the notification. Set the message's ID, such as to str.UUID(), so the inbox delivery
+// and Decide share it. It's required with a Key, a Once key or a waiting channel, and a digest
+// needs it to leave out a notification that was retracted since.
 //
 // Decide expects the message to reach the notification center too, as it does when the
 // notification's Channels hold it.
@@ -262,8 +271,8 @@ func (c *center) decide(ctx context.Context, to recipient, m Message, channel st
 	if err := m.Validate(); err != nil {
 		return "", err
 	}
-	if channel == "inbox" || channel == ChannelName {
-		return "", errors.New("notifications: the inbox channel decides for itself")
+	if channel == "inbox" || channel == ChannelName || channel == "push" {
+		return "", errors.New("notifications: the inbox channel decides for itself and for its push")
 	}
 	owner := to.owner()
 	if threadMuted, err := c.threadMuted(ctx, owner, m); err != nil || threadMuted {
@@ -281,7 +290,7 @@ func (c *center) decide(ctx context.Context, to recipient, m Message, channel st
 		return DecisionDisabled, nil
 	}
 	if !waits && m.Key == "" && m.Once == "" {
-		return DecisionSend, nil
+		return c.hold(ctx, to, m, channel, waits)
 	}
 
 	id := m.ID
@@ -310,7 +319,7 @@ func (c *center) decide(ctx context.Context, to recipient, m Message, channel st
 		}
 	}
 
-	return DecisionSend, nil
+	return c.hold(ctx, to, m, channel, waits)
 }
 
 // keyConflicts reports whether the owner's row with the message's key belongs to another
@@ -469,8 +478,8 @@ func (a Announcement) Publish(ctx context.Context) (string, error) {
 			return "", errors.New("notifications: announcement actions cannot have a result")
 		}
 	}
-	if m.Key != "" || m.Once != "" || m.Collapse > 0 || m.Mention || m.UnlessReadWithin > 0 || len(m.WaitingChannels) > 0 {
-		return "", errors.New("notifications: announcements cannot use Key, Once, Collapse, Mention or UnlessReadWithin")
+	if m.Key != "" || m.Once != "" || m.Collapse > 0 || m.Mention || m.Push || m.UnlessReadWithin > 0 || len(m.WaitingChannels) > 0 {
+		return "", errors.New("notifications: announcements cannot use Key, Once, Collapse, Mention, Push or UnlessReadWithin")
 	}
 	message, err := marshal(m)
 	if err != nil {

@@ -55,7 +55,7 @@ cfg.Preferences.NotificationHours.Enabled = true
 
 The `NotificationPreferences` component then shows a **Notification hours** row below the categories, with a switch. Each day of the week has its own switch and the **From** and **Until** times of each range, with buttons to add and remove a range. Notification hours start off for every user, and the times are in the [timezone of each user](/preferences/digests#the-timezone-of-each-user). The user of the example above already changed their hours to 08:00-18:00 on weekdays, so the example shows them instead of the hours of the configuration.
 
-Outside notification hours, held email waits for the scheduled digest delivery. Laravel Go doesn't have digests yet, so `notifications.Decide` doesn't hold email there. Connect your mail channel to the digest rules and schedule delivery every minute. [Digest setup](/preferences/digests#setup)
+Outside notification hours, held email waits for the scheduled digest delivery. Connect your mail channel to the digest rules and schedule delivery every minute. On Laravel Go, `notifications.Decide` holds the email and the package schedules the delivery. [Digest setup](/preferences/digests#setup)
 
 ## Configuration
 

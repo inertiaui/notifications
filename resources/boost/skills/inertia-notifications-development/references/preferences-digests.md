@@ -42,11 +42,20 @@ categories.insert("security".into(), Category {
 });
 ```
 
+```go
+// Laravel Go
+cfg.Preferences.Categories = []notifications.Category{
+	{Key: "comments", Label: "Comments", Digest: true},
+	{Key: "reports", Label: "Weekly reports", Channels: []string{"mail"}, Digest: true},
+	{Key: "security", Label: "Security", Locked: true},
+}
+```
+
 The `NotificationPreferences` component then shows a **Frequency** menu for each of these categories, starting at **Instantly**, followed by the [frequencies that you offer](#choosing-the-frequencies), such as **Hourly digest**. Locked categories, and categories without a channel that [digests hold](#which-channels-wait), get no menu. The menu is disabled while the user receives the category on none of those channels.
 
 ### Run the Migration
 
-Store held deliveries before starting the scheduled sender. PHP’s published migrations create `notification_digest_items`. The Laravel Rust service provider registers the migration of `inertia_notification_digests`, which runs with your application's migrations. Register the provider once for the inbox, preferences and digests.
+Store held deliveries before starting the scheduled sender. PHP’s published migrations create `notification_digest_items`. The Laravel Rust service provider registers the migration of `inertia_notification_digests`, which runs with your application's migrations. Register the provider once for the inbox, preferences and digests. The Laravel Go package registers the same migration, so `laravel migrate` creates the table.
 
 **Laravel PHP**
 
@@ -66,12 +75,18 @@ let app = Application::configure().with_providers(|providers| {
 });
 ```
 
+```bash
+# Laravel Go
+# From your Laravel Go application:
+laravel migrate
+```
+
 > [!WARNING] UUID and ULID keys
 > In PHP, notifiable models with UUID or ULID keys need a change to the published `notification_digest_items` migration before you run it, as the [notification center setup](notification-center-setup.md#run-the-migration) describes.
 
 ### Schedule the Command
 
-Run the digest sender every minute so email goes out when each recipient’s local delivery time arrives. Schedule the Artisan command in Laravel PHP. In Laravel Rust, schedule a task that calls `DigestQueue::send_due` and hands each batch to your mail transport.
+Run the digest sender every minute so email goes out when each recipient’s local delivery time arrives. Schedule the Artisan command in Laravel PHP. In Laravel Rust, schedule a task that calls `DigestQueue::send_due` and hands each batch to your mail transport. The Laravel Go package registers the `inertia-notifications:send-digests` command and schedules it every minute itself, so it runs once the application's scheduler runs.
 
 **Laravel PHP**
 
@@ -109,20 +124,28 @@ async fn send_digests(center: Inject<NotificationCenter>) -> laravel::Result<()>
 })
 ```
 
+```bash
+# Laravel Go
+# The package schedules the command every minute. To send the due digests right away:
+laravel inertia-notifications:send-digests
+```
+
 The task uses the center's `PreferenceConfig`, the same as the web process. Give `send_due` a callback that hands each `DigestBatch` to the transport for its `owner` and `channel`. Return `Ok(())` after delivery or durable handoff and `Err(String)` on failure. Failed batches stay queued and appear in `DigestReport::failures`. Use the item IDs for idempotent retries.
+
+The Laravel Go command loads each user with the package's user model and sends them a `notifications.Digest` notification for each channel, through your application's own notification channels. The digest mail goes to the address of the model's `MailAddress` method. A digest that fails stays held for the next run, and the command reports its error. Each run holds a lease on the notifications it sends and renews it while it sends, so two runs on different servers never send the same digest.
 
 ## Configuration
 
 Choose the delivery channels, the frequencies recipients can select and the local time at which daily and weekly digests go out.
 
-| Setting | Laravel PHP (`digests` section) | Laravel Rust (`center.config.preferences`) | Default |
-| --- | --- | --- | --- |
-| Channels eligible for a digest | `channels` | `digest_channels` | Mail |
-| Available frequencies | `frequencies` | `frequencies` | Hourly, daily, weekly |
-| Daily and weekly delivery time | `time` | `digest_time` (`jiff::civil::Time`) | 08:00 local |
-| Weekly delivery day | `weekday` | `digest_weekday` (`jiff::civil::Weekday`) | Monday |
+| Setting | Laravel PHP (`digests` section) | Laravel Rust (`center.config.preferences`) | Laravel Go (`cfg.Preferences`) | Default |
+| --- | --- | --- | --- | --- |
+| Channels eligible for a digest | `channels` | `digest_channels` | `DigestChannels` | Mail |
+| Available frequencies | `frequencies` | `frequencies` | `Frequencies` | Hourly, daily, weekly |
+| Daily and weekly delivery time | `time` | `digest_time` (`jiff::civil::Time`) | `DigestTime` (`"08:00"`) | 08:00 local |
+| Weekly delivery day | `weekday` | `digest_weekday` (`jiff::civil::Weekday`) | `DigestWeekday` (`time.Weekday`) | Monday |
 
-PHP’s `table` option defaults to `notification_digest_items` and must match its migration. The Rust store uses `inertia_notification_digests`. Configure a PHP digest sender with `notification` or pass a Rust sender to `send_due`. Both renderers accept optional inbox and preferences URLs. [Linking to your pages](#linking-to-your-pages)
+PHP’s `table` option defaults to `notification_digest_items` and must match its migration. The Rust store and the Go package use `inertia_notification_digests`. Configure a PHP digest sender with `notification`, pass a Rust sender to `send_due`, or change the Laravel Go mail with `cfg.DigestMail`. Each renderer accepts optional inbox and preferences URLs. [Linking to your pages](#linking-to-your-pages)
 
 ## Which Channels Wait
 
@@ -130,7 +153,9 @@ Choose the channels that users may receive in a digest, such as email. The inbox
 
 For an external Rust channel, call `center.delivery_decision` before sending. Route the inbox through `center.deliver` using the same stable ID. A `Held` decision means the message is queued. A `Send` decision lets the job call its transport.
 
-Both backends apply the user’s channel choices, duplicate suppression and read-delay rules before holding a delivery. PHP’s digest listener obtains the message from `toInbox`. A PHP notification without that method follows its normal delivery path. [Duplicate suppression](notification-center-sending-notifications.md#sending-a-notification-once) · [Waiting for a read](notification-center-sending-notifications.md#waiting-for-a-read)
+On Laravel Go, call `notifications.Decide` before you send an external channel, with the message that the notification center receives and its `ID`. A `notifications.DecisionHeld` decision means the digest holds the message, and `notifications.DecisionSend` lets the job send it. The digest leaves out a retracted notification only when the message has an `ID`.
+
+Every backend applies the user’s channel choices, duplicate suppression and read-delay rules before holding a delivery. PHP’s digest listener obtains the message from `toInbox`. A PHP notification without that method follows its normal delivery path. [Duplicate suppression](notification-center-sending-notifications.md#sending-a-notification-once) · [Waiting for a read](notification-center-sending-notifications.md#waiting-for-a-read)
 
 ## When Digests Are Sent
 
@@ -164,11 +189,16 @@ use inertiaui_notifications::preferences::Frequency;
 preferences.frequencies = vec![Frequency::Daily, Frequency::Weekly];
 ```
 
-Users may always receive a category right away, so the menu starts with **Instantly** whatever you list. The responses of the [preferences endpoint](preferences-custom-forms.md#json-endpoints) list the offered frequencies in their `frequencies` key, such as `["instant", "daily", "weekly"]`, for your own forms. The HTTP endpoint rejects an unoffered frequency with `422`. The PHP programmatic update ignores it, and the Rust store returns `PreferenceError::Invalid`. A user who chose a frequency that you stop offering receives the category right away until they choose another one.
+```go
+// Laravel Go
+cfg.Preferences.Frequencies = []notifications.Frequency{notifications.Daily, notifications.Weekly}
+```
+
+Users may always receive a category right away, so the menu starts with **Instantly** whatever you list. The responses of the [preferences endpoint](preferences-custom-forms.md#json-endpoints) list the offered frequencies in their `frequencies` key, such as `["instant", "daily", "weekly"]`, for your own forms. The HTTP endpoint rejects an unoffered frequency with `422`. The PHP programmatic update ignores it, the Rust store returns `PreferenceError::Invalid`, and Go's `notifications.UpdatePreferences` returns an error. A user who chose a frequency that you stop offering receives the category right away until they choose another one.
 
 ### The Timezone of Each User
 
-The component sends the browser’s timezone when a user changes a frequency or their notification hours. If the time on their profile should take precedence, register a timezone resolver. A PHP resolver receives the model. A Rust resolver receives the `Recipient::owner()` key and returns `Option<TimeZone>` synchronously.
+The component sends the browser’s timezone when a user changes a frequency or their notification hours. If the time on their profile should take precedence, register a timezone resolver. A PHP resolver receives the model. A Rust resolver receives the `Recipient::owner()` key and returns `Option<TimeZone>` synchronously. Laravel Go has no timezone resolver, so save the profile's timezone in the user's preferences instead, as the second example below shows. The component then saves the browser's timezone again with the user's next change of a frequency or their notification hours.
 
 **Laravel PHP**
 
@@ -192,9 +222,9 @@ center.config.preferences.resolve_timezone = Some(Arc::new(move |owner| {
 }));
 ```
 
-An empty resolver result falls back to the saved browser timezone, then to the application default. The Rust fallback is `center.config.preferences.timezone`, initially UTC.
+An empty resolver result falls back to the saved browser timezone, then to the application default. The Rust fallback is `center.config.preferences.timezone`, and the Go fallback is `cfg.Preferences.Timezone`, both initially UTC.
 
-An updated resolver affects future notifications. To move items already queued after a profile edit, PHP offers `Digest::reschedule`. In Rust, leave the resolver unset and persist the profile timezone through `PreferenceStore::update` when it changes. Updating stored preferences reschedules held items when the effective timezone changes.
+An updated resolver affects future notifications. To move items already queued after a profile edit, PHP offers `Digest::reschedule`. In Rust, leave the resolver unset and persist the profile timezone through `PreferenceStore::update` when it changes. On Laravel Go, save it with `notifications.UpdatePreferences`. Updating stored preferences reschedules held items when the effective timezone changes.
 
 **Laravel PHP**
 
@@ -222,6 +252,14 @@ let update = PreferenceUpdate {
 center.preferences_for(&recipient).update(update).await?;
 ```
 
+```go
+// Laravel Go
+// Run this when the profile change commits.
+_, err := notifications.UpdatePreferences(r, &user, notifications.PreferenceChange{
+	Timezone: "Europe/Amsterdam",
+})
+```
+
 ## What the Digest Leaves Out
 
 Delivery checks the recipient’s current preferences and inbox before preparing a digest. It skips these items.
@@ -234,11 +272,11 @@ Reading an item affects its digest only when that channel waits for a read. Upda
 
 ## The Digest Notification
 
-A digest email lists the newest messages first within each category. Its subject includes the total, such as “You have 5 new notifications”. It includes local times, links to the original notifications, and a count for each category when several categories are present. The PHP Blade template also displays actor avatars or initials.
+A digest email lists the newest messages first within each category. Its subject includes the total, such as “You have 5 new notifications”. It includes local times, links to the original notifications, and a count for each category when several categories are present. The PHP Blade template and the Go view also display actor avatars or initials.
 
 ![The digest mail, which leads with 3 in Comments and 2 in Billing, and then lists the comments and the billing notifications under their own headings, each with an avatar or initials and a time](https://inertiaui.com/inertia-notifications/docs/screenshots/digest-mail.png)
 
-Use the default renderer for HTML and plain text. Laravel PHP sends `InertiaUI\Notifications\Notifications\NotificationDigest` and translates its labels through the application’s `lang` JSON files. In Laravel Rust, call `DigestBatch::mail` with the recipient’s preferences and translated `InboxScope`. Fetch the preferences with `center.preferences.get(&batch.owner).await?` and use the same owner for the scope.
+Use the default renderer for HTML and plain text. Laravel PHP sends `InertiaUI\Notifications\Notifications\NotificationDigest` and translates its labels through the application’s `lang` JSON files. In Laravel Rust, call `DigestBatch::mail` with the recipient’s preferences and translated `InboxScope`. Fetch the preferences with `center.preferences.get(&batch.owner).await?` and use the same owner for the scope. Laravel Go sends the `notifications.Digest` notification, whose mail is a `notifications.DigestMail` that the package's `inertia-notifications::mail.digest` views render. Its labels go through `cfg.Translate`, with the recipient as the signed-in user.
 
 ### Linking to Your Pages
 
@@ -270,7 +308,13 @@ let options = DigestMailOptions {
 };
 ```
 
-For links that depend on the recipient’s team, override the PHP notification’s URL methods or construct the Rust mail options inside the send callback.
+```go
+// Laravel Go
+cfg.DigestInboxURL = "/notifications"
+cfg.DigestPreferencesURL = "/settings/notifications"
+```
+
+For links that depend on the recipient’s team, override the PHP notification’s URL methods, construct the Rust mail options inside the send callback, or set the links of each Laravel Go mail in `cfg.DigestMail`, which receives the recipient as a `*models.User`.
 
 **Laravel PHP**
 
@@ -305,11 +349,26 @@ let options = inertiaui_notifications::digest::DigestMailOptions {
 };
 ```
 
-In PHP, select your subclass with the `notification` option. In Rust, pass the recipient-specific options to `batch.mail`.
+```go
+// Laravel Go
+cfg.DigestMail = func(ctx context.Context, user any, mail *notifications.DigestMail) error {
+	team := user.(*models.User).CurrentTeamID
+	if team == nil {
+		return nil
+	}
+
+	mail.InboxURL = fmt.Sprintf("/teams/%d/notifications", *team)
+	mail.PreferencesURL = fmt.Sprintf("/teams/%d/settings/notifications", *team)
+
+	return nil
+}
+```
+
+In PHP, select your subclass with the `notification` option. In Rust, pass the recipient-specific options to `batch.mail`. Laravel Go makes a path in `InboxURL` and `PreferencesURL` an absolute URL of the application, and leaves out a link that isn't `http` or `https`.
 
 ### Changing the Mail
 
-To change how digest messages look, publish the PHP Blade views or render the batch in the Rust delivery callback.
+To change how digest messages look, publish the PHP Blade views, render the batch in the Rust delivery callback, or publish the Go views.
 
 **Laravel PHP**
 
@@ -325,7 +384,12 @@ let mail = batch.mail(&center.config.preferences, &stored, &scope, &options, jif
 // mail.html and mail.text are the two parts to hand to your mail transport.
 ```
 
-The published Blade templates are `resources/views/vendor/inertia-notifications/mail/digest.blade.php` and `digest-text.blade.php`. The Rust renderer returns both bodies in `DigestMail`.
+```bash
+# Laravel Go
+laravel vendor:publish inertia-notifications mail.digest
+```
+
+The published Blade templates are `resources/views/vendor/inertia-notifications/mail/digest.blade.php` and `digest-text.blade.php`. The Rust renderer returns both bodies in `DigestMail`. The published Go views are `resources/views/vendor/inertia-notifications/mail/digest.html` and `digest.txt`, which receive the `notifications.DigestMail` as their data.
 
 Customize the subject while keeping the default message layout.
 
@@ -360,9 +424,22 @@ let noun = if count == 1 { "notification" } else { "notifications" };
 mail.subject = format!("Your Acme digest: {count} {noun}");
 ```
 
-Each section groups the newest messages first and follows the configured order of categories. The PHP view receives translated messages with the avatar, initials and formatted time. A Rust `DigestBatch` carries the stored message data, category and creation time for your renderer.
+```go
+// Laravel Go
+cfg.DigestMail = func(ctx context.Context, user any, mail *notifications.DigestMail) error {
+	noun := "notifications"
+	if mail.Count == 1 {
+		noun = "notification"
+	}
+	mail.Subject = fmt.Sprintf("Your Acme digest: %d %s", mail.Count, noun)
 
-To use your own template, read the messages from each category section. PHP’s `messages('mail')` returns the channel’s messages oldest first in the preferred locale. Rust’s `sections` returns the category label and its messages newest first. In the example, `render_digest_template` is your application’s HTML renderer. Escape notification titles and other user-provided content in your template.
+	return nil
+}
+```
+
+Each section groups the newest messages first and follows the configured order of categories. The PHP view receives translated messages with the avatar, initials and formatted time. A Rust `DigestBatch` carries the stored message data, category and creation time for your renderer. A Go `DigestItem` holds the translated title and body, the absolute URLs, the avatar or initials, and the formatted time.
+
+To use your own template, read the messages from each category section. PHP’s `messages('mail')` returns the channel’s messages oldest first in the preferred locale. Rust’s `sections` returns the category label and its messages newest first. Go's `DigestMail.Sections` holds each category's `Label` and its `Items`, newest first. In the example, `render_digest_template` is your application’s HTML renderer. Escape notification titles and other user-provided content in your template. Go's `html/template` views escape them for you.
 
 **Laravel PHP**
 
@@ -390,4 +467,23 @@ let sections = batch.sections(&center.config.preferences);
 let html = render_digest_template(&sections);
 ```
 
-For another delivery channel, add its preference key to the digest channels and provide a sender. A PHP digest notification can implement `ShouldQueue` and provide channel methods such as `toVonage`. A Rust worker dispatches by `DigestBatch::channel`.
+```go
+// Laravel Go
+// resources/views/mail/acme-digest.html and acme-digest.txt read the mail's .Sections.
+cfg.DigestMail = func(ctx context.Context, user any, mail *notifications.DigestMail) error {
+	mail.Subject = "Your Acme digest"
+	mail.View = "mail.acme-digest"
+	mail.TextView = "mail.acme-digest"
+
+	return nil
+}
+```
+
+For another delivery channel, add its preference key to the digest channels and provide a sender. A PHP digest notification can implement `ShouldQueue` and provide channel methods such as `toVonage`. A Rust worker dispatches by `DigestBatch::channel`. On Laravel Go, return the channel's message from `cfg.DigestMessage`, which receives the channel and its notifications, oldest first:
+
+```go
+cfg.Preferences.DigestChannels = []string{"mail", "sms"}
+cfg.DigestMessage = func(ctx context.Context, user any, channel string, items []notifications.DigestItem) (any, error) {
+	return sms.Text{Body: fmt.Sprintf("You have %d new notifications.", len(items))}, nil
+}
+```

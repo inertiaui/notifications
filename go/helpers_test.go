@@ -33,13 +33,14 @@ import (
 // User receives notifications. Its InboxRoute scopes its notification center to its team, when
 // it has one.
 type User struct {
-	ID        int64     `json:"id"`
-	Name      string    `json:"name"`
-	Email     string    `json:"email"`
-	Password  string    `json:"-"`
-	TeamID    *int64    `json:"team_id"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID            int64     `json:"id"`
+	Name          string    `json:"name"`
+	Email         string    `json:"email"`
+	Password      string    `json:"-"`
+	RememberToken *string   `json:"-"`
+	TeamID        *int64    `json:"team_id"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
 }
 
 func (u User) AuthIdentifier() string {
@@ -90,6 +91,7 @@ func options(routes func(route *routing.Router), configure ...func(cfg *notifica
 					table.String("name")
 					table.String("email")
 					table.String("password")
+					table.String("remember_token").Nullable()
 					table.BigInteger("team_id").Nullable()
 					table.Timestamps()
 				})

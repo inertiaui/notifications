@@ -114,7 +114,68 @@ func migrations() []db.Migration {
 	return []db.Migration{{
 		Name: "2026_12_04_000000_create_inertia_notifications_tables",
 		Run:  createTables,
+	}, {
+		Name: "2026_12_08_000000_create_inertia_notifications_digest_and_push_tables",
+		Run:  createDigestAndPushTables,
 	}}
+}
+
+// createDigestAndPushTables creates the tables of digests and Web Push, the same as the Laravel
+// Rust crate's.
+func createDigestAndPushTables(ctx context.Context) error {
+	err := schema.Create(ctx, "inertia_notification_digests", func(table *schema.Blueprint) {
+		table.ID()
+		table.String("owner")
+		table.String("notification_id")
+		table.String("kind")
+		table.String("category")
+		table.String("channel")
+		table.JSON("data")
+		table.Boolean("unless_read")
+		table.Boolean("in_inbox")
+		table.BigInteger("digest_at")
+		table.BigInteger("send_at")
+		table.BigInteger("created_at")
+		table.String("lease").Nullable()
+		table.BigInteger("lease_until").Nullable()
+		// The default name is longer than the 64 characters MySQL allows.
+		table.Unique("owner", "notification_id", "channel").Name("inertia_notification_digests_delivery_unique")
+		table.Index("send_at", "owner", "channel")
+	})
+	if err != nil {
+		return err
+	}
+
+	err = schema.Create(ctx, "inertiaui_push_devices", func(table *schema.Blueprint) {
+		table.ID()
+		table.String("owner")
+		table.String("endpoint_hash").Unique()
+		table.Text("endpoint")
+		table.Binary("p256dh")
+		table.Binary("auth")
+		table.BigInteger("expires_at").Nullable()
+		table.Text("user_agent").Nullable()
+		table.String("vapid_key")
+		table.BigInteger("updated_at")
+		table.BigInteger("revision").Default(0)
+		table.Index("owner", "updated_at", "id")
+	})
+	if err != nil {
+		return err
+	}
+
+	return schema.Create(ctx, "inertiaui_push_jobs", func(table *schema.Blueprint) {
+		table.ID()
+		table.String("owner")
+		table.String("delivery_id")
+		table.Text("payload").Nullable()
+		table.BigInteger("due_at")
+		table.BigInteger("lease_until").Default(0)
+		table.BigInteger("attempts").Default(0)
+		table.Unique("owner", "delivery_id")
+		table.Index("due_at", "lease_until")
+		table.Foreign("owner", "delivery_id").References("iun_delivery_ids", "owner", "delivery").CascadeOnDelete()
+	})
 }
 
 func createTables(ctx context.Context) error {
