@@ -11,11 +11,15 @@ on:
                 description: 'Laravel Rust crate version from rust/Cargo.toml, such as 0.2.0-beta.1 (tagged rust-v0.2.0-beta.1, leave empty to skip)'
                 required: false
                 type: string
+            module_version:
+                description: 'Laravel Go module version, such as 0.1.0-beta.1 (tagged go/v0.1.0-beta.1, leave empty to skip)'
+                required: false
+                type: string
 
 permissions: {}
 
 jobs:
-    # Checks every version before anything is published, so a bad crate version stops the whole release.
+    # Checks every version before anything is published, so a bad crate or module version stops the whole release.
     check:
         runs-on: ubuntu-latest
         timeout-minutes: 5
@@ -28,6 +32,7 @@ jobs:
         env:
             VERSION: ${{ inputs.version }}
             CRATE_VERSION: ${{ inputs.crate_version }}
+            MODULE_VERSION: ${{ inputs.module_version }}
             GH_TOKEN: ${{ github.token }}
 
         steps:
@@ -52,7 +57,7 @@ jobs:
                       git ls-remote --tags --exit-code origin "refs/tags/$1" >/dev/null
                   }
 
-                  if [ -z "$VERSION$CRATE_VERSION" ]; then
+                  if [ -z "$VERSION$CRATE_VERSION$MODULE_VERSION" ]; then
                       fail 'Enter at least one version'
                   fi
 
@@ -73,6 +78,20 @@ jobs:
                       status=$(curl -sS -o /dev/null -w '%{http_code}' -A 'inertiaui/notifications release workflow' "https://crates.io/api/v1/crates/inertiaui-notifications/$CRATE_VERSION")
                       [ "$status" != 200 ] || fail "crates.io already has inertiaui-notifications $CRATE_VERSION"
                       [ "$status" = 404 ] || fail "Could not check crates.io for inertiaui-notifications $CRATE_VERSION (HTTP $status)"
+                  fi
+
+                  # Version 2 and later of a Go module need a /v2 suffix in the module path, which go/go.mod doesn't have.
+                  # go/README.md, the docs, and the Boost skill each name the version in their go get command.
+                  if [ -n "$MODULE_VERSION" ]; then
+                      [[ "$MODULE_VERSION" =~ ^[01]\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || fail "Invalid module version $MODULE_VERSION, expected 0.Y.Z or 1.Y.Z, with an optional suffix and without a leading v"
+                      ! tag_exists "go/v$MODULE_VERSION" || fail "Tag go/v$MODULE_VERSION already exists"
+
+                      installs=$(git grep -h -o 'go get github\.com/inertiaui/notifications/go@[^ `]*' -- '*.md' ':!CHANGELOG.md' | sort -u)
+
+                      if [ "$installs" != "go get github.com/inertiaui/notifications/go@v$MODULE_VERSION" ]; then
+                          git grep -n 'go get github\.com/inertiaui/notifications/go@' -- '*.md' ':!CHANGELOG.md'
+                          fail "Every go get command must name v$MODULE_VERSION"
+                      fi
                   fi
 
                   runs=$(gh run list --commit "$GITHUB_SHA" --event push --json workflowName,status,conclusion)
@@ -200,3 +219,57 @@ jobs:
                   git tag "rust-v$CRATE_VERSION"
                   gh auth setup-git
                   git push origin "refs/tags/rust-v$CRATE_VERSION"
+
+    # A module tag gets no GitHub release either, and Composer ignores the go/v tags. The tag is the release: the
+    # module proxy serves the module from it.
+    go:
+        needs: check
+        if: inputs.module_version != ''
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+
+        permissions:
+            contents: write
+
+        env:
+            MODULE_VERSION: ${{ inputs.module_version }}
+            GH_TOKEN: ${{ github.token }}
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Go
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go/go.mod
+                  cache-dependency-path: go/**/go.sum
+
+            # The Go workflow only runs when the module's files change, so it may not have run on this commit.
+            # A pushed tag is permanent, as the module proxy keeps every version it has served.
+            - name: Test the module
+              working-directory: go
+              run: |
+                  go mod tidy -diff
+                  go mod verify
+                  go vet ./...
+                  go test -race ./...
+                  go -C scripts/check-module-archive run .
+
+            - name: Tag and push
+              run: |
+                  git tag "go/v$MODULE_VERSION"
+                  gh auth setup-git
+                  git push origin "refs/tags/go/v$MODULE_VERSION"
+
+            # Makes the module proxy fetch the new version, so go get and pkg.go.dev have it right away.
+            - name: Fetch the version through the module proxy
+              working-directory: ${{ runner.temp }}
+              run: GOPROXY=https://proxy.golang.org go list -m "github.com/inertiaui/notifications/go@v$MODULE_VERSION"
