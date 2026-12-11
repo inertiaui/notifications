@@ -51,7 +51,7 @@ jobs:
 
         steps:
             - name: Harden runner
-              uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+              uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
               with:
                   egress-policy: audit
 
@@ -61,7 +61,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup Rust
-              uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+              uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
               with:
                   toolchain: stable
                   components: rustfmt, clippy
@@ -129,7 +129,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup Rust
-              uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+              uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
               with:
                   toolchain: ${{ matrix.rust }}
 
@@ -153,7 +153,7 @@ jobs:
 
             # The example's frontend imports the committed Vue bundle and the Tailwind plugin of the PHP demo.
             - name: Setup Node
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 24
 
@@ -223,7 +223,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup Rust
-              uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+              uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
               with:
                   toolchain: stable
 
@@ -255,7 +255,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup Rust
-              uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+              uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
               with:
                   toolchain: stable
 
@@ -267,7 +267,7 @@ jobs:
                   cache-on-failure: true
 
             - name: Setup Node
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 24
 
@@ -312,7 +312,7 @@ jobs:
                   persist-credentials: false
 
             - name: Install cargo-audit
-              uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+              uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
               with:
                   tool: cargo-audit
 
