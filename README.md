@@ -30,6 +30,8 @@ Run the `Release` workflow on `main` from the Actions tab, or with `gh workflow 
 
 A version with a hyphen, such as `1.3.0-beta1`, becomes a GitHub prerelease and goes to the `next` dist-tag on npm. Its notes stay out of `CHANGELOG.md`.
 
+To release the Laravel Rust crate or the Laravel Go module, pass `crate_version` or `module_version`, on its own or together with `version`, such as `gh workflow run release.yml -f module_version=0.1.0-beta.1`. The crate version must match `rust/Cargo.toml`, and the module version must match every `go get` command in `go/README.md`, the docs, and the Boost skill. The workflow tests the crate and the module again, publishes the crate to crates.io and tags it `rust-v<version>`, and tags the module `go/v<version>`, which publishes it through the Go module proxy. Neither gets a GitHub release.
+
 The Boost skill in `resources/boost` repeats each page of the docs for AI agents, as one reference file per page. The reference files and their list in `SKILL.md` are generated: run `pnpm docs:guide` after changing a page, and commit the result with the docs. CI fails when they are out of date.
 
 ### Laravel PHP Demo Setup
