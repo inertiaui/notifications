@@ -95,6 +95,8 @@ Use your existing session guard when your application already has one. The examp
 
 In Laravel Go, `notifications.New` takes your user model as its type parameter, and the functions you pass to it change the [configuration](notification-center-configuration.md). The package registers its routes, migrations, broadcast channels and console commands, and adds the toast middleware to the `web` group. Go lists the module as `// indirect` in your `go.mod` file until your code imports it, so run `go mod tidy` once you've added the package. Then run `laravel migrate` to create the notification tables on your default database connection, which may use SQLite, PostgreSQL, MySQL or MariaDB.
 
+The module's package is named `notifications`, and Laravel Go suggests an `app/notifications` package for your application's own notifications. A file that imports both gives one of them another name, such as `appnotifications "app/notifications"`, as the examples in these docs do.
+
 ### Laravel Boost (Laravel PHP)
 
 Laravel Boost discovers guidelines and skills from the packages in `boost.json`. The interactive installer offers to add `inertiaui/notifications` and update Boost. For a non-interactive installation, add `"inertiaui/notifications"` to the `packages` array in `boost.json` and run the update command.
@@ -109,7 +111,7 @@ Vue and React use the same packages with Laravel PHP, Laravel Rust and Laravel G
 
 ### Installing From npm
 
-Install the client for your frontend framework. Match its version to the backend release or local checkout.
+Install the client for your frontend framework. With Laravel PHP, match its version to the Composer package or local checkout. The Laravel Rust crate and the Laravel Go module have versions of their own, so install the latest release of the client with them.
 
 ```bash
 # Vue

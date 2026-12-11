@@ -379,6 +379,8 @@ On Laravel Rust, `Inbox::update` and `Inbox::retract` broadcast each change on t
 
 With [changes in other sessions](notification-center-real-time-updates.md#changes-in-other-sessions) turned on, open panels, [notification pages](notification-center-notifications-page.md), and toasts update right away. Otherwise, a page shows them the next time it loads the list.
 
+To read or change the notification that a key holds, look it up for its recipient. A notification that replaces another by its key keeps the other's ID. On Laravel PHP, query the user's `inbox` relation by its `unique_key` column. On Laravel Rust, `center.inbox.change_by_key` returns the items it changed, with their IDs. On Laravel Go, `notifications.FindByKey` returns the user's notification under a `Key` or `Once` key, with the same methods as the notification that `notifications.Find` returns.
+
 ### Channels That Already Sent
 
 An email or desktop alert already delivered keeps its original content. A channel [waiting for a read](notification-center-sending-notifications.md#waiting-for-a-read) skips a retracted notification. For an edited notification, the channel’s own mail or alert builder determines what is sent.

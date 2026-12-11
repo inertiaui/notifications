@@ -9,9 +9,9 @@ import (
 	"go.laravel.com/db"
 )
 
-// Notification is a notification or announcement in a user's notification center, as [Find]
-// returns it. Its methods change it for that user. With BroadcastChanges on, the user's open
-// panels show each change right away.
+// Notification is a notification or announcement in a user's notification center, as [Find] and
+// [FindByKey] return it. Its methods change it for that user. With BroadcastChanges on, the
+// user's open panels show each change right away.
 type Notification struct {
 	// ID identifies the notification.
 	ID string
@@ -57,6 +57,33 @@ func Find(ctx context.Context, user any, id string) (*Notification, error) {
 		return nil, err
 	}
 	n := &Notification{ID: id, center: c, to: to}
+
+	return n, n.refresh(ctx)
+}
+
+// FindByKey returns a user's notification that was sent with this Key or Once key, as Find
+// returns it by its ID. A user holds at most one notification under a key. A key that the user
+// holds no notification under gives an error that db.IsNotFound reports:
+//
+//	if _, err := notifications.UpdateFor(r, &user, "export-7", ready); err != nil {
+//		return web.Fail(err)
+//	}
+//
+//	export, err := notifications.FindByKey(r, &user, "export-7")
+func FindByKey(ctx context.Context, user any, key string) (*Notification, error) {
+	c := centerOf(ctx)
+	to, err := c.recipientOf(user)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := db.Table("iun_items").WhereEq("owner", to.owner()).WhereEq("unique_key", key).Limit(1).Pluck[string](ctx, "id")
+	if err != nil {
+		return nil, err
+	}
+	if len(ids) == 0 {
+		return nil, &db.NotFoundError{Table: "iun_items"}
+	}
+	n := &Notification{ID: ids[0], center: c, to: to}
 
 	return n, n.refresh(ctx)
 }

@@ -101,6 +101,44 @@ func TestFindChangesOneNotificationOfItsUser(t *testing.T) {
 	notificationstest.AssertInboxMessage(t, ctx, &user, "Welcome")
 }
 
+func TestFindByKeyFindsTheNotificationOfItsUser(t *testing.T) {
+	client := newClient(t, nil)
+	ctx := client.Context()
+	user, other := newUser(t, client, "taylor"), newUser(t, client, "abigail")
+	// The other user holds the same key, and got it first.
+	send(t, ctx, &other, notifications.Message{ID: str.UUID(), Title: "Exporting the payroll…", Key: "export-7"})
+	export := notifications.Message{ID: str.UUID(), Title: "Exporting the invoices…", Key: "export-7"}
+	send(t, ctx, &user, export)
+	send(t, ctx, &user, notifications.Message{ID: str.UUID(), Title: "Exporting the invoices again…", Key: "export-7"})
+	send(t, ctx, &user, notifications.Message{ID: str.UUID(), Title: "Welcome", Once: "welcome"})
+
+	// The notification that replaced the first export by its key keeps the first export's ID.
+	found, err := notifications.FindByKey(ctx, &user, "export-7")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if found.ID != export.ID || found.Message.Title != "Exporting the invoices again…" {
+		t.Errorf("found %s %q, want %s %q", found.ID, found.Message.Title, export.ID, "Exporting the invoices again…")
+	}
+
+	if _, err := notifications.UpdateFor(ctx, &user, "export-7", notifications.Message{Title: "The invoices are ready"}); err != nil {
+		t.Fatal(err)
+	}
+	if found, err = notifications.FindByKey(ctx, &user, "export-7"); err != nil || found.ID != export.ID || found.Message.Title != "The invoices are ready" {
+		t.Errorf("after the update, found %+v, %v", found, err)
+	}
+
+	if found, err = notifications.FindByKey(ctx, &user, "welcome"); err != nil || found.Message.Title != "Welcome" {
+		t.Errorf("by its once key, found %+v, %v", found, err)
+	}
+	if _, err := notifications.FindByKey(ctx, &other, "welcome"); !db.IsNotFound(err) {
+		t.Errorf("another user finds the notification: %v", err)
+	}
+	if _, err := notifications.FindByKey(ctx, &user, "export-8"); !db.IsNotFound(err) {
+		t.Errorf("a key without a notification gives %v", err)
+	}
+}
+
 func TestCompleteMuteAndCountsInWorkWithoutANotificationID(t *testing.T) {
 	client := newClient(t, nil)
 	ctx := client.Context()
