@@ -97,7 +97,7 @@ func (n InvoicePaid) Messages(user *models.User) (notification.Messages, error) 
 
 :::
 
-In PHP the channel calls `toInbox` and requires an `InboxMessage`. A missing method or invalid return value raises a `LogicException`. In Rust, `InboxDelivery::new` gives each prepared message a UUID. Laravel stores it in the queued payload and reuses it on every job retry. To identify the same event across separate calls to `send` or `queue`, use `InboxDelivery::with_id(event_uuid, "invoice-paid", message)`. On Laravel Go, a message without an `ID` takes the ID of the queued job that delivers it, which stays the same on every retry. Outside a queued job, it gets a new UUID. To identify the same event across separate calls to `notification.Send` or `notification.Queue`, set the message's `ID`.
+In PHP the channel calls `toInbox` and requires an `InboxMessage`. A missing method or invalid return value raises a `LogicException`. In Rust, `InboxDelivery::new` gives each prepared message a UUID. Laravel stores it in the queued payload and reuses it on every job retry. To identify the same event across separate calls to `send` or `queue`, use `InboxDelivery::with_id(event_uuid, "invoice-paid", message)`. On Laravel Go, each send of a message without an `ID` gets a UUID, which a queued notification keeps on every retry. To identify the same event across separate calls to `notification.Send` or `notification.Queue`, set the message's `ID` to a UUID, such as `str.UUID()`. The notification center's routes only match UUIDs, so `Validate` returns an error for any other `ID`.
 
 In PHP, run `php artisan make:inbox-notification InvoicePaid` to generate the notification in `app/Notifications`. The generator includes the `inbox` channel and the trait for delayed delivery. In Rust, `#[laravel::notification]` builds the channel implementation from the method marked `#[via(Inbox)]`. On Laravel Go, the notification's `Messages` method returns a `notifications.Message` in its `Channels`, which Laravel sends through the package's inbox channel.
 
@@ -161,10 +161,10 @@ Use the message builder to describe what the user sees and how later deliveries 
 | `key($key)` | `key(key)` | `Key` | [Replace a stored notification](#replacing-a-notification) using a stable key. |
 | `once($key)` | `once(key)` | `Once` | Deliver [once per recipient](#sending-a-notification-once). |
 | `mention($mention)` | `mention()` or `mention` field | `Mention` | Reach a user directly in a [muted thread](/notification-center/component#muting-threads). |
-| `collapse($minutes)` | `collapse(minutes)` | `Collapse`, a `time.Duration` | [Collapse later notifications](#collapsing-notifications) in the same group for this many minutes. PHP defaults to 60. |
+| `collapse($minutes)` | `collapse(minutes)` | `Collapse`, a `time.Duration` of whole seconds | [Collapse later notifications](#collapsing-notifications) in the same group for this many minutes. PHP defaults to 60. |
 | `toast($type)` | `toast(kind)` | `Toast` | [Show the notification as a toast](#showing-a-toast). |
 | `push($push)` | `push()` or `push` field | `Push` | Send [web push](/notification-center/web-push) to subscribed devices. |
-| `unlessReadWithin($minutes, $channels)` | `unless_read_within(minutes, channels)?` | `UnlessReadWithin`, `WaitingChannels` | [Wait for a read](#waiting-for-a-read) before sending the named channels. |
+| `unlessReadWithin($minutes, $channels)` | `unless_read_within(minutes, channels)?` | `UnlessReadWithin`, a `time.Duration` of whole seconds, and `WaitingChannels` | [Wait for a read](#waiting-for-a-read) before sending the named channels. |
 | `with($data)` | `with(data)` | `Data` | Attach extra frontend data, available as `item.data`. |
 
 ## Translation
@@ -493,6 +493,8 @@ message := notifications.Message{
 :::
 
 The package stores no later notification with the same key for the same user, and none of its channels send, such as `mail`. A unique index on the `unique_key` column holds the key per user, even for notifications sent at the same time, until [pruning](/notification-center/configuration#pruning) deletes the notification.
+
+The stored notification holds the key. A user who turned off the notification center for the notification's category has no stored notification, so the other channels send each time.
 
 ## Replacing a Notification
 

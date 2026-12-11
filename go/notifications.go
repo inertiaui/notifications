@@ -380,9 +380,7 @@ func (p *Package[U]) Register(app *laravel.Registrar) error {
 		}
 	})
 	app.NotificationChannels(notification.NewChannel(ChannelName, func(user *U) deliveryRoute {
-		to := recipientOf(user)
-
-		return deliveryRoute{Kind: to.kind, ID: to.id, Context: to.context}
+		return routeTo(recipientOf(user))
 	}, c.send))
 	app.Commands(&unsnoozeCommand{}, &pruneCommand{}, &sendDigestsCommand{})
 	app.Schedule(scheduleCommands)

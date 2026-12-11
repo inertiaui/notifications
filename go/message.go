@@ -1,10 +1,12 @@
 package notifications
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"time"
 )
 
@@ -28,9 +30,10 @@ import (
 // notification center translates and replaces when the recipient reads them.
 type Message struct {
 	// ID identifies the delivery, so a retried send never stores the notification twice. Leave it
-	// empty to let the inbox channel choose one: a queued notification keeps its job's ID across
-	// retries. Set it, such as to str.UUID(), to recognize one event across separate sends, or to
-	// check the delivery later with Decide.
+	// empty to let the inbox channel choose a UUID for each send, which a queued notification
+	// keeps across retries. Set it to a UUID, such as from str.UUID(), to recognize one event
+	// across separate sends, or to check the delivery later with Decide. The notification center
+	// shows a notification under the ID of its first delivery, so it must be a UUID.
 	ID string
 	// Type is the notification type, such as "invoice-paid", which the frontend receives as the
 	// item's type.
@@ -69,8 +72,8 @@ type Message struct {
 	Key string
 	// Once stores and sends the notification only once per recipient under this key.
 	Once string
-	// Collapse is how long later notifications with the same Group collapse into this one. It
-	// needs a Group, and can't be combined with Key or Once.
+	// Collapse is how long later notifications with the same Group collapse into this one, in
+	// whole seconds. It needs a Group, and can't be combined with Key or Once.
 	Collapse time.Duration
 	// Mention marks the notification as mentioning the recipient directly, so it reaches a muted
 	// thread.
@@ -78,7 +81,8 @@ type Message struct {
 	// Push sends the notification to the recipient's devices with Web Push too, while
 	// Config.Push is enabled. List "push" in WaitingChannels to push only when it's still unread.
 	Push bool
-	// UnlessReadWithin is how long the WaitingChannels wait for the notification to be read.
+	// UnlessReadWithin is how long the WaitingChannels wait for the notification to be read, in
+	// whole seconds.
 	UnlessReadWithin time.Duration
 	// WaitingChannels are the channels, such as "mail", that send only when the notification is
 	// still unread after UnlessReadWithin. Decide applies the wait.
@@ -122,8 +126,15 @@ func (a Actor) wire() map[string]any {
 // Validate reports the first invalid combination in the message, such as Collapse without a Group,
 // or an action without a URL or an event. Laravel calls it when it builds the notification.
 func (m Message) Validate() error {
+	if m.ID != "" && !isUUID(m.ID) {
+		return fmt.Errorf("notifications: the message's ID must be a UUID, such as from str.UUID(), not %q", m.ID)
+	}
 	if m.Collapse < 0 || m.UnlessReadWithin < 0 {
 		return errors.New("notifications: Collapse and UnlessReadWithin can't be negative")
+	}
+	// Queued jobs and the database keep both in whole seconds.
+	if m.Collapse%time.Second != 0 || m.UnlessReadWithin%time.Second != 0 {
+		return errors.New("notifications: Collapse and UnlessReadWithin must be whole seconds")
 	}
 	if m.Collapse > 0 && (m.Group == "" || m.Key != "" || m.Once != "") {
 		return errors.New("notifications: collapse requires a group and cannot be combined with key or once")
@@ -208,10 +219,33 @@ func (m Message) MarshalJSON() ([]byte, error) {
 	return json.Marshal(stored)
 }
 
+// exactIntegers decodes a JSON integer into an int64, or a uint64 above its range, instead of a
+// float64, so a placeholder value such as a large ID keeps every digit.
+var exactIntegers = json.WithUnmarshalers(json.UnmarshalFromFunc(func(dec *jsontext.Decoder, v *any) error {
+	if dec.PeekKind() != '0' {
+		return errors.ErrUnsupported
+	}
+	value, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	if n, err := strconv.ParseInt(string(value), 10, 64); err == nil {
+		*v = n
+	} else if n, err := strconv.ParseUint(string(value), 10, 64); err == nil {
+		*v = n
+	} else {
+		*v, err = strconv.ParseFloat(string(value), 64)
+
+		return err
+	}
+
+	return nil
+}))
+
 // UnmarshalJSON decodes a message that MarshalJSON encoded.
 func (m *Message) UnmarshalJSON(data []byte) error {
 	var stored storedMessage
-	if err := json.Unmarshal(data, &stored); err != nil {
+	if err := json.Unmarshal(data, &stored, exactIntegers); err != nil {
 		return err
 	}
 	*m = Message{

@@ -1,9 +1,12 @@
 package notifications_test
 
 import (
+	"cmp"
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"reflect"
 	"strconv"
 	"strings"
@@ -122,17 +125,112 @@ func TestTextsReplaceBooleansAndNilAsLaravelDoes(t *testing.T) {
 	user := newUser(t, client, "taylor")
 
 	send(t, client.Context(), &user, notifications.Message{
-		Title:   ":Name [:on] [:off] [:none] [:names]",
-		Replace: map[string]any{"name": "anne", "names": "everyone", "on": true, "off": false, "none": nil},
+		Title:   ":Name [:on] [:off] [:none] [:names] #:id",
+		Replace: map[string]any{"name": "anne", "names": "everyone", "on": true, "off": false, "none": nil, "id": int64(9007199254740993)},
 		Body:    "welcome :NAME",
 		BodyReplace: map[string]any{
 			"name": "tina",
 		},
 	})
 
+	// An integer keeps every digit, also above the precision of a float64.
 	item := only(t, client, &user)
-	if item["title"] != "Anne [1] [] [] [everyone]" || item["body"] != "Hi tina, TINA" {
+	if item["title"] != "Anne [1] [] [] [everyone] #9007199254740993" || item["body"] != "Hi tina, TINA" {
 		t.Errorf("the texts read %q and %q", item["title"], item["body"])
+	}
+}
+
+// sendTwice is a job that sends its user two notifications.
+type sendTwice struct{ User User }
+
+func (j sendTwice) Handle(ctx context.Context) error {
+	for _, title := range []string{"Invoice paid", "Comment posted"} {
+		if err := notification.Send(ctx, sent{notifications.Message{Title: title}}, &j.User); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func TestEachSendInAJobStoresItsOwnNotification(t *testing.T) {
+	opts := options(nil)
+	opts.Jobs = []any{sendTwice{}}
+	client := laraveltest.New(t, opts,
+		laraveltest.Env(map[string]string{"DATABASE_URL": cmp.Or(os.Getenv("TEST_DATABASE_URL"), "sqlite::memory:")}),
+		laraveltest.RefreshDatabase,
+	)
+	user := newUser(t, client, "taylor")
+
+	client.Attempt(sendTwice{user}).AssertSucceeded()
+
+	// Both arrive in the same second, so their order isn't asserted.
+	if items := notificationstest.Messages(t, client.Context(), &user); len(items) != 2 {
+		t.Fatalf("the job stored %q, want both notifications", titles(items))
+	}
+	notificationstest.AssertInboxMessage(t, client.Context(), &user, "Invoice paid")
+	notificationstest.AssertInboxMessage(t, client.Context(), &user, "Comment posted")
+}
+
+func TestAMessageNeedsAUUIDAndWholeSeconds(t *testing.T) {
+	for name, message := range map[string]notifications.Message{
+		"an ID that isn't a UUID":    {ID: "invoice-86", Title: "x"},
+		"a collapse in milliseconds": {Title: "x", Group: "pr", Collapse: 1500 * time.Millisecond},
+		"a wait in milliseconds":     {Title: "x", UnlessReadWithin: 500 * time.Millisecond, WaitingChannels: []string{"mail"}},
+	} {
+		if err := message.Validate(); err == nil {
+			t.Errorf("a message with %s is valid", name)
+		}
+	}
+}
+
+func TestBroadcastCountsIncludeTheAnnouncementsOfTheUsersAudience(t *testing.T) {
+	client := newClient(t, nil, func(cfg *notifications.Config) {
+		cfg.BroadcastNotifications, cfg.BroadcastChanges = true, true
+	})
+	ctx := client.Context()
+	user := newUser(t, client, "taylor")
+	broadcasts := broadcasttest.New(client)
+	if _, err := (notifications.Announcement{Message: notifications.Message{Title: "For customers"}, Audience: "customers"}).Publish(ctx); err != nil {
+		t.Fatal(err)
+	}
+	unread := func(event string) any {
+		t.Helper()
+
+		sent := broadcasts.Named(event)
+		if len(sent) == 0 {
+			t.Fatalf("nothing broadcast %s", event)
+		}
+
+		return sent[len(sent)-1].Payload()["counts"].(map[string]any)["unread"]
+	}
+
+	// A notification that replaces another one broadcasts the counts with its arrival.
+	send(t, ctx, &user, notifications.Message{Title: "Export started", Key: "export"})
+	send(t, ctx, &user, notifications.Message{Title: "Export finished", Key: "export"})
+	if got := unread("inertiaui.inbox.arrived"); got != float64(2) {
+		t.Errorf("the arrival counts %v unread, want the notification and the announcement", got)
+	}
+	if _, err := notifications.Update(ctx, "export", notifications.Message{Title: "Export ready"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := unread("inertiaui.inbox.changed"); got != float64(2) {
+		t.Errorf("the update counts %v unread, want the notification and the announcement", got)
+	}
+}
+
+func TestATabMatchesItsValueAndNotAnArrayThatHoldsIt(t *testing.T) {
+	client := newClient(t, nil, func(cfg *notifications.Config) {
+		cfg.Tabs = []notifications.Tab{{Key: "urgent", Data: map[string]any{"level": "high"}}}
+	})
+	user := newUser(t, client, "taylor")
+	for _, level := range []any{"high", []string{"high"}, "low"} {
+		send(t, client.Context(), &user, notifications.Message{Title: fmt.Sprint(level), Data: map[string]any{"level": level}})
+	}
+
+	items := body(t, client.ActingAs(&user).GetJSON(prefix+"?filter=urgent"), http.StatusOK)["items"].([]any)
+	if len(items) != 1 || items[0].(map[string]any)["title"] != "high" {
+		t.Errorf("the tab lists %v, want only the notification whose level is high", items)
 	}
 }
 

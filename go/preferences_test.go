@@ -99,6 +99,17 @@ func TestPausesAndNotificationHoursDeliverQuietly(t *testing.T) {
 	ctx := client.Context()
 	user := newUser(t, client, "taylor")
 	as := client.ActingAs(&user)
+
+	// The hours that a caller reads are a copy of the configured ones.
+	before, err := notifications.PreferencesOf(ctx, &user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before.NotificationHours().Days["sunday"][0] = "08:00-09:00"
+	if after, err := notifications.PreferencesOf(ctx, &user); err != nil || after.NotificationHours().Days["sunday"][0] != "22:00-02:00" {
+		t.Fatalf("changing the hours that were read changed the configured ones: %v", err)
+	}
+
 	quiet := func(title string) any {
 		t.Helper()
 

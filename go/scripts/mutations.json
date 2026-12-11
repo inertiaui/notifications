@@ -140,8 +140,8 @@
     {
         "name": "an import is unread",
         "file": "store.go",
-        "old": "if from != nil && from.read != nil {",
-        "new": "if false {"
+        "old": "itemState{read: from.read, seen: &from.sent}",
+        "new": "itemState{seen: &from.sent}"
     },
     {
         "name": "a delivery reads the user of the request before auth.Session",
@@ -226,5 +226,71 @@
         "file": "notification.go",
         "old": "db.Table(\"iun_items\").WhereEq(\"owner\", to.owner()).WhereEq(\"unique_key\", key)",
         "new": "db.Table(\"iun_items\").WhereEq(\"unique_key\", key)"
+    },
+    {
+        "name": "two sends in one job share a delivery",
+        "file": "delivery.go",
+        "old": "id := cmp.Or(m.ID, route.Delivery, jobID(ctx))",
+        "new": "id := cmp.Or(m.ID, jobID(ctx))"
+    },
+    {
+        "name": "a delivery forgets the user's audiences",
+        "file": "recipient.go",
+        "old": "route.Audiences = string(encoded)",
+        "new": "_ = encoded"
+    },
+    {
+        "name": "a change by key counts without the user's audiences",
+        "file": "delivery.go",
+        "old": "if user, err = c.recipientOf(loaded); err != nil {",
+        "new": "if user, err = owner, nil; loaded == nil {"
+    },
+    {
+        "name": "an import replaces the notification of its key",
+        "file": "store.go",
+        "old": "if delivered || from != nil || !replacing && m.Collapse <= 0 {",
+        "new": "if delivered || !replacing && m.Collapse <= 0 {"
+    },
+    {
+        "name": "an import is seen when it was read",
+        "file": "store.go",
+        "old": "itemState{read: from.read, seen: &from.sent}",
+        "new": "itemState{read: from.read, seen: from.read}"
+    },
+    {
+        "name": "a waiting channel waits for a notification the user turned off",
+        "file": "delivery.go",
+        "old": "case waits && prefs.allows(c.config.Preferences, m.Category, \"inbox\"):",
+        "new": "case waits:"
+    },
+    {
+        "name": "a deleted user's push goes out",
+        "file": "pushsend.go",
+        "old": "if deliver, err = p.exists(ctx, job.Owner); err != nil {",
+        "new": "if _, err = p.exists(ctx, job.Owner); err != nil {"
+    },
+    {
+        "name": "the hours a caller reads are the configured ones",
+        "file": "preferences.go",
+        "old": "h.Days[day] = slices.Clone(cfg.NotificationHours.Days[day])",
+        "new": "h.Days[day] = cfg.NotificationHours.Days[day]"
+    },
+    {
+        "name": "a stored integer decodes as a float64",
+        "file": "message.go",
+        "old": "json.Unmarshal(data, &stored, exactIntegers)",
+        "new": "json.Unmarshal(data, &stored)"
+    },
+    {
+        "name": "any ID is valid",
+        "file": "message.go",
+        "old": "if m.ID != \"\" && !isUUID(m.ID) {",
+        "new": "if false {"
+    },
+    {
+        "name": "a fraction of a second is valid",
+        "file": "message.go",
+        "old": "if m.Collapse%time.Second != 0 || m.UnlessReadWithin%time.Second != 0 {",
+        "new": "if false {"
     }
 ]

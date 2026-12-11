@@ -414,7 +414,8 @@ func (s storedPreferences) frequency(cfg Preferences, key string) Frequency {
 }
 
 // notificationHours returns the recipient's notification hours. Days they never changed use the
-// configured days, or 07:00-22:00.
+// configured days, or 07:00-22:00. Each day's ranges are a copy, so a caller that changes them
+// changes neither the stored preferences nor the configuration.
 func (s storedPreferences) notificationHours(cfg Preferences) hours {
 	h := hours{Days: map[string][]string{}}
 	if s.Hours != nil {
@@ -423,9 +424,9 @@ func (s storedPreferences) notificationHours(cfg Preferences) hours {
 	for _, day := range weekdays {
 		switch {
 		case s.Hours != nil && s.Hours.Days[day] != nil:
-			h.Days[day] = s.Hours.Days[day]
+			h.Days[day] = slices.Clone(s.Hours.Days[day])
 		case cfg.NotificationHours.Days[day] != nil:
-			h.Days[day] = cfg.NotificationHours.Days[day]
+			h.Days[day] = slices.Clone(cfg.NotificationHours.Days[day])
 		default:
 			h.Days[day] = []string{"07:00-22:00"}
 		}

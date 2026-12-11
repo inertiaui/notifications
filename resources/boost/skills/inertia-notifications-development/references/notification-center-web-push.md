@@ -693,6 +693,8 @@ The PHP fake runs jobs on the `sync` connection, which sends delayed pushes imme
 
 Start with the configuration check and a test push to one recipient, as shown in [Quick Start](#quick-start). Check which devices accepted the request and compare any refusal with the symptoms below.
 
+Every backend sends each push once. A device whose push service refuses the push, or can't be reached, doesn't receive it later. The notification stays in the user's notification center either way.
+
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | Push setup reports missing VAPID keys. | Push is enabled before supplying its credentials. | Generate the keys in [Quick Start](#quick-start), configure the application and worker, and reload both. Refresh Laravel PHP’s config cache if used. |
