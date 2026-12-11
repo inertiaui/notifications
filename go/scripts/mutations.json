@@ -220,5 +220,11 @@
         "file": "push.go",
         "old": "if owner != \"\" && len(owners) > 0 && owners[0] == owner {",
         "new": "if len(owners) > 0 {"
+    },
+    {
+        "name": "FindByKey finds another user's notification",
+        "file": "notification.go",
+        "old": "db.Table(\"iun_items\").WhereEq(\"owner\", to.owner()).WhereEq(\"unique_key\", key)",
+        "new": "db.Table(\"iun_items\").WhereEq(\"unique_key\", key)"
     }
 ]

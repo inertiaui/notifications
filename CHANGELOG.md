@@ -20,6 +20,7 @@ All notable changes to `inertiaui/notifications` will be documented in this file
 - Add the `notificationstest` package for Laravel Go tests, with `FakeToasts` and assertions for the notification center.
 - Add digests to Laravel Go. `notifications.Decide` returns `DecisionHeld` for the digest channels while a user receives a category hourly, daily or weekly, outside their notification hours and during a pause, and the scheduled `inertia-notifications:send-digests` command sends one digest per user and channel.
 - Add Web Push to Laravel Go, with `Config.Push`, `Message.Push`, the push endpoints and service worker, the `inertia-notifications:vapid`, `check-push`, `test-push` and scheduled `send-pushes` commands, and `notificationstest.FakePush`.
+- Add `notifications.FindByKey` to Laravel Go, which returns a user's notification by its `Key` or `Once` key, with the ID it keeps when a later notification replaces it.
 
 ## [1.1.2](https://github.com/inertiaui/notifications/compare/1.1.1...1.1.2) - 2026-12-07
 
