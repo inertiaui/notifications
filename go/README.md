@@ -13,7 +13,7 @@ The module is in beta, so the command names its version:
 go get github.com/inertiaui/notifications/go@v0.1.0-beta.1
 ```
 
-It requires Go 1.27 or later and works with Laravel Go 0.2. Add `notifications.New[models.User]()` to the `Packages` of your application's options, and add the notification center's prop to the `share` function of your Inertia middleware:
+It requires Go 1.27 or later and works with Laravel Go 0.3. Add `notifications.New[models.User]()` to the `Packages` of your application's options, and add the notification center's prop to the `share` function of your Inertia middleware:
 
 ```go
 package bootstrap

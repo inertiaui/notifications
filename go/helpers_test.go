@@ -43,6 +43,18 @@ type User struct {
 	UpdatedAt     time.Time `json:"updated_at"`
 }
 
+func (u User) AuthIdentifier() string {
+	return strconv.FormatInt(u.ID, 10)
+}
+
+func (u User) AuthPassword() string {
+	return u.Password
+}
+
+func (u User) AuthRememberToken() string {
+	return ""
+}
+
 func (u User) InboxRoute() notifications.Route {
 	if u.TeamID == nil {
 		return notifications.Route{Audiences: []string{"customers"}}

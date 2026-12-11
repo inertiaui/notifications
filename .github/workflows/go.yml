@@ -103,8 +103,8 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    # go/go.mod requires go.laravel.com v0.2.0, the oldest release the module accepts.
-                    - name: go.laravel.com v0.2.0
+                    # go/go.mod requires go.laravel.com v0.3.0, the oldest release the module accepts.
+                    - name: go.laravel.com v0.3.0
                     - name: newest go.laravel.com
                       upgrade: true
 
@@ -262,10 +262,12 @@ jobs:
               with:
                   persist-credentials: false
 
+            # The newest patch release of the Go version in go.mod, so the check also covers the standard library's fixes.
             - name: Setup Go
               uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version-file: go/go.mod
+                  check-latest: true
                   cache-dependency-path: go/**/go.sum
 
             - name: Check the module
