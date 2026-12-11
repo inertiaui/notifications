@@ -112,6 +112,8 @@ async fn notifications(inbox: InboxPage<User>) -> inertia::Page {
     inertia::render("Notifications", inbox)
 }
 
+db::migrations!(fn migrations = "database/migrations");
+
 fn configure(provider: Notifications<User>) -> ApplicationBuilder {
     Application::configure()
         .with_providers(move |providers| {
@@ -141,7 +143,7 @@ fn configure(provider: Notifications<User>) -> ApplicationBuilder {
                 },
             );
         })
-        .with_migrations(db::migrations!("database/migrations"))
+        .with_migrations(migrations())
         .with_schedule(|schedule, _| {
             schedule
                 .command("inertia-notifications:unsnooze")

@@ -119,7 +119,7 @@ async fn session_inbox_partial_reload_scroll_and_redirect_flash() {
         .header("sec-fetch-site", "cross-site")
         .json(json!({}))
         .await
-        .assert_status(419);
+        .assert_status(403);
     app.post(format!("{path}/read"))
         .with_cookies_from(&login)
         .header("X-Socket-ID", "12.34")
