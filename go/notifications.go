@@ -258,7 +258,7 @@ func scalar(value any) bool {
 
 // Package is the Inertia Notifications package for users of type U, such as models.User. Make it
 // with New.
-type Package[U any] struct {
+type Package[U auth.Authenticatable] struct {
 	configure []func(cfg *Config)
 }
 
@@ -276,7 +276,7 @@ type Package[U any] struct {
 // A user's notifications are stored under the model's morph name and ID. A user model with an
 // InboxRoute method, which returns a [Route], scopes its notification center to a team or
 // tenant and lists the announcement audiences it belongs to.
-func New[U any](configure ...func(cfg *Config)) *Package[U] {
+func New[U auth.Authenticatable](configure ...func(cfg *Config)) *Package[U] {
 	return &Package[U]{configure: configure}
 }
 
