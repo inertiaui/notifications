@@ -62,13 +62,15 @@ impl HttpTransport {
     pub(super) fn new() -> Result<Self, PushError> {
         let roots =
             rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-        let tls = rustls::ClientConfig::builder_with_provider(
-            rustls::crypto::ring::default_provider().into(),
-        )
-        .with_safe_default_protocol_versions()
-        .map_err(|_| PushError::HttpClient)?
-        .with_root_certificates(roots)
-        .with_no_client_auth();
+        // rustls deprecates its ring provider because ring has no post-quantum key exchange. Laravel
+        // Rust installs the same provider as the application's default.
+        #[allow(deprecated)]
+        let provider = rustls::crypto::ring::default_provider();
+        let tls = rustls::ClientConfig::builder_with_provider(provider.into())
+            .with_safe_default_protocol_versions()
+            .map_err(|_| PushError::HttpClient)?
+            .with_root_certificates(roots)
+            .with_no_client_auth();
         let http = Client::builder()
             .tls_backend_preconfigured(tls)
             .timeout(Duration::from_secs(10))
