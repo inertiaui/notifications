@@ -77,7 +77,7 @@ pnpm exec playwright test -c rust/examples/laravel/browser
 
 - **Document any change in behaviour** - Make sure the `README.md` and the pages in `docs/` are kept up-to-date, and run `pnpm docs:guide` after changing the docs.
 
-- **Consider our release cycle** - We try to follow [SemVer v2.0.0](https://semver.org/). Randomly breaking public APIs is not an option. The Rust crates support every `laravel-rust` 0.1 release, and CI tests the lowest and newest of them.
+- **Consider our release cycle** - We try to follow [SemVer v2.0.0](https://semver.org/). Randomly breaking public APIs is not an option. The Rust crates support every `laravel-rust` 0.3 release, and CI tests the lowest and newest of them.
 
 - **One pull request per feature** - If you want to do more than one thing, send multiple pull requests.
 

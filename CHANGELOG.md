@@ -9,7 +9,7 @@ All notable changes to `inertiaui/notifications` will be documented in this file
 - Store the Laravel Rust notifications through Laravel Rust's database layer, on the application's default connection: SQLite, PostgreSQL, MySQL or MariaDB. The provider registers the package migrations, so `migrate` creates the tables. `Notifications::default()` replaces `Notifications::sqlite()`, and `NotificationCenter::new()` no longer takes a pool. The crate now needs Laravel Rust, so the `laravel` feature and the plain axum mode are gone.
 - Replace the `inertia-notifications-push` executable with the `inertia-notifications:vapid`, `inertia-notifications:check-push`, `inertia-notifications:test-push` and `inertia-notifications:send-pushes` commands of the Laravel Rust provider.
 - Add `Inbox::update`, `Inbox::update_for`, `Inbox::retract` and `Inbox::retract_for` to Laravel Rust, to update or retract the notifications with a key from anywhere in the app.
-- Support every `laravel-rust` 0.1 release from 0.1.0, so the crate installs next to packages that pin an earlier 0.1 version, such as Spatie's.
+- Require Laravel Rust 0.3 for the `inertiaui-notifications` crate.
 - Redact VAPID private keys, push endpoints, push tokens and device cookies in the `Debug` output of the Rust types.
 - Mark the Rust error enums as `#[non_exhaustive]`, so a later release can add a variant without a breaking change.
 - Run the Laravel Rust provider in tests that use `refresh_database`, which create the notification tables in each test's database.

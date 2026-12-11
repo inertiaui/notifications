@@ -37,8 +37,10 @@ use laravel::db::{self, col};
 /// its center without the provider registers them itself, with
 /// `.with_migrations(inertiaui_notifications::migrations())`.
 pub fn migrations() -> db::Migrations {
-    db::migrations!("database/migrations")
+    notification_migrations()
 }
+
+db::migrations!(fn notification_migrations = "database/migrations");
 
 /// Run `callback` in a transaction that holds the notification tables' write lock. Every write
 /// transaction updates the same lock row first, so writers take turns on every database, and a
@@ -79,20 +81,13 @@ pub(crate) async fn write<T, E: From<laravel::Error>>(
 /// database. Each test runs in a transaction that rolls back.
 #[cfg(test)]
 pub(crate) fn test_application() -> laravel::Application {
-    use laravel::config::database::ConnectionConfig;
-    use laravel::db::sqlx::sqlite::SqliteConnectOptions;
+    use laravel::config::database::{ConnectionConfig, SqliteOptions};
 
     laravel::Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_config(|config, _| {
             let mut connection = std::env::var("TEST_DATABASE_URL").map_or_else(
-                |_| {
-                    ConnectionConfig::sqlite(
-                        SqliteConnectOptions::new()
-                            .filename(concat!(env!("CARGO_MANIFEST_DIR"), "/notifications-unit"))
-                            .in_memory(true),
-                    )
-                },
+                |_| ConnectionConfig::sqlite(SqliteOptions::new()),
                 ConnectionConfig::new,
             );
             connection.max_connections = 1;
@@ -115,7 +110,7 @@ pub(crate) async fn failing_on_sqlite(trigger: &str, callback: impl AsyncFnOnce(
     let create =
         format!("create trigger failing {trigger} begin select raise(abort, 'failing'); end");
     connection
-        .query(db::sqlx::AssertSqlSafe(create))
+        .query(db::AssertSqlSafe(create))
         .statement()
         .await
         .unwrap();

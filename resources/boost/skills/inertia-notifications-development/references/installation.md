@@ -20,7 +20,7 @@ composer require inertiaui/notifications
 cargo add inertiaui-notifications@0.1.0-beta.3
 ```
 
-Inertia Notifications for Laravel Rust uses the published `laravel-rust` crate. Keep the framework dependency supplied by the [official application starter](https://github.com/laravel/rust). The crate works with every `laravel-rust` 0.1 release.
+Inertia Notifications for Laravel Rust uses the published `laravel-rust` crate. Keep the framework dependency supplied by the [official application starter](https://github.com/laravel/rust). The crate works with every `laravel-rust` 0.3 release.
 
 <a id="run-the-install-command"></a>
 

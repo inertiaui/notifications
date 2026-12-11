@@ -4,17 +4,94 @@ on:
     workflow_dispatch:
         inputs:
             version:
-                description: 'Version, such as 1.2.3 or 1.2.3-beta1 (no leading v)'
-                required: true
+                description: 'Composer and npm version, such as 1.2.3 or 1.2.3-beta1 (no leading v, leave empty to skip)'
+                required: false
+                type: string
+            crate_version:
+                description: 'Laravel Rust crate version from rust/Cargo.toml, such as 0.2.0-beta.1 (tagged rust-v0.2.0-beta.1, leave empty to skip)'
+                required: false
                 type: string
 
 permissions: {}
 
 jobs:
+    # Checks every version before anything is published, so a bad crate version stops the whole release.
+    check:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        if: github.repository == 'inertiaui/notifications'
+
+        permissions:
+            actions: read
+            contents: read
+
+        env:
+            VERSION: ${{ inputs.version }}
+            CRATE_VERSION: ${{ inputs.crate_version }}
+            GH_TOKEN: ${{ github.token }}
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Check versions, branch, and CI
+              run: |
+                  fail() {
+                      echo "::error::$1"
+                      exit 1
+                  }
+
+                  tag_exists() {
+                      git ls-remote --tags --exit-code origin "refs/tags/$1" >/dev/null
+                  }
+
+                  if [ -z "$VERSION$CRATE_VERSION" ]; then
+                      fail 'Enter at least one version'
+                  fi
+
+                  if [ "$GITHUB_REF" != refs/heads/main ]; then
+                      fail "Releases must be cut from main, not $GITHUB_REF_NAME"
+                  fi
+
+                  if [ -n "$VERSION" ]; then
+                      [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || fail "Invalid version $VERSION, expected X.Y.Z or X.Y.Z-suffix without a leading v"
+                      ! tag_exists "$VERSION" || fail "Tag $VERSION already exists"
+                  fi
+
+                  if [ -n "$CRATE_VERSION" ]; then
+                      [[ "$CRATE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || fail "Invalid crate version $CRATE_VERSION, expected X.Y.Z or X.Y.Z-suffix without a leading v"
+                      grep -qx "version = \"$CRATE_VERSION\"" rust/Cargo.toml || fail "rust/Cargo.toml has another version than $CRATE_VERSION"
+                      ! tag_exists "rust-v$CRATE_VERSION" || fail "Tag rust-v$CRATE_VERSION already exists"
+
+                      status=$(curl -sS -o /dev/null -w '%{http_code}' -A 'inertiaui/notifications release workflow' "https://crates.io/api/v1/crates/inertiaui-notifications/$CRATE_VERSION")
+                      [ "$status" != 200 ] || fail "crates.io already has inertiaui-notifications $CRATE_VERSION"
+                      [ "$status" = 404 ] || fail "Could not check crates.io for inertiaui-notifications $CRATE_VERSION (HTTP $status)"
+                  fi
+
+                  runs=$(gh run list --commit "$GITHUB_SHA" --event push --json workflowName,status,conclusion)
+                  jq -r '.[] | "\(.workflowName): \(if .status == "completed" then .conclusion else .status end)"' <<<"$runs"
+
+                  # Commits that a workflow pushed, such as the changelog commit of the previous release, have no CI runs.
+                  if jq -e 'length == 0' <<<"$runs" >/dev/null; then
+                      fail "No CI runs on ${GITHUB_SHA::7} yet. Wait for CI to start, or merge a change first when a workflow pushed it"
+                  fi
+
+                  if ! jq -e 'all(.conclusion == "success")' <<<"$runs" >/dev/null; then
+                      fail "CI has not passed on ${GITHUB_SHA::7}, wait for it to finish or fix it first"
+                  fi
+
     release:
+        needs: check
+        if: inputs.version != ''
         runs-on: ubuntu-latest
         timeout-minutes: 10
-        if: github.repository == 'inertiaui/notifications'
 
         permissions:
             actions: write
@@ -34,37 +111,6 @@ jobs:
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
-
-            - name: Check version, branch, and CI
-              run: |
-                  if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
-                      echo "::error::Invalid version $VERSION, expected X.Y.Z or X.Y.Z-suffix without a leading v"
-                      exit 1
-                  fi
-
-                  if [ "$GITHUB_REF" != refs/heads/main ]; then
-                      echo "::error::Releases must be cut from main, not $GITHUB_REF_NAME"
-                      exit 1
-                  fi
-
-                  if git ls-remote --tags --exit-code origin "refs/tags/$VERSION" >/dev/null; then
-                      echo "::error::Tag $VERSION already exists"
-                      exit 1
-                  fi
-
-                  runs=$(gh run list --commit "$GITHUB_SHA" --event push --json workflowName,status,conclusion)
-                  jq -r '.[] | "\(.workflowName): \(if .status == "completed" then .conclusion else .status end)"' <<<"$runs"
-
-                  # Commits that a workflow pushed, such as the changelog commit of the previous release, have no CI runs.
-                  if jq -e 'length == 0' <<<"$runs" >/dev/null; then
-                      echo "::error::No CI runs on ${GITHUB_SHA::7} yet. Wait for CI to start, or merge a change first when a workflow pushed it"
-                      exit 1
-                  fi
-
-                  if ! jq -e 'all(.conclusion == "success")' <<<"$runs" >/dev/null; then
-                      echo "::error::CI has not passed on ${GITHUB_SHA::7}, wait for it to finish or fix it first"
-                      exit 1
-                  fi
 
             # CI already checked that the committed builds in vue/dist and react/dist match the source.
             - name: Commit, tag, and push
@@ -98,3 +144,59 @@ jobs:
                   if [[ "$VERSION" != *-* ]]; then
                       gh workflow run update-changelog.yml --ref main -f tag="$VERSION"
                   fi
+
+    # A crate tag gets no GitHub release, as publish-to-npm.yml and update-changelog.yml would treat it as a release
+    # of the Composer and npm packages. Composer ignores the rust-v tags.
+    rust:
+        needs: check
+        if: inputs.crate_version != ''
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+
+        permissions:
+            contents: write
+            id-token: write
+
+        env:
+            CRATE_VERSION: ${{ inputs.crate_version }}
+            GH_TOKEN: ${{ github.token }}
+            CARGO_TERM_COLOR: always
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Rust
+              uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+              with:
+                  toolchain: stable
+
+            # The Rust workflow only runs when the crate's files change, so it may not have run on this commit.
+            - name: Test the crate
+              working-directory: rust
+              run: cargo test --locked --all-features
+
+            # Trusted publishing exchanges the workflow's identity for a short-lived crates.io token.
+            - name: Authenticate with crates.io
+              id: auth
+              uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+
+            # Laravel Rust's database layer needs a driver to compile, which an application enables.
+            - name: Publish to crates.io
+              env:
+                  CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+              run: cargo publish --manifest-path rust/Cargo.toml --locked --features database-sqlite
+
+            # The tag follows the publish, so it never points at a version that isn't on crates.io.
+            - name: Tag and push
+              run: |
+                  git tag "rust-v$CRATE_VERSION"
+                  gh auth setup-git
+                  git push origin "refs/tags/rust-v$CRATE_VERSION"
