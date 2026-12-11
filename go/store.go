@@ -276,8 +276,9 @@ type inboxPage struct {
 	counts                 counts
 }
 
-// tabData filters by the value at a key of the message's data, compared in JSON type too, so a
-// JSON true doesn't match the number 1.
+// tabData filters by the value at a key of the message's data. The value must equal it, so an
+// array that holds the value doesn't match. SQLite compares the JSON type too, so a JSON true
+// doesn't match the number 1, and the other databases compare as Where compares a JSON path.
 func tabData(q *db.Query, key string, value any) *db.Query {
 	encoded, _ := marshal(value)
 
@@ -287,7 +288,7 @@ func tabData(q *db.Query, key string, value any) *db.Query {
 				key, string(encoded), string(encoded))
 		}
 
-		return q.WhereJSONContains("message->meta->"+key, value)
+		return q.Where("message->meta->"+key, "=", value)
 	})
 }
 
@@ -463,8 +464,9 @@ func record(ctx context.Context, s scope, id, kind string, m Message, quiet bool
 			if row == nil {
 				return recordOutcome{}, errRowDisappeared
 			}
+			// An import never changes a stored notification, such as the one that holds its key now.
 			replacing := m.Key != "" && row.keyed && (m.Once == "" || !slices.Contains(row.history.Once, m.Once))
-			if delivered || !replacing && m.Collapse <= 0 {
+			if delivered || from != nil || !replacing && m.Collapse <= 0 {
 				return recordOutcome{item: *row, throttled: row.throttled}, nil
 			}
 			pk, h = row.pk, row.history
@@ -545,8 +547,9 @@ func record(ctx context.Context, s scope, id, kind string, m Message, quiet bool
 		if err := db.Table("iun_delivery_ids").Insert(ctx, db.Values{"owner": s.owner, "delivery": id, "item": pk}); err != nil {
 			return recordOutcome{}, err
 		}
-		if from != nil && from.read != nil {
-			if err := writeState(ctx, pk, s.owner, itemState{read: from.read, seen: from.read}); err != nil {
+		// An imported notification counts as seen when it was sent.
+		if from != nil {
+			if err := writeState(ctx, pk, s.owner, itemState{read: from.read, seen: &from.sent}); err != nil {
 				return recordOutcome{}, err
 			}
 		}

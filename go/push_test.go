@@ -573,6 +573,25 @@ func TestPushesThatWaitForAReadAreDroppedOnceRead(t *testing.T) {
 	}
 }
 
+func TestThePushOfAUserWhoWasDeletedIsDropped(t *testing.T) {
+	client, service := pushClient(t, nil)
+	ctx := client.Context()
+	user := newUser(t, client, "taylor")
+	subscribe(t, client.ActingAs(&user), "laptop")
+	send(t, ctx, &user, notifications.Message{Title: "Invoice paid", Push: true})
+	if _, err := db.Table("users").WhereEq("id", user.ID).Delete(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Command("inertia-notifications:send-pushes").AssertSuccessful()
+	if len(service.sent()) != 0 {
+		t.Error("the push of a deleted user went out")
+	}
+	if pending, receipts := queued(t, ctx); pending != 0 || receipts != 1 {
+		t.Errorf("%d pushes wait and %d receipts are kept, want none and 1", pending, receipts)
+	}
+}
+
 func TestTwoRunsNeverSendAPushTwice(t *testing.T) {
 	client, service := pushClient(t, nil)
 	ctx := client.Context()

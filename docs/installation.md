@@ -20,7 +20,7 @@ cargo add inertiaui-notifications@0.2.0-beta.1
 ```
 
 ```bash [Laravel Go]
-go get github.com/inertiaui/notifications/go@v0.1.0-beta.1
+go get github.com/inertiaui/notifications/go@v0.1.0-beta.2
 ```
 
 :::

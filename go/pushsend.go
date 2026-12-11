@@ -463,8 +463,8 @@ const pushLease = 2 * time.Minute
 
 // deliverDue sends up to limit queued pushes that are due. Each push is leased before it's sent,
 // so two runs never send it twice, and a push whose run stopped before it finished is sent again
-// once its lease ends. A push whose notification the recipient read, archived or deleted, or that
-// a later delivery replaced, is dropped.
+// once its lease ends. A push whose notification the recipient read, archived or deleted, that a
+// later delivery replaced, or whose user was deleted, is dropped.
 func (p *pusher) deliverDue(ctx context.Context, limit int) ([]pushResult, error) {
 	var results []pushResult
 	for range limit {
@@ -492,7 +492,14 @@ func (p *pusher) deliverDue(ctx context.Context, limit int) ([]pushResult, error
 		if err != nil {
 			return results, err
 		}
-		if stored != nil && !stored.read && !stored.archived && !stored.superseded {
+		deliver := stored != nil && !stored.read && !stored.archived && !stored.superseded
+		if deliver {
+			// A user who was deleted while the push waited receives it no longer.
+			if deliver, err = p.exists(ctx, job.Owner); err != nil {
+				return results, err
+			}
+		}
+		if deliver {
 			var payload pushPayload
 			if err := json.Unmarshal([]byte(job.Payload), &payload); err != nil {
 				return results, err

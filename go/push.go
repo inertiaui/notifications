@@ -132,6 +132,8 @@ type pusher struct {
 	origin string
 	// prefix is the URL path of the notification center's routes, without a trailing slash.
 	prefix string
+	// exists reports whether the user of an owner key still exists.
+	exists func(ctx context.Context, owner string) (bool, error)
 }
 
 // registerPush installs Web Push in the application: its commands always, and, once it's enabled,
@@ -157,6 +159,18 @@ func (c *center) registerPush(app *laravel.Registrar) error {
 	c.push = &pusher{
 		config: c.config.Push, vapid: key, transport: c.config.Push.Transport, recorded: recorded,
 		origin: originOf(appURL), prefix: strings.TrimRight(c.config.Prefix, "/"),
+		exists: func(ctx context.Context, owner string) (bool, error) {
+			to, err := recipientFromOwner(owner)
+			if err != nil {
+				return false, err
+			}
+			_, _, err = c.userOf(ctx, to)
+			if db.IsNotFound(err) {
+				return false, nil
+			}
+
+			return err == nil, err
+		},
 	}
 	if c.push.transport == nil {
 		c.push.transport = newHTTPTransport()

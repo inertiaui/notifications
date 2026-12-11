@@ -10,7 +10,7 @@ Toasts, a notification center and notification preferences for Laravel Go apps, 
 The module is in beta, so the command names its version:
 
 ```sh
-go get github.com/inertiaui/notifications/go@v0.1.0-beta.1
+go get github.com/inertiaui/notifications/go@v0.1.0-beta.2
 ```
 
 It requires Go 1.27 or later and works with Laravel Go 0.3. Add `notifications.New[models.User]()` to the `Packages` of your application's options, and add the notification center's prop to the `share` function of your Inertia middleware:

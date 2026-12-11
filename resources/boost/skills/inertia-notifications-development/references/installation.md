@@ -22,7 +22,7 @@ cargo add inertiaui-notifications@0.2.0-beta.1
 
 ```bash
 # Laravel Go
-go get github.com/inertiaui/notifications/go@v0.1.0-beta.1
+go get github.com/inertiaui/notifications/go@v0.1.0-beta.2
 ```
 
 Inertia Notifications for Laravel Rust uses the published `laravel-rust` crate. Keep the framework dependency supplied by the [official application starter](https://github.com/laravel/rust). The crate works with every `laravel-rust` 0.3 release. Inertia Notifications for Laravel Go requires Go 1.27 or later and works with Laravel Go 0.3.

@@ -38,10 +38,8 @@ const (
 // notification center, flashes its toast during the recipient's own request, and broadcasts its
 // arrival.
 func (c *center) send(ctx context.Context, route deliveryRoute, m Message) error {
-	id := m.ID
-	if id == "" {
-		id = jobID(ctx)
-	}
+	// A job that was queued before routes named their delivery keeps its own ID across retries.
+	id := cmp.Or(m.ID, route.Delivery, jobID(ctx))
 	_, err := c.deliver(ctx, route.recipient(), id, m)
 
 	return err
@@ -251,9 +249,12 @@ func (c *center) changed(ctx context.Context, to recipient, s scope, change any)
 // the digest. With a Key or Once, it claims the key as the inbox delivery does, so each channel
 // sends a once notification at most once. For a channel in the message's WaitingChannels, call
 // Decide from a job that you queue with a delay of UnlessReadWithin: it skips the channel once the
-// user read the notification. Set the message's ID, such as to str.UUID(), so the inbox delivery
-// and Decide share it. It's required with a Key, a Once key or a waiting channel, and a digest
-// needs it to leave out a notification that was retracted since.
+// user read the notification or it was retracted. While the user has the notification center off
+// for the category, nothing was stored to read, so the channel sends as if it didn't wait. Set the
+// message's ID, such as to str.UUID(), so the inbox delivery and Decide share it. It's required
+// with a Key, a Once key or a waiting channel, and a digest needs it to leave out a notification
+// that was retracted since. Without one, Decide holds the message under the ID of the job that
+// runs it, so give each message its own ID when one job decides for several.
 //
 // Decide expects the message to reach the notification center too, as it does when the
 // notification's Channels hold it.
@@ -303,8 +304,10 @@ func (c *center) decide(ctx context.Context, to recipient, m Message, channel st
 		if waits && (stored.read || stored.superseded) {
 			return DecisionDisabled, nil
 		}
-	case waits:
-		// A waiting channel never sends a notification that was retracted or never stored.
+	case waits && prefs.allows(c.config.Preferences, m.Category, "inbox"):
+		// A waiting channel never sends a notification that was retracted or never stored. While
+		// the user turned off the notification center for the category, no notification was
+		// stored to wait for, so the channel goes on.
 		return DecisionDisabled, nil
 	case prefs.allows(c.config.Preferences, m.Category, "inbox"):
 		// The external channel runs first, so it claims the key with the inbox delivery.
@@ -412,8 +415,19 @@ func (c *center) broadcastCommitted(ctx context.Context, rows []changedItem, to 
 		err := func() error {
 			user := to
 			if user.id == "" || user.owner() != row.owner {
-				var err error
-				if user, err = recipientFromOwner(row.owner); err != nil {
+				// The user's Route holds the audiences whose announcements their counts include.
+				owner, err := recipientFromOwner(row.owner)
+				if err != nil {
+					return err
+				}
+				_, loaded, err := c.userOf(ctx, owner)
+				if db.IsNotFound(err) {
+					return nil
+				}
+				if err != nil {
+					return err
+				}
+				if user, err = c.recipientOf(loaded); err != nil {
 					return err
 				}
 			}

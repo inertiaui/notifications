@@ -265,6 +265,22 @@ func TestAHeldChannelRemembersItsDigest(t *testing.T) {
 	}
 }
 
+func TestAWaitingChannelSendsWhenTheUserTurnedOffTheNotificationCenter(t *testing.T) {
+	client, user := digestClient(t)
+	ctx := client.Context()
+	update(t, ctx, &user, notifications.PreferenceChange{Categories: map[string]map[string]bool{"comments": {"inbox": false}}})
+	waiting := comment("Sophie replied")
+	waiting.UnlessReadWithin, waiting.WaitingChannels = 10*time.Minute, []string{"mail"}
+	send(t, ctx, &user, waiting)
+	notificationstest.AssertNoInboxMessages(t, ctx, &user)
+
+	// Nothing was stored to read, so the mail goes out once the wait ends.
+	client.Travel(10 * time.Minute)
+	if got := decide(t, ctx, &user, waiting, "mail"); got != notifications.DecisionSend {
+		t.Errorf("Decide gives %q, want send", got)
+	}
+}
+
 func TestDigestTimes(t *testing.T) {
 	at := func(text string) time.Time {
 		parsed, err := time.Parse(time.RFC3339, text)

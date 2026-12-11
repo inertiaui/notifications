@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"go.laravel.com/date"
+	"go.laravel.com/str"
 )
 
 // Route scopes a user's notification center. A user model returns it from an InboxRoute method:
@@ -71,15 +72,36 @@ func recipientFromOwner(owner string) (recipient, error) {
 	return recipient{kind: pair[0], id: pair[1]}, nil
 }
 
-// deliveryRoute is the recipient of a queued inbox notification.
+// deliveryRoute is the recipient of an inbox notification, which a queued one keeps in its job.
+// Laravel Go builds it once per send, so Delivery identifies one send of the notification to the
+// recipient, and the job's retries keep it. A route must be comparable, so Audiences holds the
+// recipient's audiences as a JSON array.
 type deliveryRoute struct {
-	Kind    string `json:"kind"`
-	ID      string `json:"id"`
-	Context string `json:"context,omitzero"`
+	Kind      string `json:"kind"`
+	ID        string `json:"id"`
+	Context   string `json:"context,omitzero"`
+	Audiences string `json:"audiences,omitzero"`
+	Delivery  string `json:"delivery,omitzero"`
+}
+
+// routeTo returns the delivery route of a new send to the recipient.
+func routeTo(to recipient) deliveryRoute {
+	route := deliveryRoute{Kind: to.kind, ID: to.id, Context: to.context, Delivery: str.UUID()}
+	if len(to.audiences) > 0 {
+		encoded, _ := json.Marshal(to.audiences)
+		route.Audiences = string(encoded)
+	}
+
+	return route
 }
 
 func (d deliveryRoute) recipient() recipient {
-	return recipient{kind: d.Kind, id: d.ID, context: d.Context}
+	to := recipient{kind: d.Kind, id: d.ID, context: d.Context}
+	if d.Audiences != "" {
+		_ = json.Unmarshal([]byte(d.Audiences), &to.audiences)
+	}
+
+	return to
 }
 
 // scope is what a recipient may see of the notification center, and how it reads it.

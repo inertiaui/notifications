@@ -233,8 +233,27 @@ func TestImportKeepsTheOriginalTimesOnce(t *testing.T) {
 	if items[0]["readAt"] != nil {
 		t.Errorf("an unread import reads %v", items[0]["readAt"])
 	}
+	// Every import counts as seen when it was sent, so none adds to the bell.
+	for _, item := range items {
+		if item["seenAt"] != item["createdAt"] {
+			t.Errorf("%s was seen at %v, want when it was sent", item["title"], item["seenAt"])
+		}
+	}
+	if counts, err := notifications.CountsOf(ctx, &user); err != nil || counts.Unread != 1 || counts.Unseen != 0 {
+		t.Errorf("the imports count %+v, want 1 unread and none unseen: %v", counts, err)
+	}
 	if arrived := broadcasts.Named("inertiaui.inbox.arrived"); len(arrived) != 0 {
 		t.Errorf("an import broadcast %d arrivals", len(arrived))
+	}
+
+	// An import leaves the notification that holds its key alone.
+	current := notifications.Message{ID: str.UUID(), Title: "Export ready", Key: "export"}
+	send(t, ctx, &user, current)
+	if err := notifications.Import(ctx, &user, notifications.Message{ID: str.UUID(), Title: "Export started", Key: "export"}, sent, nil); err != nil {
+		t.Fatal(err)
+	}
+	if found, err := notifications.FindByKey(ctx, &user, "export"); err != nil || found == nil || found.ID != current.ID || found.Message.Title != "Export ready" {
+		t.Errorf("after the import, the key holds %+v: %v", found, err)
 	}
 }
 
