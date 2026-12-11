@@ -17,7 +17,7 @@ composer require inertiaui/notifications
 **Laravel Rust**
 
 ```bash
-cargo add inertiaui-notifications@0.1.0-beta.3
+cargo add inertiaui-notifications@0.2.0-beta.1
 ```
 
 ```bash

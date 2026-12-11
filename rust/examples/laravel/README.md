@@ -44,7 +44,7 @@ cargo run --features demo -- inertia-notifications:unsnooze
 Add the notifications crate to your application. It is in beta, so the command names its version.
 
 ```sh
-cargo add inertiaui-notifications@0.1.0-beta.3
+cargo add inertiaui-notifications@0.2.0-beta.1
 ```
 
 Cargo resolves a single `laravel-rust` framework for the application and the notifications crate. The crate supports every 0.3 release. It stores the notifications on the application's default database connection, with the driver the application enables on `laravel-rust`: SQLite, PostgreSQL, MySQL or MariaDB. Enable this demo's `demo` feature to run its binary.
