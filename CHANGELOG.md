@@ -4,6 +4,7 @@ All notable changes to `inertiaui/notifications` will be documented in this file
 
 ## [Unreleased](https://github.com/inertiaui/notifications/compare/1.1.2...HEAD)
 
+- Require `@inertiaui/vanilla` 1.15.1 or newer in the Vue and React packages, so the tooltips of the notification center's buttons stay next to their buttons while the page scrolls.
 - Add Laravel Rust support with the `inertiaui-notifications` crate. The Vue and React components work the same with either backend.
 - Merge the `inertiaui-notifications-core` crate into `inertiaui-notifications`.
 - Store the Laravel Rust notifications through Laravel Rust's database layer, on the application's default connection: SQLite, PostgreSQL, MySQL or MariaDB. The provider registers the package migrations, so `migrate` creates the tables. `Notifications::default()` replaces `Notifications::sqlite()`, and `NotificationCenter::new()` no longer takes a pool. The crate now needs Laravel Rust, so the `laravel` feature and the plain axum mode are gone.
