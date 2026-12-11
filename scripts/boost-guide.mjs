@@ -4,8 +4,8 @@ import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'no
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { hideRustSetupLines } from '../docs/.vitepress/rust-setup-lines.mjs'
 import { docsSections } from '../docs/.vitepress/sections.mjs'
+import { hideSetupLines } from '../docs/.vitepress/setup-lines.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const skillPath = join(root, 'resources/boost/skills/inertia-notifications-development')
@@ -27,7 +27,7 @@ const pages = docsSections.flatMap(({ name, items }) =>
             link,
             file: fileName(link),
             description: /^---\n[\s\S]*?^description: (.+)$/m.exec(source)?.[1] ?? '',
-            lines: hideRustSetupLines(source)
+            lines: hideSetupLines(source)
                 .replace(/^---\n[\s\S]*?\n---\n+/, '')
                 // The page's imports and its live examples only render on the docs site.
                 .replace(/^<script setup>\n[\s\S]*?\n<\/script>\n+/, '')

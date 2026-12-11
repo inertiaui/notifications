@@ -9,7 +9,7 @@ The components ship with built-in Heroicons. You may replace them with your pref
 
 ## Heroicons Example
 
-A toast or notification refers to an icon by name, such as `->icon('RocketLaunchIcon')` in Laravel PHP or `.icon("RocketLaunchIcon")` in Laravel Rust. To show [Heroicons](https://heroicons.com), define a resolver that maps the name to the icon component, and pass it to the component:
+A toast or notification refers to an icon by name, such as `->icon('RocketLaunchIcon')` in Laravel PHP, `.icon("RocketLaunchIcon")` in Laravel Rust, or `.Icon("RocketLaunchIcon")` in Laravel Go. A Laravel Go notification sets the `Icon` field of its `Message` instead. To show [Heroicons](https://heroicons.com), define a resolver that maps the name to the icon component, and pass it to the component:
 
 ::: code-group
 
@@ -126,7 +126,7 @@ The components use the following names:
 | `dismiss` | The dismiss button of each toast, and the clear button of the selection bar. |
 | `success`, `info`, `warning`, `error`, `loading`, `default` | The icon of each toast type. A [custom type](/toasts/custom-toasts#custom-types) uses its own name, such as `deployment`. |
 
-Your own icon names, from the PHP or Rust `icon` builder or the browser’s `toast` options, go through the same resolver. For an unknown name, a toast shows the icon of its type, and a notification shows its actor's avatar or initials, or the `notification` icon.
+Your own icon names, from the PHP or Rust `icon` builder, the Laravel Go `Icon` method or field, or the browser's `toast` options, go through the same resolver. For an unknown name, a toast shows the icon of its type, and a notification shows its actor's avatar or initials, or the `notification` icon.
 
 ### The Context Argument
 

@@ -1,0 +1,5 @@
+/public/build/
+/storage/
+/notifications-demo.sqlite*
+/.env
+/browser/test-results/

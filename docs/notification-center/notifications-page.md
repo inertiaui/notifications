@@ -7,7 +7,7 @@ description: Show every notification on a page of its own with the NotificationL
 
 The `NotificationList` component shows every notification on a page of its own. It loads them page by page with Inertia's [infinite scroll](https://inertiajs.com/docs/v3/data-props/infinite-scroll).
 
-Load the signed-in user’s notifications and return the page under the `notifications` scroll prop. The PHP route uses the `auth` middleware. The Rust `InboxPage<User>` extractor requires a signed-in user with an inbox route.
+Load the signed-in user's notifications and return the page under the `notifications` scroll prop. The PHP route uses the `auth` middleware. The Rust `InboxPage<User>` extractor requires a signed-in user with an inbox route. On Laravel Go, `notifications.Page` returns the props, and the route uses the `auth.Authenticate` middleware.
 
 ::: code-group
 
@@ -34,11 +34,30 @@ routes.get("/notifications", notifications);
 # }); });
 ```
 
+```go [Laravel Go]
+package routes
+
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/auth"
+	"go.laravel.com/config"
+	"go.laravel.com/inertia"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+)
+
+func Web(route *routing.Router, cfg *config.Config) {
+	route.Get("/notifications", func(r *web.Request) *web.Response {
+		return inertia.Render("Notifications", notifications.Page(r))
+	}).Middleware(auth.Authenticate{})
+}
+```
+
 :::
 
 The page helper reads the `filter`, `category` and `cursor` query parameters for you. It returns the selected filter and category alongside the `notifications` scroll prop. When a partial reload requests only other props, Inertia skips loading the list.
 
-The filter is `'all'`, `'unread'`, `'snoozed'`, `'archived'`, or the key of a [custom tab](/notification-center/component#custom-tabs). A filter that does not exist lists every notification, and so do `'snoozed'` and `'archived'` while your application does not offer [snoozing or archiving](/notification-center/component#choosing-the-actions). To override the configured [page size](/notification-center/configuration) on this route, use `Inbox::page(perPage: 50)` or `inbox.per_page(50)`.
+The filter is `'all'`, `'unread'`, `'snoozed'`, `'archived'`, or the key of a [custom tab](/notification-center/component#custom-tabs). A filter that does not exist lists every notification, and so do `'snoozed'` and `'archived'` while your application does not offer [snoozing or archiving](/notification-center/component#choosing-the-actions). To override the configured [page size](/notification-center/configuration) on this route, use `Inbox::page(perPage: 50)` or `inbox.per_page(50)`. On Laravel Go, pass `notifications.PerPage(50)` to `notifications.Page`.
 
 Include other application props alongside the scroll data when the page needs them.
 
@@ -63,6 +82,29 @@ use laravel::auth::Authenticated;
 async fn notifications(user: Authenticated<User>, inbox: InboxPage<User>) -> inertia::Page {
     inertia::render("Notifications", inbox.props().with("team", user.current_team_id))
 }
+```
+
+```go [Laravel Go]
+# import (
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	"go.laravel.com/auth"
+# 	"go.laravel.com/inertia"
+# 	"go.laravel.com/routing"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+# func _(route *routing.Router) {
+route.Get("/notifications", func(r *web.Request) *web.Response {
+	user := auth.User[models.User](r)
+
+	props := notifications.Page(r)
+	props["team"] = user.CurrentTeamID
+
+	return inertia.Render("Notifications", props)
+}).Middleware(auth.Authenticate{})
+# }
 ```
 
 :::
@@ -95,7 +137,7 @@ The list reads the filter and category from the same query parameters. Notificat
 
 ## Loading the Notifications Yourself
 
-To provide scroll data from another handler, use `Inbox::scroll` in PHP or pass the page from `center.inbox.paginate` to the Rust adapter’s `scroll`. Give the component the `filter` and `category` you used if they differ from the current query parameters.
+To provide scroll data from another handler, use `Inbox::scroll` in PHP or pass the page from `center.inbox.paginate` to the Rust adapter's `scroll`. On Laravel Go, call `notifications.Page` from that handler. It always lists the signed-in user's notifications, with the filter and category of the query string. Give the component the `filter` and `category` you used if they differ from the current query parameters.
 
 ## What the List Shows
 

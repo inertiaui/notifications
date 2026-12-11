@@ -5,7 +5,7 @@ description: Configure inbox actions, filters, broadcasts, shared counts and ret
 
 # Configuring the Notification Center
 
-Choose which actions the inbox offers, how many items the panel loads, and which events reach open pages. Configure the `inbox` section in PHP’s published package file or `CenterConfig` in the Rust application.
+Choose which actions the inbox offers, how many items the panel loads, and which events reach open pages. Configure the `inbox` section in PHP's published package file or `CenterConfig` in the Rust application. On Laravel Go, pass a function to `notifications.New` that changes the `*notifications.Config`.
 
 ::: code-group
 
@@ -19,6 +19,28 @@ use inertiaui_notifications::CenterConfig;
 // Inside Application::configure().with_config(|config, _| { ... })
 let center = config.section_mut::<CenterConfig>();
 center.per_page = 20;
+```
+
+```go [Laravel Go]
+package bootstrap
+
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	laravel "go.laravel.com"
+
+	"app/models"
+)
+
+func Options() laravel.Options {
+	return laravel.Options{
+		Packages: []laravel.Package{
+			notifications.New[models.User](func(cfg *notifications.Config) {
+				cfg.PerPage = 20
+			}),
+		},
+		// ...
+	}
+}
 ```
 
 :::
@@ -35,7 +57,9 @@ center.per_page = 20;
 | `throttle` | `[]` | The most toasts, real-time arrivals, and pushes per user for each category. See [Throttling a Category](/notification-center/real-time-updates#throttling-a-category). |
 | `broadcast_announcements` | `false` | Broadcast each published announcement to open pages. Needs Laravel broadcasting and Echo. See [Real-Time Updates](/notification-center/announcements#real-time-updates). |
 
-PHP’s storage options also include `table` (default `inbox_notifications`), `mutes_table` (`inbox_mutes`), `announcements_table` (`inbox_announcements`) and `announcement_states_table` (`inbox_announcement_states`). Set custom names before running migrations. The `model` option defaults to `InboxNotification::class`. Rust's migrations create fixed tables for notifications, announcements, state and mutes.
+On Laravel Go, each option is a field of `notifications.Config` with its name in Pascal case, such as `cfg.PerPage` and `cfg.BroadcastNotifications`.
+
+PHP's storage options also include `table` (default `inbox_notifications`), `mutes_table` (`inbox_mutes`), `announcements_table` (`inbox_announcements`) and `announcement_states_table` (`inbox_announcement_states`). Set custom names before running migrations. The `model` option defaults to `InboxNotification::class`. Rust's migrations create fixed tables for notifications, announcements, state and mutes. Laravel Go's migrations create the same tables.
 
 ## The Shared Prop
 
@@ -74,18 +98,18 @@ The browser uses the `latest`, `latestIds`, `user`, and `revision` keys to keep 
 
 Keep the shared prop at the top level, such as `notificationCounts`. Inertia omits nested shared props from partial reloads, including pages loaded by infinite scroll.
 
-To rename the prop, change `shared_prop` in PHP or use the Rust toast-only wrapper `inertia_with_toasts::<User>` and insert `shared_inbox::<User>(request).await?` under the new key in your Inertia middleware. Pass the same name to `initNotifications`.
+To rename the prop, change `shared_prop` in PHP or use the Rust toast-only wrapper `inertia_with_toasts::<User>` and insert `shared_inbox::<User>(request).await?` under the new key in your Inertia middleware. On Laravel Go, add `notifications.Shared(r)` under the new key in the share function of your `inertia.Middleware`. Pass the same name to `initNotifications`.
 
 ```js
 initNotifications({ inbox: { prop: 'notificationCounts' } })
 ```
 
 > [!WARNING] Disabling the shared prop
-> The components use this prop to find the JSON endpoints. An application that renders none of them can use the Rust toast-only wrapper on its own or set `shared_prop` to `null` in PHP.
+> The components use this prop to find the JSON endpoints. An application that renders none of them can use the Rust toast-only wrapper on its own or set `shared_prop` to `null` in PHP. On Laravel Go, leave `notifications.Shared` out of the share function.
 
 ## Pruning
 
-Run a scheduled cleanup to delete notifications older than your retention period. PHP’s `model:prune` reads `inbox.prune_after_days` (90 by default). In Rust, pass the cutoff in Unix seconds when calling `center.inbox.prune`.
+Run a scheduled cleanup to delete notifications older than your retention period. PHP's `model:prune` reads `inbox.prune_after_days` (90 by default). In Rust, pass the cutoff in Unix seconds when calling `center.inbox.prune`. On Laravel Go, the package schedules the `inertia-notifications:prune` command daily. It deletes the notifications older than `cfg.PruneAfter`, which defaults to 90 days.
 
 ::: code-group
 
@@ -102,6 +126,18 @@ let now = jiff::Timestamp::now().as_second();
 center.inbox.prune(now, Some(now - 90 * 86_400)).await?;
 ```
 
+```go [Laravel Go]
+# import (
+# 	"time"
+#
+# 	notifications "github.com/inertiaui/notifications/go"
+# )
+#
+# func _(cfg *notifications.Config) {
+cfg.PruneAfter = 90 * 24 * time.Hour
+# }
+```
+
 :::
 
-To retain old notifications, set `prune_after_days` to `null` in PHP or pass `None` as the Rust cutoff. Expired announcements can still be pruned.
+To retain old notifications, set `prune_after_days` to `null` in PHP or pass `None` as the Rust cutoff. On Laravel Go, set `cfg.PruneAfter` to zero. Expired announcements can still be pruned.

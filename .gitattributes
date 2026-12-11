@@ -19,6 +19,7 @@
 /CONTRIBUTING.md     export-ignore
 /demo-app            export-ignore
 /docs                export-ignore
+/go                  export-ignore
 /js/**/*.test.ts     export-ignore
 /node_modules        export-ignore
 /package.json        export-ignore

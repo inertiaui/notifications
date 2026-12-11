@@ -29,6 +29,35 @@ Toast::success("Invoice sent")
     .flash()?;
 ```
 
+```go [Laravel Go]
+package invoices
+
+import (
+	"fmt"
+
+	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+func Send(r *web.Request) *web.Response {
+	invoice, err := model.FromRoute[models.Invoice](r, "invoice")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	// Send the invoice...
+
+	notifications.Success("Invoice sent").
+		Action(notifications.NewAction("View invoice").URL(fmt.Sprintf("/invoices/%d", invoice.ID))).
+		Flash(r)
+
+	return web.Back()
+}
+```
+
 :::
 
 To send a request such as Undo, build an action with its HTTP method and URL.
@@ -55,23 +84,40 @@ Toast::new("Message archived")
     .flash()?;
 ```
 
+```go [Laravel Go]
+# import (
+# 	"fmt"
+#
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+# func _(r *web.Request, message models.Message) {
+notifications.NewToast("Message archived").
+	Action(notifications.NewAction("Undo").Post(fmt.Sprintf("/messages/%d/restore", message.ID))).
+	Flash(r)
+# }
+```
+
 :::
 
 Choose the action behavior and visit options your button needs.
 
-| Laravel PHP | Laravel Rust | Description |
-| --- | --- | --- |
-| `url($url)` | `url(url)` | Visit the URL with Inertia. Actions that visit with GET render as links. |
-| `post($url, $data)`, `put()`, `patch()`, `delete()` | `post(url).data(fields)`, `put`, `patch`, `delete` | Visit the URL with another method and data. |
-| `external()` | `external()` | Load the URL in the browser instead of visiting it with Inertia, such as for a download or another site. |
-| `openUrlInNewTab()` | `open_url_in_new_tab()` | Open the URL in a new tab. |
-| `event($name, $payload)` | `event(name, payload)` | Dispatch a `CustomEvent` with this name on `window`, with the payload as its `detail`. |
-| `preserveScroll()`, `preserveState()`, `only([...])` | `preserve_scroll(true)`, `preserve_state(true)`, `only(props)` | Options for the Inertia visit. See [Preserving State and Scroll](#preserving-state-and-scroll). |
-| `keepOpen()` | `keep_open()` | Keep the toast open after the action ran. |
-| `altText($text)` | `alt_text(text)` | Tell screen reader users how to do the same without the toast, such as "Undo from the Trash page". A toast whose actions all have one closes after its duration. |
-| `result($text, $replace)` | `result(text)` | Set what a notification shows in place of its actions once this action succeeds, such as "Approved". See [Action Results](/notification-center/reading-and-changing#action-results). |
+| Laravel PHP | Laravel Rust | Laravel Go | Description |
+| --- | --- | --- | --- |
+| `url($url)` | `url(url)` | `URL(url)` | Visit the URL with Inertia. Actions that visit with GET render as links. |
+| `post($url, $data)`, `put()`, `patch()`, `delete()` | `post(url).data(fields)`, `put`, `patch`, `delete` | `Post(url, data)`, `Put`, `Patch`, `Delete` | Visit the URL with another method and data. |
+| `external()` | `external()` | `External()` | Load the URL in the browser instead of visiting it with Inertia, such as for a download or another site. |
+| `openUrlInNewTab()` | `open_url_in_new_tab()` | `OpenURLInNewTab()` | Open the URL in a new tab. |
+| `event($name, $payload)` | `event(name, payload)` | `Event(name, payload)` | Dispatch a `CustomEvent` with this name on `window`, with the payload as its `detail`. |
+| `preserveScroll()`, `preserveState()`, `only([...])` | `preserve_scroll(true)`, `preserve_state(true)`, `only(props)` | `PreserveScroll()`, `PreserveState()`, `Only(props...)` | Options for the Inertia visit. See [Preserving State and Scroll](#preserving-state-and-scroll). |
+| `keepOpen()` | `keep_open()` | `KeepOpen()` | Keep the toast open after the action ran. |
+| `altText($text)` | `alt_text(text)` | `AltText(text)` | Tell screen reader users how to do the same without the toast, such as "Undo from the Trash page". A toast whose actions all have one closes after its duration. |
+| `result($text, $replace)` | `result(text)` | `Result(text, replace)` | Set what a notification shows in place of its actions once this action succeeds, such as "Approved". See [Action Results](/notification-center/reading-and-changing#action-results). |
 
-Give each action a URL or an event. External links and links that open a new tab must use GET. Flashing an invalid action raises a `LogicException` in PHP or returns a `ToastError` in Rust.
+Give each action a URL or an event. External links and links that open a new tab must use GET. Flashing an invalid action raises a `LogicException` in PHP or returns a `ToastError` in Rust. On Laravel Go, the `Flash` method panics on an invalid action.
 
 While the visit runs, the button shows a spinner and the toast stays open. The toast closes once the visit succeeds, and stays open after a failed visit so the user may try again.
 
@@ -107,6 +153,26 @@ Toast::new("Post saved")
             .preserve_state(false),
     )
     .flash()?;
+```
+
+```go [Laravel Go]
+# import (
+# 	"fmt"
+#
+# 	notifications "github.com/inertiaui/notifications/go"
+# 	"go.laravel.com/web"
+#
+# 	"app/models"
+# )
+#
+# func _(r *web.Request, post models.Post) {
+notifications.NewToast("Post saved").
+	Action(notifications.NewAction("Revert").
+		Put(fmt.Sprintf("/posts/%d/revert", post.ID)).
+		PreserveState(false),
+	).
+	Flash(r)
+# }
 ```
 
 :::

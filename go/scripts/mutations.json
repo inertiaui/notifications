@@ -1,0 +1,152 @@
+[
+    {
+        "name": "toasts go to every response's header",
+        "file": "toast.go",
+        "old": "_, accepts := r.Header[http.CanonicalHeaderKey(HeaderToasts)]",
+        "new": "accepts := true"
+    },
+    {
+        "name": "the toast header holds raw UTF-8",
+        "file": "toast.go",
+        "old": "if r >= ' ' && r <= '~' {",
+        "new": "if true {"
+    },
+    {
+        "name": "a toast's own options apply before the defaults",
+        "file": "toast.go",
+        "old": "changes = append(base.changes, t.changes...)",
+        "new": "changes = append(t.changes, base.changes...)"
+    },
+    {
+        "name": "true replaces as true",
+        "file": "text.go",
+        "old": "return \"1\", true",
+        "new": "return \"true\", true"
+    },
+    {
+        "name": "a category turned off still stores",
+        "file": "delivery.go",
+        "old": "if !prefs.allows(c.config.Preferences, m.Category, \"inbox\") {",
+        "new": "if false {"
+    },
+    {
+        "name": "a mention doesn't reach a muted thread",
+        "file": "delivery.go",
+        "old": "if m.Group == \"\" || m.Mention || !c.config.offers(\"mute\") {",
+        "new": "if m.Group == \"\" || !c.config.offers(\"mute\") {"
+    },
+    {
+        "name": "an unsnoozed notification keeps its revision",
+        "file": "delivery.go",
+        "old": "field{\"item\", row.item.serialize(s, nil)}",
+        "new": "field{\"item\", row.item.serialize(s, row.revision)}"
+    },
+    {
+        "name": "the throttle allows one more",
+        "file": "store.go",
+        "old": "throttled = current.Hits > int64(throttle.Limit)",
+        "new": "throttled = current.Hits > int64(throttle.Limit)+1"
+    },
+    {
+        "name": "a replacement stays archived",
+        "file": "store.go",
+        "old": "reset[\"archived_at\"], reset[\"snoozed_until\"] = nil, nil",
+        "new": "_ = reset"
+    },
+    {
+        "name": "lists ignore the user's context",
+        "file": "store.go",
+        "old": "if s.context != \"\" && !acrossContexts {",
+        "new": "if false {"
+    },
+    {
+        "name": "an unsnoozed notification stays in its place",
+        "file": "store.go",
+        "old": "it.created = *it.state.snoozed",
+        "new": "_ = it.state.snoozed"
+    },
+    {
+        "name": "a once key that came again replaces",
+        "file": "store.go",
+        "old": "replacing := m.Key != \"\" && row.keyed && (m.Once == \"\" || !slices.Contains(row.history.Once, m.Once))",
+        "new": "replacing := m.Key != \"\" && row.keyed"
+    },
+    {
+        "name": "a locked category can be turned off",
+        "file": "preferences.go",
+        "old": "return category.Locked || !cfg.hasChannel(category, channel) ||",
+        "new": "return !cfg.hasChannel(category, channel) ||"
+    },
+    {
+        "name": "notification hours don't run past midnight",
+        "file": "preferences.go",
+        "old": "if r[1] <= r[0] && now < r[1] {",
+        "new": "if r[1] <= r[0] && now < r[1] && false {"
+    },
+    {
+        "name": "an invalid change saves its valid part",
+        "file": "preferences.go",
+        "old": "if err := change(&stored); err != nil {",
+        "new": "if err := change(&stored); err != nil && false {"
+    },
+    {
+        "name": "any media type is read as JSON",
+        "file": "endpoints.go",
+        "old": "if !strings.EqualFold(mediaType, \"application/json\") {",
+        "new": "if !strings.EqualFold(mediaType, \"application/json\") && false {"
+    },
+    {
+        "name": "opening follows any scheme",
+        "file": "endpoints.go",
+        "old": "[]string{\"http\", \"https\", \"mailto\", \"tel\"}",
+        "new": "[]string{\"http\", \"https\", \"mailto\", \"tel\", \"javascript\"}"
+    },
+    {
+        "name": "a disabled batch action runs",
+        "file": "endpoints.go",
+        "old": "\t\tif input.Action != nil {\n\t\t\tif err := c.offered(*input.Action); err != nil {",
+        "new": "\t\tif input.Action != nil {\n\t\t\tif err := c.offered(\"read\"); err != nil {"
+    },
+    {
+        "name": "the page keeps an unknown filter",
+        "file": "page.go",
+        "old": "list.filter, list.tabCategory, list.tabData = \"all\", \"\", nil",
+        "new": "list.tabCategory = \"\""
+    },
+    {
+        "name": "guests receive the shared prop",
+        "file": "shared.go",
+        "old": "\tif !ok {\n\t\treturn nil, nil\n\t}",
+        "new": "\tif !ok {\n\t\tto = recipient{kind: c.kind, id: \"0\"}\n\t}"
+    },
+    {
+        "name": "Complete saves no result",
+        "file": "store.go",
+        "old": "\t\tstate.result = change.result",
+        "new": "\t\tstate.result = nil"
+    },
+    {
+        "name": "a result by key reaches every owner",
+        "file": "store.go",
+        "old": "\t\tif owner != \"\" {\n\t\t\tq = q.WhereEq(\"i.owner\", owner)\n\t\t}",
+        "new": "\t\t_ = owner"
+    },
+    {
+        "name": "the change event lists unchanged choices",
+        "file": "settings.go",
+        "old": "if before.choice(cfg, category, channel) != after.choice(cfg, category, channel) {",
+        "new": "if true {"
+    },
+    {
+        "name": "an import is unread",
+        "file": "store.go",
+        "old": "if from != nil && from.read != nil {",
+        "new": "if false {"
+    },
+    {
+        "name": "a delivery reads the user of the request before auth.Session",
+        "file": "delivery.go",
+        "old": "current, ok := c.current(ctx)",
+        "new": "current, ok := c.current(r)"
+    }
+]

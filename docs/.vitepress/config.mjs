@@ -7,8 +7,8 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitepress'
 import llmstxt from 'vitepress-plugin-llms'
 
-import { hideRustSetupLines } from './rust-setup-lines.mjs'
 import { docsSections } from './sections.mjs'
+import { hideSetupLines } from './setup-lines.mjs'
 
 const sharedConfig = createInertiaUiDocsConfig({ productSlug: 'inertia-notifications' })
 const DOCS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -17,17 +17,17 @@ const SITE_TITLE_SUFFIX = 'Inertia Notifications'
 const SITE_URL = 'https://inertiaui.com/inertia-notifications/docs'
 const SITE_BASE_URL = 'https://inertiaui.com/inertia-notifications'
 const SITE_DESCRIPTION =
-    'Toasts and a notification center for Laravel PHP or Laravel Rust with Inertia.js. Flash toasts from your controllers, store notifications in an inbox, and render both in Vue or React.'
+    'Toasts and a notification center for Laravel PHP, Laravel Rust or Laravel Go with Inertia.js. Flash toasts from your controllers, store notifications in an inbox, and render both in Vue or React.'
 const OG_IMAGE = 'https://inertiaui.com/socialcard.jpeg'
 const TWITTER_HANDLE = '@pascalbaljet'
 const ARTICLE_DEPENDENCIES =
-    'PHP 8.3+ with Laravel 12 or 13 and Inertia Laravel 3.8+, or Rust 1.99+ with Laravel Rust. Inertia.js 3.11+, Vue 3.5+ or React 19, Tailwind CSS 4.3+'
+    'PHP 8.3+ with Laravel 12 or 13 and Inertia Laravel 3.8+, Rust 1.99+ with Laravel Rust, or Go 1.27+ with Laravel Go 0.2. Inertia.js 3.11+, Vue 3.5+ or React 19, Tailwind CSS 4.3+'
 
-// Runs before the other plugins, so the LLM exports also read the pages without the Rust setup lines.
-const rustSetupLines = {
-    name: 'hide-rust-setup-lines',
+// Runs before the other plugins, so the LLM exports also read the pages without the Rust and Go setup lines.
+const setupLines = {
+    name: 'hide-setup-lines',
     enforce: 'pre',
-    transform: (code, id) => (id.endsWith('.md') ? hideRustSetupLines(code) : null),
+    transform: (code, id) => (id.endsWith('.md') ? hideSetupLines(code) : null),
 }
 
 const sectionBySlug = new Map(
@@ -94,7 +94,7 @@ export default defineConfig({
     },
     transformPageData,
     vite: {
-        plugins: [rustSetupLines, llmstxt(), tailwindcss()],
+        plugins: [setupLines, llmstxt(), tailwindcss()],
         // The live examples and the package must share one copy of Vue and Inertia, so the examples can swap the HTTP client.
         resolve: { dedupe: ['vue', '@inertiajs/core', '@inertiajs/vue3'] },
     },

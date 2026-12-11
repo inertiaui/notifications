@@ -26,6 +26,22 @@ async fn save_profile() -> laravel::Result<Redirect> {
 }
 ```
 
+```go
+// Laravel Go
+package profile
+
+import (
+	notifications "github.com/inertiaui/notifications/go"
+	"go.laravel.com/web"
+)
+
+func Update(r *web.Request) *web.Response {
+	notifications.Success("Profile saved").Flash(r)
+
+	return web.Back()
+}
+```
+
 Choose the constructor for the type of feedback you want to show.
 
 **Laravel PHP**
@@ -48,6 +64,16 @@ Toast::success("Profile saved");
 Toast::warning("Storage almost full");
 Toast::error("Payment failed");
 Toast::loading("Importing contacts…");
+```
+
+```go
+// Laravel Go
+notifications.NewToast("Export queued")
+notifications.Info("New version available")
+notifications.Success("Profile saved")
+notifications.Warning("Storage almost full")
+notifications.Error("Payment failed")
+notifications.Loading("Importing contacts…")
 ```
 
 To add types of your own, such as `deployment`, see [Custom Types](toasts-custom-toasts.md#custom-types).
@@ -94,6 +120,27 @@ async fn dashboard() -> laravel::Result<inertia::Page> {
 }
 ```
 
+```go
+// Laravel Go
+func Save(r *web.Request) *web.Response {
+	notifications.Success("Profile saved").Flash(r)
+
+	return web.Back()
+}
+
+func Destroy(r *web.Request) *web.Response {
+	notifications.NewToast("Invoice deleted").Flash(r)
+
+	return web.Redirect("/invoices")
+}
+
+func Dashboard(r *web.Request) *web.Response {
+	notifications.Info("Welcome back").Flash(r)
+
+	return inertia.Render("Dashboard")
+}
+```
+
 The PHP response helper also accepts a title and an optional type, such as `->toast('Invoice deleted', 'success')`.
 
 ## Translation
@@ -118,7 +165,16 @@ Toast::success(translated("invoices.sent", [("number", invoice.number.as_str())]
     .flash()?;
 ```
 
+```go
+// Laravel Go
+notifications.Success("invoices.sent", map[string]any{"number": invoice.Number}).
+	Description("invoices.sent_to", map[string]any{"email": invoice.Email}).
+	Flash(r)
+```
+
 PHP uses Laravel’s translator. Set `translate` to `false` in `config/inertia-notifications.php` to use literal text. Rust interpolates replacements into the key by default. Set `ToastConfig::translator` in your application configuration to use a catalog. Its callback takes the key and replacements and returns the translated text. For a locale selected per request, install a `ToastConfig` request extension before the toast middleware.
+
+Laravel Go keeps the text as it is and replaces its `:name` placeholders by default. To use a catalog, set `cfg.Translate` in the package's configuration. It takes a context and the key and returns the translated text, and the package then replaces the placeholders in that text. The `Flash` method passes the request as the context, so the function may read a locale selected per request.
 
 ## How Flashing Works
 
@@ -143,6 +199,11 @@ use inertiaui_notifications::ToastConfig;
 let builder = builder.with_config(|config, _| {
     config.set(ToastConfig::default().flash_key("notifications"));
 });
+```
+
+```go
+// Laravel Go
+cfg.FlashKey = "notifications"
 ```
 
 Then pass the same key to `initNotifications` in your frontend entry point:
@@ -188,6 +249,11 @@ laravel::inertia::flash(
 )?;
 ```
 
+```go
+// Laravel Go
+inertia.Flash(r, "toast", map[string]any{"type": "success", "message": "Profile updated."})
+```
+
 To show these toasts, replace Sonner’s `Toaster` with the package’s [Toaster](installation.md#render-the-toaster). Then either flash from your handlers or keep the existing `toast` key and forward it in your frontend listener. The PHP [install command](installation.md#run-the-install-command) lists the steps when it detects a supported starter kit.
 
 The Vue starter kit renders sonner's `Toaster` in the `resources/js/layouts/app/AppSidebarLayout.vue` and `resources/js/layouts/app/AppHeaderLayout.vue` layouts. The React starter kit renders it in the `withApp` option of `createInertiaApp`, in `resources/js/app.tsx`. Import the package's `Toaster` there instead of the kit's:
@@ -224,6 +290,13 @@ use inertiaui_notifications::{Toast, translated};
 Toast::success("Profile updated.").flash()?;
 let text = translated("You left the team \":name\"", [("name", team.name.as_str())]);
 Toast::success(text).flash()?;
+```
+
+```go
+// Laravel Go
+notifications.Success("Profile updated.").Flash(r)
+
+notifications.Success(`You left the team ":name"`, map[string]any{"name": team.Name}).Flash(r)
 ```
 
 The starter kits with teams flash more toasts, in their team, invitation, and member controllers. Once moved, these toasts work like every other flashed toast. They may show from the response header of a [JSON endpoint](toasts-json-endpoints.md), and the [testing helpers](toasts-testing.md) see them.
