@@ -115,11 +115,10 @@ jobs:
                     # 1.99 is the rust-version of the crate and of laravel-rust.
                     - name: Rust 1.99
                       rust: '1.99'
-                    # Spatie's Laravel Rust crates pin laravel-rust =0.1.0.
-                    - name: laravel-rust 0.1.0
+                    - name: laravel-rust 0.3.0
                       rust: stable
-                      dependencies: cargo update -p laravel-rust --precise 0.1.0
-                    - name: newest laravel-rust 0.1
+                      dependencies: cargo update -p laravel-rust --precise 0.3.0
+                    - name: newest laravel-rust 0.3
                       rust: stable
                       dependencies: cargo update -p laravel-rust
 
@@ -134,12 +133,14 @@ jobs:
               with:
                   toolchain: ${{ matrix.rust }}
 
+            # The crate and the example have a lockfile each.
             - name: Select the laravel-rust version
               if: matrix.dependencies
-              working-directory: rust/examples/laravel
               env:
                   DEPENDENCIES: ${{ matrix.dependencies }}
-              run: $DEPENDENCIES
+              run: |
+                  (cd rust && $DEPENDENCIES)
+                  (cd rust/examples/laravel && $DEPENDENCIES)
 
             - name: Cache Cargo
               uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3

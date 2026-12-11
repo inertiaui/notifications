@@ -1261,11 +1261,12 @@ impl InboxStore {
     /// every owner, and return how many were deleted.
     pub async fn retract_by_key(&self, owner: Option<&str>, key: &str) -> laravel::Result<u64> {
         crate::write(async || {
-            db::table("iun_items")
-                .filter(!col("owner").is_null() & col("unique_key").eq(key))
-                .filter(owner.map(|owner| col("owner").eq(owner)))
-                .delete()
-                .await
+            delete_items(
+                db::table("iun_items")
+                    .filter(!col("owner").is_null() & col("unique_key").eq(key))
+                    .filter(owner.map(|owner| col("owner").eq(owner))),
+            )
+            .await
         })
         .await
     }
@@ -1366,6 +1367,15 @@ impl InboxStore {
         if let Some(older_than) = older_than {
             expired |= col("created").lt(older_than);
         }
-        crate::write(async || db::table("iun_items").filter(expired).delete().await).await
+        crate::write(async || delete_items(db::table("iun_items").filter(expired)).await).await
     }
+}
+
+/// Delete the items and return how many there were. On SQLite, Laravel Rust's delete count also
+/// includes the rows that the foreign keys delete with each item, so this counts the items first.
+/// The write transaction keeps the two queries in step.
+async fn delete_items(items: Builder) -> laravel::Result<u64> {
+    let count = items.count().await?;
+    items.delete().await?;
+    Ok(count)
 }

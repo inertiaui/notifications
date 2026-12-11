@@ -47,7 +47,7 @@ Add the notifications crate to your application. It is in beta, so the command n
 cargo add inertiaui-notifications@0.1.0-beta.3
 ```
 
-Cargo resolves a single `laravel-rust` framework for the application and the notifications crate. The crate supports every 0.1 release, so it installs next to crates that pin `laravel-rust` to 0.1.0. It stores the notifications on the application's default database connection, with the driver the application enables on `laravel-rust`: SQLite, PostgreSQL, MySQL or MariaDB. Enable this demo's `demo` feature to run its binary.
+Cargo resolves a single `laravel-rust` framework for the application and the notifications crate. The crate supports every 0.3 release. It stores the notifications on the application's default database connection, with the driver the application enables on `laravel-rust`: SQLite, PostgreSQL, MySQL or MariaDB. Enable this demo's `demo` feature to run its binary.
 
 1. Implement `Receives<Inbox>` for the authenticated user. Return `Some(InboxRoute::for_model(self))` for its inbox. Derive tenant context, audience memberships, locale and private channel from trusted application data.
 2. Add `Notifications::<User>::default()` to the application's providers and run `migrate`, which creates the notification tables. To supply a center with push credentials use `Notifications::new(center)`. Both forms apply configuration from `config.section_mut::<CenterConfig>()` and install the Laravel broadcaster.
