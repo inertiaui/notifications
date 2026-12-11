@@ -226,7 +226,7 @@ jobs:
         needs: check
         if: inputs.module_version != ''
         runs-on: ubuntu-latest
-        timeout-minutes: 15
+        timeout-minutes: 45
 
         permissions:
             contents: write
@@ -269,7 +269,15 @@ jobs:
                   gh auth setup-git
                   git push origin "refs/tags/go/v$MODULE_VERSION"
 
-            # Makes the module proxy fetch the new version, so go get and pkg.go.dev have it right away.
+            # Makes the module proxy fetch the new version, so go get and pkg.go.dev have it right away. When someone asked
+            # for the version before its tag existed, such as with the install command in the docs, the proxy keeps
+            # answering that it doesn't exist for up to 30 minutes.
             - name: Fetch the version through the module proxy
-              working-directory: ${{ runner.temp }}
-              run: GOPROXY=https://proxy.golang.org go list -m "github.com/inertiaui/notifications/go@v$MODULE_VERSION"
+              timeout-minutes: 35
+              run: |
+                  url="https://proxy.golang.org/github.com/inertiaui/notifications/go/@v/v$MODULE_VERSION.info"
+
+                  until curl -fsS "$url"; do
+                      echo "The module proxy doesn't serve v$MODULE_VERSION yet, trying again in a minute"
+                      sleep 60
+                  done
