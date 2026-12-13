@@ -1,11 +1,11 @@
 ---
-title: Introduction
+title: Laravel Toasts and Notification Center
 description: Use Inertia Notifications from Laravel PHP, Laravel Rust or Laravel Go to send toasts and inbox notifications to the same Vue and React components.
 ---
 
 # Introduction
 
-Inertia Notifications adds toasts, an inbox, and notification preferences to [Inertia.js](https://inertiajs.com) applications. Flash a toast or send a notification from Laravel PHP, Laravel Rust or Laravel Go, and display it with Vue or React. The package is part of [Inertia UI](https://inertiaui.com).
+[Inertia Notifications](https://inertiaui.com/inertia-notifications) adds toasts, an inbox, and notification preferences to [Inertia.js](https://inertiajs.com) applications. Flash a toast or send a notification from Laravel PHP, Laravel Rust or Laravel Go, and display it with Vue or React. The package is part of [Inertia UI](https://inertiaui.com).
 
 - [Toasts flashed from Laravel](/toasts/flashing-from-laravel) with `Toast`, which use Inertia flash data, so they never show again when the user navigates back
 - [Toasts from Vue or React](/toasts/browser-toasts) with `toast`, including promises and Inertia visits
