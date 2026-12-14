@@ -60,6 +60,8 @@ export default defineConfig({
     lastUpdated: true,
     sitemap: {
         hostname: `${SITE_URL}/`,
+        // The docs root redirects to the introduction, so it doesn't belong in the sitemap.
+        transformItems: (items) => items.filter(({ url }) => url),
     },
     head: inertiaUiHead([
         ['link', { rel: 'icon', href: '/favicon.ico' }],
