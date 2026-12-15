@@ -126,7 +126,7 @@ func rowsOf(rows []itemRow) ([]item, error) {
 func getItem(ctx context.Context, s scope, id string, at int64) (*item, error) {
 	rows, err := visibleItems(s, at, true).WhereEq("id", id).
 		// A personal notification wins over an announcement with the same ID.
-		OrderByRaw("case when owner is null then 1 else 0 end").Limit(1).Get[itemRow](ctx)
+		OrderByRaw("case when owner is null then 1 else 0 end").Limit(1).Get[itemRow](tables(ctx))
 	if err != nil || len(rows) == 0 {
 		return nil, err
 	}
@@ -208,7 +208,7 @@ func countsOf(ctx context.Context, s scope) (counts, error) {
 	newest := from().SelectRaw("max(created)")
 	latest := from().SelectRaw("null as category").SelectRaw("0 as unread").SelectRaw("0 as unseen").
 		Select("id", "created").WhereEq("created", newest)
-	rows, err := categories.UnionAll(latest).Get[countRow](ctx)
+	rows, err := categories.UnionAll(latest).Get[countRow](tables(ctx))
 	if err != nil {
 		return counts{}, err
 	}
@@ -338,7 +338,7 @@ func page(ctx context.Context, s scope, options listOptions) (inboxPage, error) 
 		counts counts
 		rows   []itemRow
 	}
-	result, err := db.TransactionValue(ctx, func(ctx context.Context) (read, error) {
+	result, err := db.TransactionValue(tables(ctx), func(ctx context.Context) (read, error) {
 		c, err := countsOf(ctx, s)
 		if err != nil {
 			return read{}, err
@@ -581,7 +581,7 @@ type storedDelivery struct {
 func lookup(ctx context.Context, owner, deliveryID string) (*storedDelivery, error) {
 	rows, err := visibleItems(plainScope(owner), now(ctx), true).
 		Join("iun_delivery_ids as d", "d.item", "=", "visible.pk").Select("visible.*").
-		WhereEq("d.owner", owner).WhereEq("d.delivery", deliveryID).Limit(1).Get[itemRow](ctx)
+		WhereEq("d.owner", owner).WhereEq("d.delivery", deliveryID).Limit(1).Get[itemRow](tables(ctx))
 	if err != nil || len(rows) == 0 {
 		return nil, err
 	}
@@ -603,7 +603,7 @@ func lookup(ctx context.Context, owner, deliveryID string) (*storedDelivery, err
 
 // muted reports whether the owner muted the thread of this group key.
 func muted(ctx context.Context, owner, group string) (bool, error) {
-	return db.Table("iun_mutes").WhereEq("owner", owner).WhereEq("group_key", group).Exists(ctx)
+	return db.Table("iun_mutes").WhereEq("owner", owner).WhereEq("group_key", group).Exists(tables(ctx))
 }
 
 func writeMute(ctx context.Context, owner, group string, mute bool) error {
@@ -1007,7 +1007,7 @@ func (c *center) items(ctx context.Context, user any) ([]map[string]any, error) 
 		return nil, err
 	}
 	rows, err := visibleItems(s, now(ctx), true).WhereNotNull("owner").
-		OrderByDesc("created").OrderByDesc("id").Get[itemRow](ctx)
+		OrderByDesc("created").OrderByDesc("id").Get[itemRow](tables(ctx))
 	if err != nil {
 		return nil, err
 	}

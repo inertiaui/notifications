@@ -643,7 +643,7 @@ func setIn[V any](m map[string]V, key string, value V) map[string]V {
 // preferencesOf loads an owner's saved preferences. An owner who saved nothing gets the defaults.
 func (c *center) preferencesOf(ctx context.Context, owner string) (storedPreferences, error) {
 	var stored storedPreferences
-	saved, err := db.Table("inertia_notification_preferences").WhereEq("owner", owner).Value[*string](ctx, "settings")
+	saved, err := db.Table("inertia_notification_preferences").WhereEq("owner", owner).Value[*string](tables(ctx), "settings")
 	if err != nil && !db.IsNotFound(err) {
 		return stored, err
 	}

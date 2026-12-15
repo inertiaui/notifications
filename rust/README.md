@@ -10,7 +10,7 @@ cargo add inertiaui-notifications@0.2.0-beta.1
 
 Read the [documentation](https://inertiaui.com/inertia-notifications/docs/installation) to configure the provider, the middleware and the frontend. The crate works with every `laravel-rust` 0.3 release.
 
-The provider registers the package migrations, so `migrate` creates the notification tables on the application's default database connection. The crate supports every driver of Laravel Rust: SQLite, PostgreSQL, MySQL and MariaDB.
+The provider registers the package migrations, so `migrate` creates the notification tables on the application's default database connection, or on the one that `CenterConfig::connection` names, such as the central database of a multi-tenant application. The crate supports every driver of Laravel Rust: SQLite, PostgreSQL, MySQL and MariaDB.
 
 ## License
 

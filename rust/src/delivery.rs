@@ -402,10 +402,10 @@ impl NotificationCenter {
             return Ok(false);
         };
         // The owner has at most one row per key.
-        let Some(row) = db::table("iun_items as i")
+        let Some(row) = crate::table("iun_items as i")
             .select(["i.keyed", "i.history"])
             .filter(col("i.owner").eq(owner) & col("i.unique_key").eq(key))
-            .filter(!db::exists(db::table("iun_delivery_ids as d").filter(
+            .filter(!db::exists(crate::table("iun_delivery_ids as d").filter(
                 col("d.item").eq(col("i.pk")) & col("d.delivery").eq(id),
             )))
             .first::<KeyedRow>()

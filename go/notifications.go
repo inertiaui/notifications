@@ -81,6 +81,17 @@ type Config struct {
 	// The toast's own options apply after it.
 	ToastDefaults func(t *Toast)
 
+	// Connection is the database connection in config.Database.Connections that holds the
+	// package's tables, such as the central database of a multi-tenant application whose requests
+	// run on the database of a tenant. The package reads and writes its tables on it, in requests
+	// and in its commands, and its migrations create them there. The code the package calls back
+	// into, such as the user model, DigestMail and Translate, keeps the connection of the caller's
+	// context. A write commits on Connection right away, unless the caller's context holds a
+	// transaction on it, and the broadcasts of a change still wait for the caller's transaction.
+	// Empty keeps the tables on the connection of each context. Defaults to the
+	// INERTIA_NOTIFICATIONS_DB_CONNECTION environment variable.
+	Connection string
+
 	// Prefix is the URL path of the notification center's routes. Defaults to DefaultPrefix.
 	Prefix string
 	// PerPage is the number of notifications on a page of the panel and the inbox page, from 1 to
@@ -284,9 +295,13 @@ func New[U auth.Authenticatable](configure ...func(cfg *Config)) *Package[U] {
 // notification channel, broadcast channel and console commands.
 func (p *Package[U]) Register(app *laravel.Registrar) error {
 	cfg := DefaultConfig()
+	cfg.Connection = app.Env().String("INERTIA_NOTIFICATIONS_DB_CONNECTION", cfg.Connection)
 	pushFromEnv(&cfg, app.Env())
 	for _, change := range p.configure {
 		change(&cfg)
+	}
+	if _, ok := app.Config().Database.Connections[cfg.Connection]; cfg.Connection != "" && !ok {
+		return fmt.Errorf("notifications: the Connection %q, which INERTIA_NOTIFICATIONS_DB_CONNECTION sets by default, isn't a connection in config.Database.Connections", cfg.Connection)
 	}
 	cfg.Prefix = strings.TrimRight(cfg.Prefix, "/")
 	if cfg.Prefix == "" {
@@ -368,7 +383,7 @@ func (p *Package[U]) Register(app *laravel.Registrar) error {
 	app.Services(c)
 	app.Services(c.toasts)
 	app.Services(&recording.Inbox{Items: c.items})
-	app.Migrations(migrations()...)
+	app.Migrations(migrations(cfg.Connection)...)
 	app.Middleware(func(m *laravel.Middleware) { m.Web.Append(toastMiddleware{}) })
 	app.Web(func(route *routing.Router, _ *config.Config) { c.routes(route) })
 	app.Channels(func(channel *routing.Channels) {

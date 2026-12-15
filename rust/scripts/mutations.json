@@ -112,5 +112,83 @@
         "file": "src/lib.rs",
         "old": "transaction.rollback().await?;\n            Err(error)",
         "new": "transaction.commit().await?;\n            Err(error)"
+    },
+    {
+        "name": "the connection option is ignored",
+        "file": "src/lib.rs",
+        "old": "laravel::config().get::<CenterConfig>()?.connection.clone()",
+        "new": "laravel::config().get::<CenterConfig>()?.connection.clone().filter(|_| false)"
+    },
+    {
+        "name": "writes begin their transaction on the default connection",
+        "file": "src/lib.rs",
+        "old": "let mut transaction = connection()?.begin().await?;",
+        "new": "let mut transaction = db::begin().await?;"
+    },
+    {
+        "name": "the migrations create the tables on the migrator's connection",
+        "file": "database/migrations/2026_12_04_000000_create_inertia_notifications_tables.rs",
+        "old": "Some(name) => db::connection(&name)?,",
+        "new": "Some(_) => connection.clone(),"
+    },
+    {
+        "name": "preferences load from the default connection",
+        "file": "src/preferences.rs",
+        "old": "let saved: Option<Value> = crate::table(\"inertia_notification_preferences\")",
+        "new": "let saved: Option<Value> = db::table(\"inertia_notification_preferences\")"
+    },
+    {
+        "name": "mutes are saved on the default connection",
+        "file": "src/store.rs",
+        "old": "let mutes = crate::table(\"iun_mutes\");",
+        "new": "let mutes = db::table(\"iun_mutes\");"
+    },
+    {
+        "name": "counts read the default connection",
+        "file": "src/store.rs",
+        "old": "let visible = || {\n            crate::table(db::sub(",
+        "new": "let visible = || {\n            db::table(db::sub("
+    },
+    {
+        "name": "an inbox page reads in a transaction of the default connection",
+        "file": "src/store.rs",
+        "old": "let (counts, mut rows) = crate::connection()?",
+        "new": "let (counts, mut rows) = db::default_connection()?"
+    },
+    {
+        "name": "announcements are published on the default connection",
+        "file": "src/announcement.rs",
+        "old": "crate::table(\"iun_items\")",
+        "new": "db::table(\"iun_items\")"
+    },
+    {
+        "name": "digests are held on the default connection",
+        "file": "src/digest.rs",
+        "old": "let held = crate::table(\"inertia_notification_digests\").filter(",
+        "new": "let held = db::table(\"inertia_notification_digests\").filter("
+    },
+    {
+        "name": "push devices are saved on the default connection",
+        "file": "src/push/mod.rs",
+        "old": "            crate::table(\"inertiaui_push_devices\")\n                .upsert(",
+        "new": "            db::table(\"inertiaui_push_devices\")\n                .upsert("
+    },
+    {
+        "name": "digest transports run on the notification connection",
+        "file": "src/digest.rs",
+        "old": "Ok::<_, PreferenceError>(match send(batch).await {",
+        "new": "Ok::<_, PreferenceError>(match db::using_connection(crate::connection_name().unwrap_or_default(), send(batch)).await {"
+    },
+    {
+        "name": "broadcast resolvers run on the notification connection",
+        "file": "src/delivery.rs",
+        "old": "let Some(user) = resolve(identity, row.context.clone()).await? else {",
+        "new": "let Some(user) = db::using_connection(crate::connection_name().unwrap_or_default(), resolve(identity, row.context.clone())).await? else {"
+    },
+    {
+        "name": "a center may name another connection than the application",
+        "file": "src/center.rs",
+        "old": "&& crate::connection_name() != self.config.connection",
+        "new": "&& false && crate::connection_name() != self.config.connection"
     }
 ]

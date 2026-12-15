@@ -814,7 +814,7 @@ fn change_event(
 }
 
 /// The store of each recipient's saved preferences, on the application's default database
-/// connection.
+/// connection or the one that [`CenterConfig::connection`](crate::CenterConfig::connection) names.
 #[derive(Clone, Default)]
 pub struct PreferenceStore {
     events: Option<Arc<dyn Fn(PreferenceEvent) + Send + Sync>>,
@@ -845,7 +845,7 @@ impl PreferenceStore {
     }
 
     pub(crate) async fn load(owner: &str) -> laravel::Result<StoredPreferences> {
-        let saved: Option<Value> = db::table("inertia_notification_preferences")
+        let saved: Option<Value> = crate::table("inertia_notification_preferences")
             .filter(col("owner").eq(owner))
             .value("settings")
             .await?;
@@ -873,7 +873,7 @@ impl PreferenceStore {
             let before = Self::load(owner).await?;
             let mut after = before.clone();
             change(&mut after)?;
-            db::table("inertia_notification_preferences")
+            crate::table("inertia_notification_preferences")
                 .upsert(
                     values! { owner: owner, settings: db::Value::json(&after) },
                     ["owner"],

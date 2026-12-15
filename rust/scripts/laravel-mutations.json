@@ -28,5 +28,17 @@
         "file": "../../src/adapter.rs",
         "old": "change_by_key(Some(&route.0), key.as_ref(), KeyChange::Retract)",
         "new": "change_by_key(None, key.as_ref(), KeyChange::Retract)"
+    },
+    {
+        "name": "the provider drops the center's connection",
+        "file": "../../src/adapter.rs",
+        "old": "config.set(self.center.config.clone());",
+        "new": "config.set(CenterConfig { connection: None, ..self.center.config.clone() });"
+    },
+    {
+        "name": "send-pushes claims pushes on the default connection",
+        "file": "../../src/push/sender.rs",
+        "old": "let Some(job) = crate::table(\"inertiaui_push_jobs\")",
+        "new": "let Some(job) = db::table(\"inertiaui_push_jobs\")"
     }
 ]

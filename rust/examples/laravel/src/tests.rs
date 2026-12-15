@@ -490,5 +490,6 @@ async fn flashing_an_invalid_toast_returns_an_error() {
         .assert_exact_json(json!({"invalid": true}));
 }
 
+mod connection;
 mod inbox_page;
 mod setup_dx;

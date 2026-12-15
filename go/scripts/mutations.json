@@ -292,5 +292,221 @@
         "file": "message.go",
         "old": "if m.Collapse%time.Second != 0 || m.UnlessReadWithin%time.Second != 0 {",
         "new": "if false {"
+    },
+    {
+        "name": "the package's tables stay on the caller's connection",
+        "file": "support.go",
+        "old": "return db.From(db.Connection(ctx, c.config.Connection)).Within(ctx).Context(ctx)",
+        "new": "return ctx"
+    },
+    {
+        "name": "a transaction of the caller on the connection doesn't hold the package's writes",
+        "file": "support.go",
+        "old": "return db.From(db.Connection(ctx, c.config.Connection)).Within(ctx).Context(ctx)",
+        "new": "return db.Connection(ctx, c.config.Connection)"
+    },
+    {
+        "name": "the environment doesn't name the connection",
+        "file": "notifications.go",
+        "old": "cfg.Connection = app.Env().String(\"INERTIA_NOTIFICATIONS_DB_CONNECTION\", cfg.Connection)",
+        "new": ""
+    },
+    {
+        "name": "a connection that isn't configured boots",
+        "file": "notifications.go",
+        "old": "cfg.Connection != \"\" && !ok {",
+        "new": "false && !ok {"
+    },
+    {
+        "name": "the migrations create the tables on the migrator's connection",
+        "file": "support.go",
+        "old": "if connection != \"\" {",
+        "new": "if false {"
+    },
+    {
+        "name": "the migrations hold the migrator's transaction",
+        "file": "support.go",
+        "old": "list[i].NoTransaction = true",
+        "new": "list[i].NoTransaction = false"
+    },
+    {
+        "name": "the wrapped migrations share one variable, as loops did before Go 1.22",
+        "file": "support.go",
+        "old": "for i, migration := range list {",
+        "new": "var migration db.Migration; for i := range list { migration = list[i]"
+    },
+    {
+        "name": "the list reads the caller's connection",
+        "file": "store.go",
+        "old": "db.TransactionValue(tables(ctx), func(ctx context.Context) (read, error) {",
+        "new": "db.TransactionValue(ctx, func(ctx context.Context) (read, error) {"
+    },
+    {
+        "name": "the counts read the caller's connection",
+        "file": "store.go",
+        "old": "Get[countRow](tables(ctx))",
+        "new": "Get[countRow](ctx)"
+    },
+    {
+        "name": "a notification is found on the caller's connection",
+        "file": "store.go",
+        "old": "OrderByRaw(\"case when owner is null then 1 else 0 end\").Limit(1).Get[itemRow](tables(ctx))",
+        "new": "OrderByRaw(\"case when owner is null then 1 else 0 end\").Limit(1).Get[itemRow](ctx)"
+    },
+    {
+        "name": "a delivery is looked up on the caller's connection",
+        "file": "store.go",
+        "old": "WhereEq(\"d.delivery\", deliveryID).Limit(1).Get[itemRow](tables(ctx))",
+        "new": "WhereEq(\"d.delivery\", deliveryID).Limit(1).Get[itemRow](ctx)"
+    },
+    {
+        "name": "a mute is read on the caller's connection",
+        "file": "store.go",
+        "old": "WhereEq(\"group_key\", group).Exists(tables(ctx))",
+        "new": "WhereEq(\"group_key\", group).Exists(ctx)"
+    },
+    {
+        "name": "a user's notifications are read on the caller's connection",
+        "file": "store.go",
+        "old": "OrderByDesc(\"created\").OrderByDesc(\"id\").Get[itemRow](tables(ctx))",
+        "new": "OrderByDesc(\"created\").OrderByDesc(\"id\").Get[itemRow](ctx)"
+    },
+    {
+        "name": "FindByKey reads the caller's connection",
+        "file": "notification.go",
+        "old": "Pluck[string](tables(ctx), \"id\")",
+        "new": "Pluck[string](ctx, \"id\")"
+    },
+    {
+        "name": "a once key's conflict is read on the caller's connection",
+        "file": "delivery.go",
+        "old": "Limit(1).Get[keyed](tables(ctx))",
+        "new": "Limit(1).Get[keyed](ctx)"
+    },
+    {
+        "name": "an announcement is stored on the caller's connection",
+        "file": "delivery.go",
+        "old": "db.Table(\"iun_items\").Insert(tables(ctx), db.Values{",
+        "new": "db.Table(\"iun_items\").Insert(ctx, db.Values{"
+    },
+    {
+        "name": "the preferences are read on the caller's connection",
+        "file": "preferences.go",
+        "old": "Value[*string](tables(ctx), \"settings\")",
+        "new": "Value[*string](ctx, \"settings\")"
+    },
+    {
+        "name": "the digest command finds the due digests on the caller's connection",
+        "file": "digest_send.go",
+        "old": "Get[group](tables(ctx))",
+        "new": "Get[group](ctx)"
+    },
+    {
+        "name": "a failed digest releases its batch on the caller's connection",
+        "file": "digest_send.go",
+        "old": "claimed.Update(tables(ctx),",
+        "new": "claimed.Update(ctx,"
+    },
+    {
+        "name": "a sent digest is forgotten on the caller's connection",
+        "file": "digest_send.go",
+        "old": "claimed.Delete(tables(ctx))",
+        "new": "claimed.Delete(ctx)"
+    },
+    {
+        "name": "a digest run renews its lease on the caller's connection",
+        "file": "digest_send.go",
+        "old": "WhereEq(\"lease\", token).Update(tables(ctx), db.Values{",
+        "new": "WhereEq(\"lease\", token).Update(ctx, db.Values{"
+    },
+    {
+        "name": "the held notifications are read on the caller's connection",
+        "file": "digest_send.go",
+        "old": "OrderBy(\"created_at\").OrderBy(\"id\").Get[heldRow](tables(ctx))",
+        "new": "OrderBy(\"created_at\").OrderBy(\"id\").Get[heldRow](ctx)"
+    },
+    {
+        "name": "a test device is read on the caller's connection",
+        "file": "push.go",
+        "old": "Value[int64](tables(ctx), \"id\")",
+        "new": "Value[int64](ctx, \"id\")"
+    },
+    {
+        "name": "a user's devices are listed on the caller's connection",
+        "file": "push.go",
+        "old": "OrderByDesc(\"id\").Get[row](tables(ctx))",
+        "new": "OrderByDesc(\"id\").Get[row](ctx)"
+    },
+    {
+        "name": "the shared prop reads the browser's device on the caller's connection",
+        "file": "push.go",
+        "old": "WhereEq(\"endpoint_hash\", hash).Exists(tables(ctx))",
+        "new": "WhereEq(\"endpoint_hash\", hash).Exists(ctx)"
+    },
+    {
+        "name": "a push finds its devices on the caller's connection",
+        "file": "pushsend.go",
+        "old": "OrderBy(\"id\").Get[deviceKeys](tables(ctx))",
+        "new": "OrderBy(\"id\").Get[deviceKeys](ctx)"
+    },
+    {
+        "name": "a push finds its notification on the caller's connection",
+        "file": "pushsend.go",
+        "old": "Limit(1).Get[itemRow](tables(ctx))",
+        "new": "Limit(1).Get[itemRow](ctx)"
+    },
+    {
+        "name": "check-push counts the devices on the caller's connection",
+        "file": "pushcommands.go",
+        "old": "total, err := devices().Count(tables(ctx))",
+        "new": "total, err := devices().Count(ctx)"
+    },
+    {
+        "name": "check-push counts the devices on an older key on the caller's connection",
+        "file": "pushcommands.go",
+        "old": "WhereNe(\"vapid_key\", push.vapid.publicKey).Count(tables(ctx))",
+        "new": "WhereNe(\"vapid_key\", push.vapid.publicKey).Count(ctx)"
+    },
+    {
+        "name": "check-push counts the expired devices on the caller's connection",
+        "file": "pushcommands.go",
+        "old": "WhereLt(\"expires_at\", date.Now(ctx).UnixMilli()).Count(tables(ctx))",
+        "new": "WhereLt(\"expires_at\", date.Now(ctx).UnixMilli()).Count(ctx)"
+    },
+    {
+        "name": "check-push counts the queued pushes on the caller's connection",
+        "file": "pushcommands.go",
+        "old": "WhereNotNull(\"payload\").Count(tables(ctx))",
+        "new": "WhereNotNull(\"payload\").Count(ctx)"
+    },
+    {
+        "name": "the package loads users on its own connection",
+        "file": "notifications.go",
+        "old": "user, err := model.Find[U](ctx, to.id)",
+        "new": "user, err := model.Find[U](tables(ctx), to.id)"
+    },
+    {
+        "name": "DigestMail runs on the package's connection",
+        "file": "digest_send.go",
+        "old": "c.config.DigestMail(ctx, user, &mail)",
+        "new": "c.config.DigestMail(tables(ctx), user, &mail)"
+    },
+    {
+        "name": "the digest command binds its context to the package's connection",
+        "file": "digest_send.go",
+        "old": "centerOf(ctx).sendDue(ctx, date.Now(ctx))",
+        "new": "centerOf(ctx).sendDue(tables(ctx), date.Now(ctx))"
+    },
+    {
+        "name": "a change by key loads its users on the package's connection",
+        "file": "delivery.go",
+        "old": "return len(rows), c.broadcastCommitted(ctx, rows, to, change.kind())",
+        "new": "return len(rows), c.broadcastCommitted(tables(ctx), rows, to, change.kind())"
+    },
+    {
+        "name": "an arrival waits for the package's transaction, not the caller's",
+        "file": "delivery.go",
+        "old": "c.broadcast(ctx, to.channel(), \"inertiaui.inbox.arrived\", payload)",
+        "new": "c.broadcast(tables(ctx), to.channel(), \"inertiaui.inbox.arrived\", payload)"
     }
 ]

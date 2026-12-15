@@ -1,6 +1,18 @@
-use laravel::db::{self, Driver, Transaction};
+use laravel::db::{self, Connection, Driver, Transaction};
 
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
+// The tables go on the connection of the center's `connection` option, or on the migrator's, in a
+// transaction of their own. The migrator records the migration on its own connection once they
+// commit, as Laravel PHP's migrator does. A savepoint in the migrator's transaction would not do
+// on MySQL and MariaDB, where the first `create table` ends it.
+pub async fn migrate(connection: &Connection) -> laravel::Result<()> {
+    let connection = match crate::connection_name() {
+        Some(name) => db::connection(&name)?,
+        None => connection.clone(),
+    };
+    connection.transaction(async |tx| create(tx).await).await
+}
+
+async fn create(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("iun_items", |table| {
             table.big_increments("pk");

@@ -218,7 +218,8 @@ pub struct Device {
 }
 
 /// Stores browser subscriptions and queues, encrypts and sends pushes to their push services.
-/// The devices and queued pushes live on the application's default database connection.
+/// The devices and queued pushes live on the application's default database connection, or on
+/// the one that [`CenterConfig::connection`](crate::CenterConfig::connection) names.
 #[derive(Clone)]
 pub struct PushService {
     config: Arc<PushConfig>,
@@ -286,7 +287,7 @@ impl PushService {
     pub async fn diagnostics(&self) -> Result<(i64, i64, i64, i64), PushError> {
         let key = self.config.vapid.public_key();
         let now = Timestamp::now().as_millisecond();
-        let devices = db::table("inertiaui_push_devices")
+        let devices = crate::table("inertiaui_push_devices")
             .select([col("*").count().alias("total")])
             .add_select([
                 db::raw!("coalesce(sum(case when vapid_key <> {key} then 1 else 0 end), 0)")
@@ -297,7 +298,7 @@ impl PushService {
             .first::<Diagnostics>()
             .await?
             .ok_or_else(|| laravel::Error::msg("a count returns a row"))?;
-        let queued = db::table("inertiaui_push_jobs")
+        let queued = crate::table("inertiaui_push_jobs")
             .filter(!col("payload").is_null())
             .count()
             .await?;
@@ -322,7 +323,7 @@ impl PushService {
         let hash = fingerprint(request.endpoint.as_bytes());
         let agent = agent.map(|value| value.chars().take(1000).collect::<String>());
         let now = Timestamp::now().as_millisecond();
-        let devices = || db::table("inertiaui_push_devices").filter(col("owner").eq(owner));
+        let devices = || crate::table("inertiaui_push_devices").filter(col("owner").eq(owner));
         crate::write(async || {
             if request.refresh
                 && !devices()
@@ -332,7 +333,7 @@ impl PushService {
             {
                 return Ok(None);
             }
-            db::table("inertiaui_push_devices")
+            crate::table("inertiaui_push_devices")
                 .upsert(
                     values! {
                         owner: owner,
@@ -359,7 +360,7 @@ impl PushService {
                     },
                 )
                 .await?;
-            let id: i64 = db::table("inertiaui_push_devices")
+            let id: i64 = crate::table("inertiaui_push_devices")
                 .filter(col("endpoint_hash").eq(hash.as_str()))
                 .value("id")
                 .await?
@@ -397,7 +398,7 @@ impl PushService {
         let Some(hash) = current_hash else {
             return Ok(false);
         };
-        Ok(db::table("inertiaui_push_devices")
+        Ok(crate::table("inertiaui_push_devices")
             .filter(col("owner").eq(owner) & col("endpoint_hash").eq(hash))
             .exists()
             .await?)
@@ -414,7 +415,7 @@ impl PushService {
         }
         let hash = fingerprint(endpoint.as_bytes());
         crate::write(async || {
-            db::table("inertiaui_push_devices")
+            crate::table("inertiaui_push_devices")
                 .filter(col("owner").eq(owner) & col("endpoint_hash").eq(hash.as_str()))
                 .delete()
                 .await
@@ -426,7 +427,7 @@ impl PushService {
     /// Remove the owner's device with this ID. An ID of another owner's device does nothing.
     pub async fn remove_device(&self, owner: &str, id: i64) -> Result<(), PushError> {
         crate::write(async || {
-            db::table("inertiaui_push_devices")
+            crate::table("inertiaui_push_devices")
                 .filter(col("owner").eq(owner) & col("id").eq(id))
                 .delete()
                 .await
@@ -443,8 +444,8 @@ impl PushService {
         signed_in_owner: Option<&str>,
     ) -> Result<bool, PushError> {
         crate::write(async || {
-            let device =
-                db::table("inertiaui_push_devices").filter(col("endpoint_hash").eq(current_hash));
+            let device = crate::table("inertiaui_push_devices")
+                .filter(col("endpoint_hash").eq(current_hash));
             let owner: Option<String> = device.value("owner").await?;
             let forget = signed_in_owner.is_none() || owner.as_deref() != signed_in_owner;
             if forget {
@@ -462,7 +463,7 @@ impl PushService {
         owner: &str,
         current_hash: Option<&str>,
     ) -> Result<Vec<Device>, PushError> {
-        let rows = db::table("inertiaui_push_devices")
+        let rows = crate::table("inertiaui_push_devices")
             .select(["id", "endpoint_hash", "user_agent", "updated_at"])
             .filter(col("owner").eq(owner))
             .order_by(col("updated_at").desc())

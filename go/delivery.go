@@ -336,7 +336,7 @@ func keyConflicts(ctx context.Context, owner, id string, m Message) (bool, error
 	rows, err := db.Table("iun_items as i").Select("i.keyed", "i.history").
 		WhereEq("i.owner", owner).WhereEq("i.unique_key", key).
 		WhereNotExists(db.Table("iun_delivery_ids as d").WhereColumn("d.item", "=", "i.pk").WhereEq("d.delivery", id)).
-		Limit(1).Get[keyed](ctx)
+		Limit(1).Get[keyed](tables(ctx))
 	if err != nil || len(rows) == 0 {
 		return false, err
 	}
@@ -508,7 +508,7 @@ func (a Announcement) Publish(ctx context.Context) (string, error) {
 		expires = a.ExpiresAt.Unix()
 	}
 	id := str.UUID()
-	err = db.Table("iun_items").Insert(ctx, db.Values{
+	err = db.Table("iun_items").Insert(tables(ctx), db.Values{
 		"id": id, "kind": cmp.Or(m.Type, "announcement"), "category": stringOrNil(m.Category),
 		"context": stringOrNil(m.Context), "message": string(message), "history": string(stored),
 		"created": now(ctx), "audience": stringOrNil(a.Audience), "expires": expires,

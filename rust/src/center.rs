@@ -141,6 +141,17 @@ pub struct CenterConfig {
     pub broadcast_changes: bool,
     /// Broadcast published announcements on [`ANNOUNCEMENTS_CHANNEL`]. Defaults to `false`.
     pub broadcast_announcements: bool,
+    /// The database connection of the notification tables, such as the central database of a
+    /// multi-tenant application whose default connection is the current tenant's. `None`, the
+    /// default, keeps the tables on the default connection.
+    ///
+    /// The crate reads this option from the application's `CenterConfig` section whenever it
+    /// queries its tables, so the stores, the migrations and the console commands use the
+    /// connection, even inside [`db::using_connection`](laravel::db::using_connection). The
+    /// [`Notifications`](crate::Notifications) provider sets the section from its center. An
+    /// application that uses a center without the provider sets the section itself, and
+    /// [`NotificationCenter::validate`] fails when the center's connection differs from it.
+    pub connection: Option<String>,
 }
 
 impl Default for CenterConfig {
@@ -158,6 +169,7 @@ impl Default for CenterConfig {
             broadcast_notifications: false,
             broadcast_changes: false,
             broadcast_announcements: false,
+            connection: None,
         }
     }
 }
@@ -257,7 +269,7 @@ impl From<laravel::Error> for CenterError {
 }
 
 /// The inbox, preferences, digests and optional Web Push of an application, on its default
-/// database connection.
+/// database connection or the one that [`CenterConfig::connection`] names.
 #[derive(Clone)]
 pub struct NotificationCenter {
     /// The store of notifications, announcements and their read state.
@@ -299,8 +311,8 @@ impl Default for NotificationCenter {
 
 impl NotificationCenter {
     /// Create a center with the default configuration and without push. Its tables live on the
-    /// application's default database connection, and the [`migrations`](crate::migrations)
-    /// create them.
+    /// application's default database connection, or on the one that
+    /// [`CenterConfig::connection`] names, and the [`migrations`](crate::migrations) create them.
     pub fn new() -> Self {
         Self {
             inbox: InboxStore::new(),
@@ -335,9 +347,21 @@ impl NotificationCenter {
         Ok(self)
     }
 
-    /// Check the configuration: the route prefix, the actions, the tabs and the preferences.
+    /// Check the configuration: the route prefix, the actions, the tabs and the preferences. Inside
+    /// an application, also check that the center's `connection` is the application's, which the
+    /// stores, the migrations and the console commands read.
     pub fn validate(&self) -> Result<(), CenterError> {
-        self.config.validate()
+        self.config.validate()?;
+        if laravel::context::Context::current().is_some()
+            && crate::connection_name() != self.config.connection
+        {
+            return Err(CenterError::Invalid(
+                "connection must be the one of the application's CenterConfig section, which the \
+                 Notifications provider sets from its center"
+                    .into(),
+            ));
+        }
+        Ok(())
     }
 
     /// Send a new notification. For a retried job, generate a UUID once when enqueuing

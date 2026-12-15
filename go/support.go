@@ -82,12 +82,29 @@ func invalidField(field, message string) error {
 // errNoLockRow is returned when the write lock row is missing, as before the migrations ran.
 var errNoLockRow = errors.New("notifications: the notification tables have no write lock row: run the migrations")
 
-// writeValue runs fn in a transaction that holds the notification tables' write lock. Every
-// write transaction updates the same lock row first, so writers take turns on every database, and
-// a transaction may read rows and then write what it read. On SQLite, it also takes the
-// database's write lock up front, so two writers never deadlock upgrading a read lock.
+// tables returns ctx bound to the connection of the notification tables, for the package's own
+// queries and transactions: Config.Connection, or ctx's own connection when it's empty. A
+// transaction that ctx carries on that connection, such as write's, goes on. Pass the returned
+// context only to queries of the package's tables, so the code the package calls back into, such
+// as the user model, keeps ctx's connection. A context without the application, such as the one
+// laraveltest.RefreshDatabase migrates with, stays as it is.
+func tables(ctx context.Context) context.Context {
+	c, ok := lookupCenter(ctx)
+	if !ok || c.config.Connection == "" {
+		return ctx
+	}
+
+	return db.From(db.Connection(ctx, c.config.Connection)).Within(ctx).Context(ctx)
+}
+
+// writeValue runs fn in a transaction on the connection of the notification tables that holds
+// their write lock. Every write transaction updates the same lock row first, so writers take
+// turns on every database, and a transaction may read rows and then write what it read. On
+// SQLite, it also takes the database's write lock up front, so two writers never deadlock
+// upgrading a read lock. fn's context is bound to that transaction, so fn runs the package's
+// queries only, and calls back into no code of the application.
 func writeValue[T any](ctx context.Context, fn func(ctx context.Context) (T, error)) (T, error) {
-	return db.TransactionValue(ctx, func(ctx context.Context) (T, error) {
+	return db.TransactionValue(tables(ctx), func(ctx context.Context) (T, error) {
 		var zero T
 		locked, err := db.Table("iun_locks").WhereEq("name", "writes").Increment(ctx, "version", 1)
 		if err != nil {
@@ -109,15 +126,29 @@ func write(ctx context.Context, fn func(ctx context.Context) error) error {
 }
 
 // migrations returns the migrations that create the notification tables. Their names match the
-// Laravel Rust crate's, since both create the same tables.
-func migrations() []db.Migration {
-	return []db.Migration{{
+// Laravel Rust crate's, since both create the same tables. With a connection, each migration
+// creates its tables in a transaction of its own on that connection, as Laravel PHP's migrator runs
+// a migration on the connection it names, and the migrator records it on its own connection. The
+// migrator holds no transaction meanwhile, so a connection to the migrator's own database, which
+// is a pool of its own, doesn't wait for the write lock that the migrator's transaction holds on
+// SQLite. laraveltest.RefreshDatabase migrates without the application, so it creates the tables
+// on the database it migrates.
+func migrations(connection string) []db.Migration {
+	list := []db.Migration{{
 		Name: "2026_12_04_000000_create_inertia_notifications_tables",
 		Run:  createTables,
 	}, {
 		Name: "2026_12_08_000000_create_inertia_notifications_digest_and_push_tables",
 		Run:  createDigestAndPushTables,
 	}}
+	if connection != "" {
+		for i, migration := range list {
+			list[i].NoTransaction = true
+			list[i].Run = func(ctx context.Context) error { return db.Transaction(tables(ctx), migration.Run) }
+		}
+	}
+
+	return list
 }
 
 // createDigestAndPushTables creates the tables of digests and Web Push, the same as the Laravel

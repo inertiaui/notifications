@@ -61,7 +61,7 @@ impl Announcement {
         }
         self.expires_at.map(iso).transpose()?;
         let id = Uuid::new_v4().to_string();
-        db::table("iun_items")
+        crate::table("iun_items")
             .insert(values! {
                 id: id.as_str(),
                 kind: "announcement",
