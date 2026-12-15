@@ -1,6 +1,6 @@
 ---
 title: Teams and Tenants
-description: Show only the notifications of the current team or tenant, including the teams of the Laravel starter kits, and listen on prefixed broadcast channels.
+description: Show only the notifications of the current team or tenant, including the teams of the Laravel starter kits, listen on prefixed broadcast channels, and keep the tables in a central database.
 ---
 
 # Teams and Tenants
@@ -209,3 +209,20 @@ initNotifications({
     },
 })
 ```
+
+## Tenant Databases
+
+Multi-tenancy packages such as [Tenancy for Laravel](https://tenancyforlaravel.com) may give each tenant a database of its own, and switch the default database connection to it. To keep the package's tables in the central database with your users, set the `connection` option of PHP's published configuration to the name of the central connection:
+
+```php
+// config/inertia-notifications.php
+
+return [
+    'connection' => 'central',
+    // ...
+];
+```
+
+The option reads the `INERTIA_NOTIFICATIONS_DB_CONNECTION` environment variable by default, so you may set that variable in your `.env` file instead. Without either, the tables use the default connection.
+
+The package reads and writes every table on this connection, in the requests of a tenant and in commands that run outside one, such as `inertia-notifications:send-digests`. Its migrations create the tables on this connection as well. Laravel Rust and Laravel Go keep the tables on the application's default connection.

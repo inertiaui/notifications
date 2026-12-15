@@ -5,6 +5,7 @@ namespace InertiaUI\Notifications\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use InertiaUI\Notifications\Models\Concerns\UsesConfiguredConnection;
 
 /**
  * A thread that a notifiable model muted, by the group key of its notifications.
@@ -18,6 +19,8 @@ use Illuminate\Support\Carbon;
  */
 class InboxMute extends Model
 {
+    use UsesConfiguredConnection;
+
     /**
      * The guarded attributes on the model.
      *

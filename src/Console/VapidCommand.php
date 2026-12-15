@@ -393,8 +393,10 @@ class VapidCommand extends Command
      */
     protected function tableExists(): bool
     {
+        $subscription = new PushSubscription;
+
         try {
-            return Schema::hasTable((new PushSubscription)->getTable());
+            return Schema::connection($subscription->getConnectionName())->hasTable($subscription->getTable());
         } catch (Throwable) {
             return false;
         }

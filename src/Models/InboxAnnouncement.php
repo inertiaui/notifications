@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as BaseCollection;
 use InertiaUI\Notifications\Announcement;
 use InertiaUI\Notifications\Inbox;
+use InertiaUI\Notifications\Models\Concerns\UsesConfiguredConnection;
 use InertiaUI\Notifications\NotificationPreferences;
 use LogicException;
 
@@ -39,7 +40,7 @@ use LogicException;
  */
 class InboxAnnouncement extends Model
 {
-    use HasUuids, MassPrunable;
+    use HasUuids, MassPrunable, UsesConfiguredConnection;
 
     /**
      * The type of the announcements in the notification center.

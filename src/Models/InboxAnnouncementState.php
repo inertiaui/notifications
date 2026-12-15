@@ -5,6 +5,7 @@ namespace InertiaUI\Notifications\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use InertiaUI\Notifications\Models\Concerns\UsesConfiguredConnection;
 
 /**
  * The state of an announcement for one notifiable model, stored once that model changes it.
@@ -23,6 +24,8 @@ use Illuminate\Support\Carbon;
  */
 class InboxAnnouncementState extends Model
 {
+    use UsesConfiguredConnection;
+
     /**
      * The columns of the table's primary key.
      *
