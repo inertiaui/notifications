@@ -548,7 +548,7 @@ Configure the public identity, delivery lifetime, host allowlist, and fallback i
 | Time to live | `push.ttl` defaults to 86,400 seconds. | `PushConfig.ttl` has the same one-day default. | `cfg.Push.TTL` has the same one-day default. |
 | Push services | `push.hosts` lists the allowed services. | `PushConfig.hosts` lists the allowed services. | `cfg.Push.Hosts` lists the allowed services. |
 | Fallback icon | `push.icon` accepts an absolute URL. | Set `PushConfig.icon` to an absolute URL. | Set `cfg.Push.Icon` to an absolute URL. |
-| Subscription storage | `push.table` defaults to `push_subscriptions`. Choose the name before migrating. | The package migrations create `inertiaui_push_devices` on the application's default connection. | The package migrations create `inertiaui_push_devices` on the application's default connection. |
+| Subscription storage | `push.table` defaults to `push_subscriptions`. Choose the name before migrating. | The package migrations create `inertiaui_push_devices` on the application's default connection, or on the one that `CenterConfig.connection` names. | The package migrations create `inertiaui_push_devices` on the application's default connection, or on the one that `cfg.Connection` names. |
 | Worker | `push.connection` and `push.queue` default to the application’s queue connection and queue. | Schedule the `inertia-notifications:send-pushes` command every minute. | The package schedules the `inertia-notifications:send-pushes` command every minute. |
 
 The `hosts` option lists the push services of Chrome, Firefox, Safari, and Edge: `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, and `*.notify.windows.com`.

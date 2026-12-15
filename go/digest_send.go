@@ -72,10 +72,11 @@ var heldColumns = []string{
 // renewing it.
 var errLostClaim = errors.New("notifications: the digest run lost its claim on the batch")
 
-// databaseClock returns the database's own clock in Unix milliseconds. Leases expire by it, so a
-// run whose clock is ahead can't take over another run's batch.
+// databaseClock returns the clock of the database of the notification tables in Unix
+// milliseconds. Leases expire by it, so a run whose clock is ahead can't take over another run's
+// batch.
 func databaseClock(ctx context.Context) db.Expr {
-	switch db.From(ctx).Dialect() {
+	switch db.From(tables(ctx)).Dialect() {
 	case db.SQLite:
 		return db.Raw("cast(unixepoch('subsec') * 1000 as integer)")
 	case db.Postgres:
@@ -99,7 +100,7 @@ func (c *center) sendDue(ctx context.Context, at time.Time) (int, []error, error
 	}
 	groups, err := unleased(db.Table(digestTable).Select("owner", "channel").Distinct().
 		WhereLe("send_at", at.UnixMilli()), databaseClock(ctx)).
-		OrderBy("owner").OrderBy("channel").Get[group](ctx)
+		OrderBy("owner").OrderBy("channel").Get[group](tables(ctx))
 	if err != nil {
 		return 0, nil, err
 	}
@@ -151,11 +152,11 @@ func (c *center) sendDigestOf(ctx context.Context, owner, channel string, at tim
 	})
 	claimed := db.Table(digestTable).WhereEq("lease", token)
 	if err != nil {
-		_, release := claimed.Update(ctx, db.Values{"lease": nil, "lease_until": nil})
+		_, release := claimed.Update(tables(ctx), db.Values{"lease": nil, "lease_until": nil})
 
 		return false, errors.Join(err, release)
 	}
-	_, err = claimed.Delete(ctx)
+	_, err = claimed.Delete(tables(ctx))
 
 	return sent, err
 }
@@ -218,7 +219,7 @@ func (c *center) withLease(ctx context.Context, token string, fn func(ctx contex
 			case <-done:
 				return
 			case <-ticker.C:
-				renewed, err := db.Table(digestTable).WhereEq("lease", token).Update(ctx, db.Values{
+				renewed, err := db.Table(digestTable).WhereEq("lease", token).Update(tables(ctx), db.Values{
 					"lease_until": db.Raw("? + ?", databaseClock(ctx), c.digestLease.Milliseconds()),
 				})
 				if err == nil && renewed == 0 {
@@ -454,7 +455,7 @@ func (c *center) held(ctx context.Context, user any) ([]map[string]any, error) {
 		return nil, err
 	}
 	rows, err := db.Table(digestTable).Select(heldColumns...).WhereEq("owner", to.owner()).
-		OrderBy("created_at").OrderBy("id").Get[heldRow](ctx)
+		OrderBy("created_at").OrderBy("id").Get[heldRow](tables(ctx))
 	if err != nil {
 		return nil, err
 	}

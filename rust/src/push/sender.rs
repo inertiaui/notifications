@@ -182,7 +182,7 @@ impl PushService {
         owner: &str,
         payload: &PushPayload,
     ) -> Result<Vec<DeliveryResult>, PushError> {
-        let devices = db::table("inertiaui_push_devices")
+        let devices = crate::table("inertiaui_push_devices")
             .select([
                 "id",
                 "revision",
@@ -261,7 +261,7 @@ impl PushService {
         if expired || matches!(result.status, Some(404 | 410)) {
             // A browser may renew or transfer this endpoint while the service answers.
             let removed = crate::write(async || {
-                db::table("inertiaui_push_devices")
+                crate::table("inertiaui_push_devices")
                     .filter(
                         col("id").eq(device.id)
                             & col("owner").eq(owner)
@@ -297,11 +297,11 @@ impl PushService {
         // A NULL payload is a receipt, including when there was no device. An
         // inbox replay should never re-create an already consumed push.
         Ok(crate::write(async || {
-            let delivered = db::table("iun_delivery_ids")
+            let delivered = crate::table("iun_delivery_ids")
                 .filter(col("owner").eq(owner) & col("delivery").eq(delivery_id))
                 .exists()
                 .await?;
-            let queued = db::table("inertiaui_push_jobs")
+            let queued = crate::table("inertiaui_push_jobs")
                 .filter(col("owner").eq(owner) & col("delivery_id").eq(delivery_id))
                 .exists()
                 .await?;
@@ -309,11 +309,11 @@ impl PushService {
                 return Ok(false);
             }
             let push = eligible
-                && db::table("inertiaui_push_devices")
+                && crate::table("inertiaui_push_devices")
                     .filter(col("owner").eq(owner))
                     .exists()
                     .await?;
-            db::table("inertiaui_push_jobs")
+            crate::table("inertiaui_push_jobs")
                 .insert(values! {
                     owner: owner,
                     delivery_id: delivery_id,
@@ -336,7 +336,7 @@ impl PushService {
         for _ in 0..limit {
             let now = Timestamp::now().as_second();
             let job = crate::write(async || {
-                let Some(job) = db::table("inertiaui_push_jobs")
+                let Some(job) = crate::table("inertiaui_push_jobs")
                     .select(["id", "owner", "delivery_id", "payload", "attempts"])
                     .filter(
                         !col("payload").is_null()
@@ -350,7 +350,7 @@ impl PushService {
                 else {
                     return Ok(None);
                 };
-                db::table("inertiaui_push_jobs")
+                crate::table("inertiaui_push_jobs")
                     .filter(col("id").eq(job.id))
                     .update(values! { lease_until: now + 120, attempts: job.attempts + 1 })
                     .await?;
@@ -368,7 +368,7 @@ impl PushService {
                 results.extend(self.send(&job.owner, &payload).await?);
             }
             crate::write(async || {
-                db::table("inertiaui_push_jobs")
+                crate::table("inertiaui_push_jobs")
                     .filter(col("id").eq(job.id) & col("attempts").eq(job.attempts))
                     .update(values! { payload: None::<String>, lease_until: 0 })
                     .await

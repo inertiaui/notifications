@@ -55,4 +55,12 @@ return new class extends Migration
     {
         Schema::dropIfExists(config('inertia-notifications.digests.table', 'notification_digest_items'));
     }
+
+    /**
+     * Get the migration connection name.
+     */
+    public function getConnection(): ?string
+    {
+        return $this->connection ?? config('inertia-notifications.connection');
+    }
 };

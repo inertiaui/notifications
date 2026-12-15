@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
+use InertiaUI\Notifications\Models\Concerns\UsesConfiguredConnection;
 
 /**
  * One channel of a notification that waits for the notifiable model's next digest.
@@ -37,6 +38,8 @@ use Illuminate\Support\Carbon;
  */
 class DigestItem extends Model
 {
+    use UsesConfiguredConnection;
+
     /**
      * The guarded attributes on the model.
      *

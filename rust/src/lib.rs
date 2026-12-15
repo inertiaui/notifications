@@ -4,7 +4,8 @@
 //!
 //! The [`Notifications`] service provider registers the notification center, its routes, its
 //! console commands and its [migrations]. The notifications live on the application's default
-//! database connection: SQLite, PostgreSQL, MySQL or MariaDB.
+//! database connection, or on the one that [`CenterConfig::connection`] names: SQLite,
+//! PostgreSQL, MySQL or MariaDB.
 #![warn(missing_docs)]
 
 mod adapter;
@@ -36,11 +37,38 @@ use laravel::db::{self, col};
 /// them, so `migrate` runs them with the application's own migrations. An application that builds
 /// its center without the provider registers them itself, with
 /// `.with_migrations(inertiaui_notifications::migrations())`.
+///
+/// The migrations create the tables on the connection that [`CenterConfig::connection`] names,
+/// and the migrator records them on its own connection, as Laravel PHP does. Without the option,
+/// they create the tables on the migrator's connection.
 pub fn migrations() -> db::Migrations {
     notification_migrations()
 }
 
 db::migrations!(fn notification_migrations = "database/migrations");
+
+/// The name of the connection that [`CenterConfig::connection`] sets in the application's
+/// configuration, or `None` for the default connection.
+pub(crate) fn connection_name() -> Option<String> {
+    laravel::config().get::<CenterConfig>()?.connection.clone()
+}
+
+/// The connection of the notification tables: the one that [`CenterConfig::connection`] names, or
+/// the default connection, which [`db::using_connection`] may change for the current task.
+pub(crate) fn connection() -> laravel::Result<db::Connection> {
+    match connection_name() {
+        Some(name) => db::connection(&name),
+        None => db::default_connection(),
+    }
+}
+
+/// Start a query on a notification table, on the [`connection`] of the tables.
+pub(crate) fn table(source: impl Into<db::Source>) -> db::Builder {
+    match connection_name() {
+        Some(name) => db::table(source).connection(name),
+        None => db::table(source),
+    }
+}
 
 /// Run `callback` in a transaction that holds the notification tables' write lock. Every write
 /// transaction updates the same lock row first, so writers take turns on every database, and a
@@ -50,10 +78,10 @@ db::migrations!(fn notification_migrations = "database/migrations");
 pub(crate) async fn write<T, E: From<laravel::Error>>(
     callback: impl AsyncFnOnce() -> Result<T, E>,
 ) -> Result<T, E> {
-    let mut transaction = db::begin().await?;
+    let mut transaction = connection()?.begin().await?;
     let result = transaction
         .scope(async move |_| {
-            let locked = db::table("iun_locks")
+            let locked = table("iun_locks")
                 .filter(col("name").eq("writes"))
                 .increment("version", 1)
                 .await?;
@@ -103,10 +131,10 @@ pub(crate) fn test_application() -> laravel::Application {
 /// Other databases skip the callback, since the rollback it checks doesn't depend on the driver.
 #[cfg(test)]
 pub(crate) async fn failing_on_sqlite(trigger: &str, callback: impl AsyncFnOnce()) -> bool {
-    if db::default_connection().unwrap().driver() != db::Driver::Sqlite {
+    let connection = connection().unwrap();
+    if connection.driver() != db::Driver::Sqlite {
         return false;
     }
-    let connection = db::default_connection().unwrap();
     let create =
         format!("create trigger failing {trigger} begin select raise(abort, 'failing'); end");
     connection

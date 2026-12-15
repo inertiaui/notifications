@@ -33,6 +33,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Database Connection
+    |--------------------------------------------------------------------------
+    |
+    | Here you may specify the database connection of the package's tables,
+    | such as the central database of a multi-tenant application. When it
+    | is null, the tables live on your application's default connection.
+    |
+    */
+
+    'connection' => env('INERTIA_NOTIFICATIONS_DB_CONNECTION'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Notification Center
     |--------------------------------------------------------------------------
     |

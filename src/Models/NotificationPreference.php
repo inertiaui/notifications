@@ -5,6 +5,7 @@ namespace InertiaUI\Notifications\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
+use InertiaUI\Notifications\Models\Concerns\UsesConfiguredConnection;
 
 /**
  * A user's choice to receive or skip one category of notifications on one channel.
@@ -25,6 +26,8 @@ use Illuminate\Support\Carbon;
  */
 class NotificationPreference extends Model
 {
+    use UsesConfiguredConnection;
+
     /**
      * The guarded attributes on the model.
      *

@@ -47,6 +47,24 @@ it('passes every check of a complete setup', function (): void {
         ->not->toContain('WARN');
 });
 
+it('finds the table of the subscriptions on the database connection of the configuration', function (): void {
+    enablePush();
+
+    $user = User::named('Pascal');
+
+    config(['inertia-notifications.connection' => config('database.default')]);
+
+    $output = inTenant(function () use ($user): string {
+        storePushSubscription($user);
+
+        return checkPush()[1];
+    });
+
+    expect($output)
+        ->toMatch('/Subscriptions table \.+ push_subscriptions OK/')
+        ->toMatch('/fcm\.googleapis\.com \.+ 1/');
+});
+
 it('fails each check of a missing setup, with its fix', function (): void {
     config(['app.url' => 'http://acme.test']);
 

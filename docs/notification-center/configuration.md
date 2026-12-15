@@ -59,7 +59,7 @@ func Options() laravel.Options {
 
 On Laravel Go, each option is a field of `notifications.Config` with its name in Pascal case, such as `cfg.PerPage` and `cfg.BroadcastNotifications`.
 
-PHP's storage options also include `table` (default `inbox_notifications`), `mutes_table` (`inbox_mutes`), `announcements_table` (`inbox_announcements`) and `announcement_states_table` (`inbox_announcement_states`). Set custom names before running migrations. The `model` option defaults to `InboxNotification::class`. Rust's migrations create fixed tables for notifications, announcements, state and mutes. Laravel Go's migrations create the same tables.
+PHP's storage options also include `table` (default `inbox_notifications`), `mutes_table` (`inbox_mutes`), `announcements_table` (`inbox_announcements`) and `announcement_states_table` (`inbox_announcement_states`). Set custom names before running migrations. The `model` option defaults to `InboxNotification::class`. Rust's migrations create fixed tables for notifications, announcements, state and mutes. Laravel Go's migrations create the same tables. Each backend may keep its tables on another database connection than the default. See [Tenant Databases](/notification-center/teams-and-tenants#tenant-databases).
 
 ## The Shared Prop
 

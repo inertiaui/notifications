@@ -173,3 +173,37 @@ initNotifications({
     },
 })
 ```
+
+## Tenant Databases
+
+Multi-tenancy packages such as [Tenancy for Laravel](https://tenancyforlaravel.com) may give each tenant a database of its own, and switch the default database connection to it. To keep the package's tables in the central database with your users, set the `connection` option to the name of the central connection. In PHP, the option sits at the top of the published configuration. In Rust, it's a field of `CenterConfig`, and on Laravel Go it's `cfg.Connection`:
+
+**Laravel PHP**
+
+```php
+// config/inertia-notifications.php
+
+return [
+    'connection' => 'central',
+    // ...
+];
+```
+
+**Laravel Rust**
+
+```rust
+use inertiaui_notifications::CenterConfig;
+
+// Inside Application::configure().with_config(|config, _| { ... })
+let center = config.section_mut::<CenterConfig>();
+center.connection = Some("central".into());
+```
+
+```go
+// Laravel Go
+cfg.Connection = "central"
+```
+
+PHP and Laravel Go read the `INERTIA_NOTIFICATIONS_DB_CONNECTION` environment variable by default, so you may set that variable in your `.env` file instead. Without the option, the tables use the default connection. Laravel Go refuses to boot once the option names a connection that `config.Database.Connections` lacks.
+
+The package reads and writes every table on this connection, in the requests of a tenant and in commands that run outside one, such as `inertia-notifications:send-digests`. Its migrations create the tables on this connection as well.

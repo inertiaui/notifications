@@ -340,6 +340,20 @@ it('prints the steps that remain', function (): void {
         ->assertSuccessful();
 });
 
+it('finds the table of the subscriptions on the database connection of the configuration', function (): void {
+    File::put(environmentFile(), "APP_NAME=Acme\n");
+
+    config(['inertia-notifications.connection' => config('database.default')]);
+
+    inTenant(function (): void {
+        $this->artisan('inertia-notifications:vapid')
+            ->expectsOutputToContain('php artisan inertia-notifications:check-push')
+            ->doesntExpectOutputToContain('php artisan migrate')
+            ->assertSuccessful()
+            ->run();
+    });
+});
+
 it('reminds to cache the configuration again when it is cached', function (): void {
     File::put(environmentFile(), "APP_NAME=Acme\n");
 

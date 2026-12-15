@@ -206,10 +206,11 @@ class CheckPushCommand extends Command
      */
     protected function checkTable(): bool
     {
-        $table = (new PushSubscription)->getTable();
+        $subscription = new PushSubscription;
+        $table = $subscription->getTable();
 
         try {
-            $exists = Schema::hasTable($table);
+            $exists = Schema::connection($subscription->getConnectionName())->hasTable($table);
         } catch (Throwable $throwable) {
             $this->printFailure('Subscriptions table', "The database could not be reached: {$throwable->getMessage()}");
 

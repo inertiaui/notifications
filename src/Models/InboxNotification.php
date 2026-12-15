@@ -11,6 +11,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use InertiaUI\Notifications\Inbox;
 use InertiaUI\Notifications\InboxMessage;
+use InertiaUI\Notifications\Models\Concerns\UsesConfiguredConnection;
 use InertiaUI\Notifications\Toast;
 
 /**
@@ -44,7 +45,7 @@ use InertiaUI\Notifications\Toast;
  */
 class InboxNotification extends Model
 {
-    use MassPrunable;
+    use MassPrunable, UsesConfiguredConnection;
 
     /**
      * The most actors that a collapsed notification keeps to show their avatars.

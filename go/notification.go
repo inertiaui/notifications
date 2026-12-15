@@ -76,7 +76,7 @@ func FindByKey(ctx context.Context, user any, key string) (*Notification, error)
 	if err != nil {
 		return nil, err
 	}
-	ids, err := db.Table("iun_items").WhereEq("owner", to.owner()).WhereEq("unique_key", key).Limit(1).Pluck[string](ctx, "id")
+	ids, err := db.Table("iun_items").WhereEq("owner", to.owner()).WhereEq("unique_key", key).Limit(1).Pluck[string](tables(ctx), "id")
 	if err != nil {
 		return nil, err
 	}

@@ -206,8 +206,9 @@ impl Inbox {
     }
 }
 
-/// Serve the inbox from the application's default database connection, and register the
-/// notification tables' migrations and the package's console commands.
+/// Serve the inbox from the application's default database connection, or the one that
+/// [`CenterConfig::connection`] names, and register the notification tables' migrations and the
+/// package's console commands.
 pub struct Notifications<U> {
     center: NotificationCenter,
     user: PhantomData<fn() -> U>,

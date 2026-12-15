@@ -245,7 +245,7 @@ type deviceKeys struct {
 func (p *pusher) send(ctx context.Context, owner string, payload pushPayload) ([]pushResult, error) {
 	devices, err := db.Table("inertiaui_push_devices").
 		Select("id", "revision", "endpoint", "p256dh", "auth", "expires_at", "vapid_key").
-		WhereEq("owner", owner).OrderBy("id").Get[deviceKeys](ctx)
+		WhereEq("owner", owner).OrderBy("id").Get[deviceKeys](tables(ctx))
 	if err != nil || len(devices) == 0 {
 		return nil, err
 	}
@@ -359,7 +359,7 @@ func (c *center) queuePush(ctx context.Context, to recipient, id string, prefs s
 func pushTarget(ctx context.Context, owner, deliveryID string) (*item, error) {
 	rows, err := visibleItems(plainScope(owner), now(ctx), true).
 		Join("iun_delivery_ids as d", "d.item", "=", "visible.pk").Select("visible.*").
-		WhereEq("d.owner", owner).WhereEq("d.delivery", deliveryID).Limit(1).Get[itemRow](ctx)
+		WhereEq("d.owner", owner).WhereEq("d.delivery", deliveryID).Limit(1).Get[itemRow](tables(ctx))
 	if err != nil || len(rows) == 0 {
 		return nil, err
 	}

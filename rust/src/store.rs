@@ -78,7 +78,8 @@ pub enum KeyChange<'a> {
 }
 
 /// Durable inbox, shared announcements, per-reader state and thread mutes, on the application's
-/// default database connection.
+/// default database connection or the one that
+/// [`CenterConfig::connection`](crate::CenterConfig::connection) names.
 #[derive(Clone, Copy, Debug, Default)]
 #[non_exhaustive]
 pub struct InboxStore {}
@@ -232,7 +233,7 @@ impl InboxStore {
 
     /// Personal rows with their owner's state and mute, for changes that span recipients.
     fn rows(&self) -> Builder {
-        db::table("iun_items as i")
+        crate::table("iun_items as i")
             .left_join(
                 "iun_state as s",
                 col("s.item").eq(col("i.pk")) & col("s.owner").eq(col("i.owner")),
@@ -266,7 +267,7 @@ impl InboxStore {
         projection: Projection,
     ) -> Builder {
         let owner = scope.owner.as_str();
-        let query = db::table("iun_items as i").left_join(
+        let query = crate::table("iun_items as i").left_join(
             "iun_state as s",
             col("s.item").eq(col("i.pk")) & col("s.owner").eq(owner),
         );
@@ -300,7 +301,7 @@ impl InboxStore {
     }
 
     fn visible_items(&self, scope: &InboxScope, at: i64, across_contexts: bool) -> Builder {
-        db::table(db::sub(
+        crate::table(db::sub(
             self.visible(scope, at, across_contexts, Projection::Item),
             "visible",
         ))
@@ -341,7 +342,7 @@ impl InboxStore {
         rev: i64,
     ) -> laravel::Result<InboxCounts> {
         let visible = || {
-            db::table(db::sub(
+            crate::table(db::sub(
                 self.visible(scope, at, false, Projection::State),
                 "visible",
             ))
@@ -435,7 +436,7 @@ impl InboxStore {
         {
             query = query.filter(col("category").eq(category));
         }
-        let driver = db::default_connection()?.driver();
+        let driver = crate::connection()?.driver();
         for (field, value) in &options.tab_data {
             query = query.filter(tab_data(driver, field, value)?);
         }
@@ -456,11 +457,12 @@ impl InboxStore {
                 .order_by(col("id").desc())
         };
         let query = query.limit(u64::from(options.per_page) + 1);
-        let (counts, mut rows) = db::transaction(async |_| {
-            let counts = self.counts_at(scope, at, rev).await?;
-            Ok((counts, query.get::<ItemRow>().await?))
-        })
-        .await?;
+        let (counts, mut rows) = crate::connection()?
+            .transaction(async |_| {
+                let counts = self.counts_at(scope, at, rev).await?;
+                Ok((counts, query.get::<ItemRow>().await?))
+            })
+            .await?;
         let has_more = rows.len() > options.per_page as usize;
         rows.truncate(options.per_page as usize);
         if previous {
@@ -603,7 +605,7 @@ impl InboxStore {
         let at = import.map_or_else(now, |s| s.0);
         let key = message.key.as_deref().or(message.once.as_deref());
         crate::write(async || {
-            let mut existing: Option<String> = db::table("iun_items as i")
+            let mut existing: Option<String> = crate::table("iun_items as i")
                 .join("iun_delivery_ids as d", col("d.item").eq(col("i.pk")))
                 .filter(col("d.owner").eq(owner) & col("d.delivery").eq(id))
                 .value("i.id")
@@ -612,13 +614,13 @@ impl InboxStore {
             if existing.is_none()
                 && let Some(key) = key
             {
-                existing = db::table("iun_items")
+                existing = crate::table("iun_items")
                     .filter(col("owner").eq(owner) & col("unique_key").eq(key))
                     .value("id")
                     .await?;
             }
             if existing.is_none() && import.is_none() && message.collapse_minutes.is_some() {
-                existing = db::table("iun_items as i")
+                existing = crate::table("iun_items as i")
                     .left_join(
                         "iun_state as s",
                         col("s.item").eq(col("i.pk")) & col("s.owner").eq(col("i.owner")),
@@ -664,7 +666,7 @@ impl InboxStore {
             }
             if let (Some((limit, window)), Some(category)) = (throttle, message.category.as_deref())
             {
-                let throttles = db::table("iun_throttles")
+                let throttles = crate::table("iun_throttles")
                     .filter(col("owner").eq(owner) & col("category").eq(category));
                 let (hits, expires) = match throttles
                     .select(["hits", "expires"])
@@ -674,7 +676,7 @@ impl InboxStore {
                     Some((hits, expires)) if expires > at => (hits + 1, expires),
                     _ => (1, at + i64::from(window)),
                 };
-                db::table("iun_throttles")
+                crate::table("iun_throttles")
                     .upsert(
                         values! { owner: owner, category: category, hits: hits, expires: expires },
                         ["owner", "category"],
@@ -685,7 +687,7 @@ impl InboxStore {
             }
             history.add(id, message);
             let pk = if let Some(pk) = pk {
-                db::table("iun_items")
+                crate::table("iun_items")
                     .filter(col("pk").eq(pk))
                     .update(values! {
                         kind: kind,
@@ -710,7 +712,7 @@ impl InboxStore {
                         .set("archived_at", None::<i64>)
                         .set("snoozed_until", None::<i64>);
                 }
-                db::table("iun_state")
+                crate::table("iun_state")
                     .filter(col("item").eq(pk) & col("owner").eq(owner))
                     .update(reset)
                     .await?;
@@ -721,7 +723,7 @@ impl InboxStore {
                 } else {
                     None
                 };
-                let pk = db::table("iun_items")
+                let pk = crate::table("iun_items")
                     .insert_get_id(
                         values! {
                             id: id,
@@ -743,13 +745,13 @@ impl InboxStore {
                     )
                     .await?;
                 if let Some((sent, read)) = import {
-                    db::table("iun_state")
+                    crate::table("iun_state")
                         .insert(values! { item: pk, owner: owner, read_at: read, seen_at: sent })
                         .await?;
                 }
                 pk
             };
-            db::table("iun_delivery_ids")
+            crate::table("iun_delivery_ids")
                 .insert(values! { owner: owner, delivery: id, item: pk })
                 .await?;
             let row = self
@@ -827,7 +829,7 @@ impl InboxStore {
 
     /// Return whether the owner muted the thread of this group key.
     pub async fn muted(&self, owner: &str, group: &str) -> laravel::Result<bool> {
-        db::table("iun_mutes")
+        crate::table("iun_mutes")
             .filter(col("owner").eq(owner) & col("group_key").eq(group))
             .exists()
             .await
@@ -839,7 +841,7 @@ impl InboxStore {
     }
 
     async fn write_mute(&self, owner: &str, group: &str, muted: bool) -> laravel::Result<()> {
-        let mutes = db::table("iun_mutes");
+        let mutes = crate::table("iun_mutes");
         if muted {
             mutes
                 .insert_or_ignore(values! { owner: owner, group_key: group })
@@ -926,7 +928,7 @@ impl InboxStore {
 
     async fn delete_one(&self, scope: &InboxScope, target: &Item, at: i64) -> laravel::Result<()> {
         if target.announcement {
-            db::table("iun_state")
+            crate::table("iun_state")
                 .upsert(
                     values! { item: target.pk, owner: scope.owner.as_str(), dismissed_at: at },
                     ["item", "owner"],
@@ -934,7 +936,7 @@ impl InboxStore {
                 )
                 .await?;
         } else {
-            db::table("iun_items")
+            crate::table("iun_items")
                 .filter(col("pk").eq(target.pk))
                 .delete()
                 .await?;
@@ -988,7 +990,7 @@ impl InboxStore {
     }
 
     async fn write_state(&self, pk: i64, owner: &str, state: &ItemState) -> laravel::Result<()> {
-        db::table("iun_state")
+        crate::table("iun_state")
             .upsert(
                 values! {
                     item: pk,
@@ -1031,7 +1033,7 @@ impl InboxStore {
             iso(until)?;
         }
         let changed = crate::write(async || {
-            let rows = db::table(db::sub(
+            let rows = crate::table(db::sub(
                 self.visible(scope, at, false, Projection::Item),
                 "visible",
             ))
@@ -1077,7 +1079,7 @@ impl InboxStore {
     ) -> laravel::Result<Value> {
         let timestamp = iso(before)?;
         let at = now();
-        let mut query = db::table(db::sub(
+        let mut query = crate::table(db::sub(
             self.visible(scope, at, false, Projection::State),
             "visible",
         ))
@@ -1118,7 +1120,7 @@ impl InboxStore {
                         )
                     })
                     .collect();
-                db::table("iun_state")
+                crate::table("iun_state")
                     .upsert(rows, ["item", "owner"], columns.to_vec())
                     .await?;
             }
@@ -1164,7 +1166,7 @@ impl InboxStore {
         // Routing/delivery metadata belongs to the stored event. Replace only the content that readers see.
         crate::write(async || {
             let mut changed = 0;
-            let rows = db::table("iun_items")
+            let rows = crate::table("iun_items")
                 .select(["pk", "message"])
                 .filter(!col("owner").is_null())
                 .filter(owner.map(|owner| col("owner").eq(owner)))
@@ -1177,7 +1179,7 @@ impl InboxStore {
             } in rows
             {
                 Self::replace_content(&mut content, message);
-                db::table("iun_items")
+                crate::table("iun_items")
                     .filter(col("pk").eq(pk))
                     .update(values! { message: db::Value::json(&content) })
                     .await?;
@@ -1222,7 +1224,7 @@ impl InboxStore {
                 match change {
                     KeyChange::Update(message) => {
                         Self::replace_content(&mut item.message, message);
-                        db::table("iun_items")
+                        crate::table("iun_items")
                             .filter(col("pk").eq(item.pk))
                             .update(values! { message: db::Value::json(&item.message) })
                             .await?;
@@ -1234,7 +1236,7 @@ impl InboxStore {
                         self.write_state(item.pk, &owner, &item.state).await?;
                     }
                     KeyChange::Retract => {
-                        db::table("iun_items")
+                        crate::table("iun_items")
                             .filter(col("pk").eq(item.pk))
                             .delete()
                             .await?;
@@ -1249,7 +1251,7 @@ impl InboxStore {
     /// Delete the owner's personal notification with this ID and return whether it existed.
     pub async fn retract(&self, owner: &str, id: &str) -> laravel::Result<bool> {
         let deleted = crate::write(async || {
-            db::table("iun_items")
+            crate::table("iun_items")
                 .filter(col("owner").eq(owner) & col("id").eq(id))
                 .delete()
                 .await
@@ -1262,7 +1264,7 @@ impl InboxStore {
     pub async fn retract_by_key(&self, owner: Option<&str>, key: &str) -> laravel::Result<u64> {
         crate::write(async || {
             delete_items(
-                db::table("iun_items")
+                crate::table("iun_items")
                     .filter(!col("owner").is_null() & col("unique_key").eq(key))
                     .filter(owner.map(|owner| col("owner").eq(owner))),
             )
@@ -1280,7 +1282,7 @@ impl InboxStore {
     ) -> laravel::Result<bool> {
         let rows = self
             .set_results(
-                db::table("iun_items").filter(col("owner").eq(owner) & col("id").eq(id)),
+                crate::table("iun_items").filter(col("owner").eq(owner) & col("id").eq(id)),
                 result,
             )
             .await?;
@@ -1295,7 +1297,7 @@ impl InboxStore {
         result: Option<(&str, &serde_json::Map<String, Value>)>,
     ) -> laravel::Result<u64> {
         self.set_results(
-            db::table("iun_items")
+            crate::table("iun_items")
                 .filter(!col("owner").is_null() & col("unique_key").eq(key))
                 .filter(owner.map(|owner| col("owner").eq(owner))),
             result,
@@ -1313,7 +1315,7 @@ impl InboxStore {
         crate::write(async || {
             let rows = items.select(["pk", "owner"]).get::<(i64, String)>().await?;
             for (pk, owner) in &rows {
-                db::table("iun_state")
+                crate::table("iun_state")
                     .upsert(
                         values! { item: *pk, owner: owner.as_str(), result: json_or_null(result.as_ref()) },
                         ["item", "owner"],
@@ -1349,7 +1351,7 @@ impl InboxStore {
                 item.state.read = None;
                 item.state.seen = None;
                 item.state.snoozed = None;
-                db::table("iun_items")
+                crate::table("iun_items")
                     .filter(col("pk").eq(item.pk))
                     .update(values! { created: item.created })
                     .await?;
@@ -1367,7 +1369,7 @@ impl InboxStore {
         if let Some(older_than) = older_than {
             expired |= col("created").lt(older_than);
         }
-        crate::write(async || delete_items(db::table("iun_items").filter(expired)).await).await
+        crate::write(async || delete_items(crate::table("iun_items").filter(expired)).await).await
     }
 }
 

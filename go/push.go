@@ -193,7 +193,7 @@ func (c *center) registerPush(app *laravel.Registrar) error {
 			return 0, err
 		}
 
-		return db.Table("inertiaui_push_devices").WhereEq("endpoint_hash", hash).Value[int64](ctx, "id")
+		return db.Table("inertiaui_push_devices").WhereEq("endpoint_hash", hash).Value[int64](tables(ctx), "id")
 	}
 
 	// While push is on and no preference channel covers it, users choose their pushes in a Push
@@ -472,7 +472,7 @@ func pushDevices(ctx context.Context, owner, current string) ([]PushDevice, erro
 		UpdatedAt int64   `db:"updated_at"`
 	}
 	rows, err := db.Table("inertiaui_push_devices").Select("id", "endpoint_hash", "user_agent", "updated_at").
-		WhereEq("owner", owner).OrderByDesc("updated_at").OrderByDesc("id").Get[row](ctx)
+		WhereEq("owner", owner).OrderByDesc("updated_at").OrderByDesc("id").Get[row](tables(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -551,7 +551,7 @@ func (c *center) pushState(ctx context.Context, to recipient) (any, error) {
 	r, _ := webRequest(ctx)
 	if hash := deviceHash(r); hash != "" {
 		var err error
-		subscribed, err = db.Table("inertiaui_push_devices").WhereEq("owner", to.owner()).WhereEq("endpoint_hash", hash).Exists(ctx)
+		subscribed, err = db.Table("inertiaui_push_devices").WhereEq("owner", to.owner()).WhereEq("endpoint_hash", hash).Exists(tables(ctx))
 		if err != nil {
 			return nil, err
 		}

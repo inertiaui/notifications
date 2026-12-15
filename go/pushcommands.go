@@ -78,19 +78,19 @@ func (*checkPushCommand) Run(ctx context.Context, out *console.Console) error {
 		return console.Exit(1)
 	}
 	devices := func() *db.Query { return db.Table("inertiaui_push_devices") }
-	total, err := devices().Count(ctx)
+	total, err := devices().Count(tables(ctx))
 	if err != nil {
 		return err
 	}
-	rotated, err := devices().WhereNe("vapid_key", push.vapid.publicKey).Count(ctx)
+	rotated, err := devices().WhereNe("vapid_key", push.vapid.publicKey).Count(tables(ctx))
 	if err != nil {
 		return err
 	}
-	expired, err := devices().WhereLt("expires_at", date.Now(ctx).UnixMilli()).Count(ctx)
+	expired, err := devices().WhereLt("expires_at", date.Now(ctx).UnixMilli()).Count(tables(ctx))
 	if err != nil {
 		return err
 	}
-	queued, err := db.Table("inertiaui_push_jobs").WhereNotNull("payload").Count(ctx)
+	queued, err := db.Table("inertiaui_push_jobs").WhereNotNull("payload").Count(tables(ctx))
 	if err != nil {
 		return err
 	}

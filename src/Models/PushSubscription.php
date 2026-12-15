@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
+use InertiaUI\Notifications\Models\Concerns\UsesConfiguredConnection;
 use InertiaUI\Notifications\WebPush\Base64Url;
 
 /**
@@ -26,6 +27,8 @@ use InertiaUI\Notifications\WebPush\Base64Url;
  */
 class PushSubscription extends Model
 {
+    use UsesConfiguredConnection;
+
     /**
      * The guarded attributes on the model.
      *

@@ -361,7 +361,7 @@ pub(crate) async fn reschedule(
     now: Timestamp,
 ) -> Result<(), PreferenceError> {
     let tz_changed = before.timezone(cfg) != after.timezone(cfg);
-    let held = db::table("inertia_notification_digests")
+    let held = crate::table("inertia_notification_digests")
         .select(["category", "digest_at"])
         .distinct()
         .filter(col("owner").eq(owner))
@@ -380,7 +380,7 @@ pub(crate) async fn reschedule(
             previous
         };
         let send_at = after.delivery_time(cfg, digest_at.max(now))?;
-        db::table("inertia_notification_digests")
+        crate::table("inertia_notification_digests")
             .filter(
                 col("owner").eq(owner)
                     & col("category").eq(&category)
@@ -398,7 +398,7 @@ pub(crate) async fn reschedule(
 /// The database's own clock in Unix milliseconds. Claims expire by it, so a worker whose clock is
 /// ahead can't take over another worker's batch.
 fn clock() -> laravel::Result<Expr> {
-    Ok(match db::default_connection()?.driver() {
+    Ok(match crate::connection()?.driver() {
         Driver::Sqlite => db::raw!("cast(unixepoch('subsec') * 1000 as integer)"),
         Driver::Postgres => {
             db::raw!("cast(floor(extract(epoch from clock_timestamp()) * 1000) as bigint)")
@@ -423,7 +423,8 @@ struct HeldRow {
 }
 
 /// The queue of deliveries held for digests, notification hours and pauses, on the application's
-/// default database connection.
+/// default database connection or the one that
+/// [`CenterConfig::connection`](crate::CenterConfig::connection) names.
 #[derive(Clone, Debug)]
 pub struct DigestQueue {
     lease_millis: u32,
@@ -478,13 +479,13 @@ impl DigestQueue {
             }
             let digest_at = next_digest(cfg, &stored, frequency, now)?;
             let send_at = stored.delivery_time(cfg, digest_at)?;
-            let held = db::table("inertia_notification_digests").filter(
+            let held = crate::table("inertia_notification_digests").filter(
                 col("owner").eq(owner)
                     & col("notification_id").eq(&message.id)
                     & col("channel").eq(channel),
             );
             if !held.exists().await? {
-                db::table("inertia_notification_digests")
+                crate::table("inertia_notification_digests")
                     .insert(values! {
                         owner: owner,
                         notification_id: message.id.as_str(),
@@ -508,7 +509,7 @@ impl DigestQueue {
     /// Remove outstanding deliveries for a deleted account.
     pub async fn forget(&self, owner: &str) -> Result<u64, PreferenceError> {
         Ok(crate::write(async || {
-            db::table("inertia_notification_digests")
+            crate::table("inertia_notification_digests")
                 .filter(col("owner").eq(owner))
                 .delete()
                 .await
@@ -530,7 +531,7 @@ impl DigestQueue {
         F: FnMut(DigestBatch) -> Fut,
         Fut: Future<Output = Result<(), String>>,
     {
-        let groups = db::table("inertia_notification_digests")
+        let groups = crate::table("inertia_notification_digests")
             .select(["owner", "channel"])
             .distinct()
             .filter(col("send_at").le(now.as_millisecond()))
@@ -611,7 +612,8 @@ impl DigestQueue {
                 Ok(BatchDelivery::Failed(error)) => Some(error),
                 Err(error) => Some(error.to_string()),
             };
-            let claimed = db::table("inertia_notification_digests").filter(col("lease").eq(&token));
+            let claimed =
+                crate::table("inertia_notification_digests").filter(col("lease").eq(&token));
             if let Some(error) = error {
                 claimed
                     .update(values! { lease: None::<String>, lease_until: None::<i64> })
@@ -634,7 +636,7 @@ impl DigestQueue {
             tokio::time::sleep(Duration::from_millis(u64::from(self.lease_millis) / 3)).await;
             let renewed = match clock() {
                 Ok(clock) => {
-                    db::table("inertia_notification_digests")
+                    crate::table("inertia_notification_digests")
                         .filter(col("lease").eq(token))
                         .update(values! { lease_until: clock + i64::from(self.lease_millis) })
                         .await
@@ -662,7 +664,7 @@ impl DigestQueue {
             let next = stored.delivery_time(cfg, now)?;
             let ms = now.as_millisecond();
             let batch = || {
-                db::table("inertia_notification_digests")
+                crate::table("inertia_notification_digests")
                     .filter(col("owner").eq(owner) & col("channel").eq(channel))
             };
             if next > now {
@@ -689,11 +691,11 @@ impl DigestQueue {
                 .await?;
             // Read `data` as text and parse it per batch, so a row that does not parse only holds
             // back its own recipient.
-            let data = match db::default_connection()?.driver() {
+            let data = match crate::connection()?.driver() {
                 Driver::MySql | Driver::MariaDb => db::raw!("cast(data as char)"),
                 Driver::Postgres | Driver::Sqlite => db::raw!("cast(data as text)"),
             };
-            let rows = db::table("inertia_notification_digests")
+            let rows = crate::table("inertia_notification_digests")
                 .select([
                     "notification_id",
                     "kind",

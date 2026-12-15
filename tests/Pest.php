@@ -178,6 +178,27 @@ function runOnceAfterQuery(Closure $matches, Closure $callback): Closure
 }
 
 /**
+ * Run the given callback while the default connection is the database of a tenant, as multi-tenancy packages
+ * switch it, and get the result of the callback.
+ *
+ * The database of the tenant has none of the tables, so each query that runs on the default connection fails.
+ */
+function inTenant(Closure $callback): mixed
+{
+    $central = DB::getDefaultConnection();
+
+    config(['database.connections.tenant' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']]);
+
+    DB::setDefaultConnection('tenant');
+
+    try {
+        return $callback();
+    } finally {
+        DB::setDefaultConnection($central);
+    }
+}
+
+/**
  * Give the user the same notification hours on every day of the week, in the user's timezone.
  */
 function setNotificationHours(User $user, string $range): void
