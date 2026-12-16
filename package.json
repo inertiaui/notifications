@@ -35,7 +35,7 @@
         "@inertiajs/core": "^3.11.0",
         "@inertiajs/react": "^3.11.0",
         "@inertiajs/vue3": "^3.11.0",
-        "@inertiaui/vanilla": "^1.15.0",
+        "@inertiaui/vanilla": "^1.15.1",
         "@microsoft/api-extractor": "^7.60.1",
         "@playwright/test": "^1.65.1",
         "@types/react": "^19.2.0",
