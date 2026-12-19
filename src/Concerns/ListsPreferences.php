@@ -17,7 +17,8 @@ trait ListsPreferences
      * Get the preferences of the given notifiable model.
      *
      * The preferences have the shape that the `<NotificationPreferences>` component reads, with the frequencies
-     * that users may choose, starting with `instant`.
+     * that users may choose, starting with `instant`. Hidden categories and groups without visible categories
+     * are left out.
      *
      * @return array{
      *     channels: list<array{
@@ -46,11 +47,12 @@ trait ListsPreferences
     public static function for(Model $notifiable): array
     {
         $stored = self::stored($notifiable);
+        $categories = self::categoriesFor($notifiable);
 
         return [
             'channels' => self::channelList($stored),
-            'groups' => self::groupList(),
-            'categories' => self::categoryList($stored),
+            'groups' => self::groupList($categories),
+            'categories' => self::categoryList($stored, $categories),
             'frequencies' => self::offeredFrequencies(),
             'notificationHours' => NotificationHours::offered()
                 ? self::savedNotificationHours($stored->settings)->toArray()
@@ -96,13 +98,14 @@ trait ListsPreferences
     }
 
     /**
-     * Get the groups that have categories, in the shape that the component reads.
+     * Get the groups that have one of the given categories, in the shape that the component reads.
      *
+     * @param  array<string, array{group: string|null}>  $categories
      * @return list<array{key: string, label: string, description: string|null}>
      */
-    protected static function groupList(): array
+    protected static function groupList(array $categories): array
     {
-        $named = array_column(self::categories(), 'group');
+        $named = array_column($categories, 'group');
         $groups = [];
 
         foreach (self::groups() as $key => $group) {
@@ -121,10 +124,19 @@ trait ListsPreferences
     }
 
     /**
-     * Get the categories with their stored choices and frequencies, in the shape that the component reads.
+     * Get the given categories with their stored choices and frequencies, in the shape that the component reads.
      *
      * The frequency is null for a category that may not be received in a digest.
      *
+     * @param  array<string, array{
+     *     label: string,
+     *     description: string|null,
+     *     group: string|null,
+     *     locked: bool,
+     *     opt_in: bool,
+     *     digest: bool,
+     *     channels: list<string>,
+     * }>  $categories
      * @return list<array{
      *     key: string,
      *     label: string,
@@ -135,11 +147,11 @@ trait ListsPreferences
      *     frequency: string|null,
      * }>
      */
-    protected static function categoryList(StoredPreferences $stored): array
+    protected static function categoryList(StoredPreferences $stored, array $categories): array
     {
-        $categories = [];
+        $list = [];
 
-        foreach (self::categories() as $key => $category) {
+        foreach ($categories as $key => $category) {
             $enabled = [];
             $frequency = null;
 
@@ -151,7 +163,7 @@ trait ListsPreferences
                 $frequency = $stored->frequency($key);
             }
 
-            $categories[] = [
+            $list[] = [
                 'key' => $key,
                 'label' => Toast::translate($category['label']),
                 'description' => $category['description'] === null ? null : Toast::translate($category['description']),
@@ -162,6 +174,6 @@ trait ListsPreferences
             ];
         }
 
-        return $categories;
+        return $list;
     }
 }

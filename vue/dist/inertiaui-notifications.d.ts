@@ -282,7 +282,7 @@ declare type __VLS_Slots_3 = {
     channel?(props: {
         channel: PreferenceChannel;
     }): unknown;
-    /** Replaces the text shown when there are no categories. */
+    /** Replaces the text shown when there are no categories or global controls. */
     empty?(): unknown;
 };
 

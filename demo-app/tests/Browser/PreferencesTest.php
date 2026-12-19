@@ -32,6 +32,26 @@ it('shows the categories of each group under its heading', function () {
         ->assertNoJavaScriptErrors();
 });
 
+it('keeps global switches and notification hours available without visible categories', function () {
+    NotificationPreferences::categoriesUsing(fn (): array => []);
+
+    visit('/preferences')
+        ->assertNotPresent('[data-inbox-preference-category]')
+        ->assertNotPresent('th[scope="rowgroup"]')
+        ->assertNotPresent('[data-inbox-preferences-empty]')
+        ->assertPresent('[data-inbox-push-device]')
+        ->click('[data-inbox-preference-channel="mail"]')
+        ->assertAttribute('[data-inbox-preference-channel="mail"]', 'aria-checked', 'false')
+        ->click('[data-inbox-notification-hours]')
+        ->assertAttribute('[data-inbox-notification-hours]', 'aria-checked', 'true')
+        ->wait(0.5)
+        ->refresh()
+        ->assertAttribute('[data-inbox-preference-channel="mail"]', 'aria-checked', 'false')
+        ->assertAttribute('[data-inbox-notification-hours]', 'aria-checked', 'true')
+        ->assertNotPresent('[data-inbox-preference-category]')
+        ->assertNoJavaScriptErrors();
+});
+
 it('shows an opt-in category as off until the user turns it on', function () {
     visit('/preferences')
         ->assertAttribute('[data-inbox-preference="product.mail"]', 'aria-checked', 'false')

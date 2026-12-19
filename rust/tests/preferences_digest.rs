@@ -677,6 +677,312 @@ async fn scoped_preferences_use_recipient_config_translations_and_clock() {
 }
 
 #[laravel::test(app = application)]
+async fn preference_category_visibility_is_recipient_specific_and_keeps_config_order() {
+    use inertiaui_notifications::{InboxRoute, NotificationCenter, Recipient};
+    use std::sync::Arc;
+
+    let mut center = NotificationCenter::new();
+    center.config.preferences = config();
+    let cfg = &mut center.config.preferences;
+    cfg.groups.insert("administration".into(), Group::default());
+    cfg.groups.insert("activity".into(), Group::default());
+    cfg.categories.get_mut("security").unwrap().group = Some("administration".into());
+    cfg.categories.insert("*".into(), Category::default());
+
+    let mut recipient = Recipient::new("User", 42);
+    recipient.audiences = vec!["comments".into()];
+    recipient.translate = Arc::new(|text| format!("translated {text}"));
+    let all = center
+        .preferences_for(&recipient)
+        .get()
+        .await
+        .unwrap()
+        .listing();
+    assert_eq!(
+        all,
+        center
+            .preferences
+            .get(&recipient.owner())
+            .await
+            .unwrap()
+            .listing_with(&center.config.preferences, recipient.translate.as_ref())
+    );
+    assert_eq!(all["categories"].as_array().unwrap().len(), 3);
+    assert_eq!(all["groups"][0]["key"], "administration");
+    assert_eq!(all["groups"][1]["key"], "activity");
+
+    let scoped = InboxRoute(recipient.clone())
+        .preference_categories(["beta", "unknown", "comments", "comments", "*"])
+        .0;
+    let visible = center
+        .preferences_for(&scoped)
+        .get()
+        .await
+        .unwrap()
+        .listing();
+    assert_eq!(
+        visible["categories"],
+        json!([all["categories"][0], all["categories"][2]])
+    );
+    assert_eq!(visible["groups"], json!([all["groups"][1]]));
+
+    let other = InboxRoute(Recipient::new("User", 43))
+        .audience("comments")
+        .preference_categories(["security"])
+        .0;
+    let other_listing = center
+        .preferences_for(&other)
+        .get()
+        .await
+        .unwrap()
+        .listing();
+    assert_eq!(other_listing["categories"][0]["key"], "security");
+    assert_eq!(other_listing["categories"].as_array().unwrap().len(), 1);
+    assert_eq!(other_listing["groups"][0]["key"], "administration");
+
+    for keys in [vec![], vec!["unknown", "*"]] {
+        let hidden = InboxRoute(recipient.clone()).preference_categories(keys).0;
+        let empty = center
+            .preferences_for(&hidden)
+            .get()
+            .await
+            .unwrap()
+            .listing();
+        assert_eq!(empty["categories"], json!([]));
+        assert_eq!(empty["groups"], json!([]));
+        for key in ["channels", "frequencies", "notificationHours"] {
+            assert_eq!(empty[key], all[key]);
+        }
+    }
+    assert_eq!(
+        center
+            .preferences_for(&recipient)
+            .get()
+            .await
+            .unwrap()
+            .listing(),
+        all
+    );
+}
+
+#[laravel::test(app = application)]
+async fn hidden_preference_choices_and_frequencies_survive_updates_and_reappear() {
+    use inertiaui_notifications::{InboxRoute, NotificationCenter, Recipient};
+
+    let mut center = NotificationCenter::new();
+    center.config.preferences = config();
+    center.config.preferences.categories.insert(
+        "reports".into(),
+        Category {
+            digest: true,
+            ..Default::default()
+        },
+    );
+    let recipient = Recipient::new("User", 42);
+    let now = time("2026-11-16T15:00:00Z");
+    center
+        .preferences_for(&recipient)
+        .at(now)
+        .update(update(json!({
+            "preferences":{"comments":{"mail":false,"inbox":false}},
+            "frequencies":{"comments":"daily"}
+        })))
+        .await
+        .unwrap();
+
+    let scoped = InboxRoute(recipient.clone())
+        .preference_categories(["reports", "beta"])
+        .0;
+    let saved = center
+        .preferences_for(&scoped)
+        .at(now)
+        .update(update(json!({
+            "preferences":{
+                "comments":{"mail":true,"inbox":true},
+                "beta":{"inbox":true},
+                "reports":{"mail":false}
+            },
+            "frequencies":{"comments":"weekly","reports":"weekly"},
+            "channels":{"mail":false}
+        })))
+        .await
+        .unwrap();
+    assert!(!saved.allows("comments", "inbox"));
+    assert_eq!(saved.frequency("comments"), Frequency::Daily);
+    assert!(saved.allows("beta", "inbox"));
+    assert_eq!(saved.frequency("reports"), Frequency::Weekly);
+    assert!(!saved.channel_enabled("mail"));
+    assert_eq!(saved.listing()["categories"][0]["key"], "beta");
+
+    let hidden = InboxRoute(recipient.clone())
+        .preference_categories(Vec::<String>::new())
+        .0;
+    let saved = center
+        .preferences_for(&hidden)
+        .at(now)
+        .update(update(json!({
+            "preferences":{"comments":{"mail":true},"beta":{"inbox":false},"reports":{"mail":true}},
+            "frequencies":{"comments":"instant","reports":"instant"},
+            "channels":{"mail":true},
+            "timezone":"Europe/Amsterdam"
+        })))
+        .await
+        .unwrap();
+    assert_eq!(saved.listing()["categories"], json!([]));
+    assert!(saved.channel_enabled("mail"));
+    assert!(!saved.allows("comments", "mail"));
+    assert!(!saved.allows("reports", "mail"));
+    assert!(saved.allows("beta", "inbox"));
+    assert_eq!(saved.frequency("comments"), Frequency::Daily);
+    assert_eq!(saved.frequency("reports"), Frequency::Weekly);
+    assert_eq!(saved.timezone(), TimeZone::get("Europe/Amsterdam").unwrap());
+
+    let revealed = center
+        .preferences_for(&recipient)
+        .get()
+        .await
+        .unwrap()
+        .listing();
+    assert_eq!(revealed["categories"][0]["channels"]["mail"], false);
+    assert_eq!(revealed["categories"][0]["channels"]["inbox"], false);
+    assert_eq!(revealed["categories"][0]["frequency"], "daily");
+    assert_eq!(revealed["categories"][2]["channels"]["inbox"], true);
+    assert_eq!(revealed["categories"][3]["frequency"], "weekly");
+    let other = Recipient::new("User", 43);
+    let untouched = center.preferences_for(&other).get().await.unwrap();
+    assert!(untouched.allows("comments", "mail"));
+    assert!(!untouched.allows("beta", "inbox"));
+    assert_eq!(untouched.frequency("comments"), Frequency::Instant);
+}
+
+#[laravel::test(app = application)]
+async fn hidden_categories_keep_delivery_choices_opt_in_and_digest_schedules() {
+    use inertiaui_notifications::{InboxRoute, NotificationCenter, Recipient};
+
+    let mut center = NotificationCenter::new();
+    center.config.preferences = config();
+    center
+        .config
+        .preferences
+        .categories
+        .insert("blocked".into(), Category::default());
+    let recipient = Recipient::new("User", 42);
+    center
+        .preferences_for(&recipient)
+        .update(update(json!({
+            "preferences":{"blocked":{"inbox":false,"mail":false}},
+            "frequencies":{"comments":"daily"}
+        })))
+        .await
+        .unwrap();
+    let hidden = InboxRoute(recipient.clone())
+        .preference_categories(std::iter::empty::<&str>())
+        .0;
+    let saved = center
+        .preferences_for(&hidden)
+        .update(update(json!({
+            "preferences":{"blocked":{"inbox":true,"mail":true},"beta":{"inbox":true}},
+            "frequencies":{"comments":"instant"}
+        })))
+        .await
+        .unwrap();
+    assert!(!saved.allows("blocked", "inbox"));
+    assert!(!saved.allows("beta", "inbox"));
+    assert_eq!(saved.frequency("comments"), Frequency::Daily);
+    for (category, accepted) in [
+        ("comments", true),
+        ("security", true),
+        ("blocked", false),
+        ("beta", false),
+    ] {
+        let message = InboxMessage::new(category).category(category);
+        assert_eq!(
+            center
+                .deliver(&hidden, &uuid::Uuid::new_v4().to_string(), "Test", &message)
+                .await
+                .unwrap()
+                .is_some(),
+            accepted,
+            "{category}"
+        );
+    }
+    assert_eq!(center.counts_for(&hidden).await.unwrap().unread, 2);
+    let id = uuid::Uuid::new_v4().to_string();
+    let message = InboxMessage::new("Digest comment").category("comments");
+    assert_eq!(
+        center
+            .delivery_decision(&hidden, &id, "Comment", &message, "mail", false)
+            .await
+            .unwrap(),
+        DeliveryDecision::Held
+    );
+    assert_eq!(
+        center
+            .delivery_decision(
+                &hidden,
+                &uuid::Uuid::new_v4().to_string(),
+                "Blocked",
+                &InboxMessage::new("Blocked").category("blocked"),
+                "mail",
+                false,
+            )
+            .await
+            .unwrap(),
+        DeliveryDecision::Disabled
+    );
+    let saved = center
+        .preferences_for(&hidden)
+        .pause_for(jiff::SignedDuration::from_hours(1))
+        .await
+        .unwrap();
+    assert!(saved.paused_until().is_some());
+    assert_eq!(saved.frequency("comments"), Frequency::Daily);
+    center.preferences_for(&hidden).resume().await.unwrap();
+    let mut sent = vec![];
+    let result = center
+        .digests
+        .send_due(
+            &center.config.preferences,
+            &center.inbox,
+            Timestamp::now()
+                .checked_add(jiff::SignedDuration::from_hours(48))
+                .unwrap(),
+            |batch| {
+                sent.push(batch);
+                async { Ok(()) }
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(result.recipients_sent, 1);
+    assert_eq!(sent[0].items[0].id, id);
+
+    center
+        .preferences_for(&recipient)
+        .update(PreferenceUpdate::default().category_channel("beta", "inbox", true))
+        .await
+        .unwrap();
+    let saved = center
+        .preferences_for(&hidden)
+        .update(PreferenceUpdate::default().category_channel("beta", "inbox", false))
+        .await
+        .unwrap();
+    assert!(saved.allows("beta", "inbox"));
+    assert!(
+        center
+            .deliver(
+                &hidden,
+                &uuid::Uuid::new_v4().to_string(),
+                "Beta",
+                &InboxMessage::new("Beta").category("beta")
+            )
+            .await
+            .unwrap()
+            .is_some()
+    );
+}
+
+#[laravel::test(app = application)]
 async fn global_switches_follow_the_current_channel_configuration() {
     use inertiaui_notifications::{NotificationCenter, Recipient};
 

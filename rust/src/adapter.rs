@@ -57,6 +57,17 @@ impl InboxRoute {
         self.0.audiences.push(audience.into());
         self
     }
+
+    /// Show only these configured categories in preferences, without changing delivery.
+    /// An empty iterator hides every category. Without this call, every category is shown.
+    #[must_use]
+    pub fn preference_categories(
+        mut self,
+        categories: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
+        self.0.preference_categories = Some(categories.into_iter().map(Into::into).collect());
+        self
+    }
 }
 
 // Laravel's queue serializes the route with each delivery. A translator is executable code.
@@ -69,6 +80,8 @@ struct StoredRecipient {
     id: String,
     context: Option<String>,
     audiences: Vec<String>,
+    #[serde(default)]
+    preference_categories: Option<Vec<String>>,
     broadcast_channel: Option<String>,
     locale: Option<String>,
     #[serde(skip, default = "default_translator")]

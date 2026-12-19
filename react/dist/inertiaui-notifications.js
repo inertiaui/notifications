@@ -4697,7 +4697,7 @@ function no({ labels: e, classes: r = {}, locale: i, renderCategory: a, renderGr
 				children: j("retry")
 			})]
 		})
-	}) : p.length === 0 ? /* @__PURE__ */ O("div", {
+	}) : p.length === 0 && (d !== "ready" || !M.hasGlobalSwitches && h === null && N === null) ? /* @__PURE__ */ O("div", {
 		"data-inbox-preferences": "",
 		className: Vi,
 		children: d === "ready" ? /* @__PURE__ */ O("div", {
@@ -4724,6 +4724,7 @@ function no({ labels: e, classes: r = {}, locale: i, renderCategory: a, renderGr
 		className: Vi,
 		children: [
 			/* @__PURE__ */ O("div", {
+				hidden: p.length === 0 && !M.hasGlobalSwitches,
 				className: Hi,
 				children: /* @__PURE__ */ k("table", {
 					className: K(Ui, r.table),

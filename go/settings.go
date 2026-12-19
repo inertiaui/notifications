@@ -94,11 +94,11 @@ func (p UserPreferences) PausedUntil() *time.Time {
 // saves. Fields that are empty stay as they are.
 type PreferenceChange struct {
 	// Categories turns preference channels on and off for categories, by category key and then
-	// channel key. Locked categories and channels a category doesn't offer are left out.
+	// channel key. Hidden and locked categories and channels a category doesn't offer are left out.
 	Categories map[string]map[string]bool
 	// Channels turns preference channels on and off for every category, by channel key.
 	Channels map[string]bool
-	// Frequencies sets the digest frequencies, by category key.
+	// Frequencies sets the digest frequencies, by category key. Hidden categories stay as they are.
 	Frequencies map[string]Frequency
 	// Timezone is the name of the user's timezone, such as "Europe/Amsterdam".
 	Timezone string
@@ -143,7 +143,7 @@ func UpdatePreferences(ctx context.Context, user any, change PreferenceChange) (
 		}{hours.Enabled, hours.Days}
 	}
 	stored, err := c.savePreferences(ctx, to, user, func(s *storedPreferences) error {
-		return s.apply(c.config.Preferences, update)
+		return s.apply(c.config.Preferences.forRecipient(to), update)
 	})
 
 	return c.userPreferences(ctx, stored), err
