@@ -422,7 +422,7 @@ func (c *center) preferences(r request) (any, error) {
 		return nil, err
 	}
 
-	return prefs.listing(c.config.Preferences, func(key string) string { return c.translateText(r, key) }), nil
+	return prefs.listing(c.config.Preferences.forRecipient(r.to), func(key string) string { return c.translateText(r, key) }), nil
 }
 
 func (c *center) updatePreferences(r request) (any, error) {
@@ -433,14 +433,15 @@ func (c *center) updatePreferences(r request) (any, error) {
 	if !update.hasChoices() {
 		return nil, invalidField("preferences", "At least one preference choice is required.")
 	}
+	cfg := c.config.Preferences.forRecipient(r.to)
 	prefs, err := c.savePreferences(r, r.to, nil, func(stored *storedPreferences) error {
-		return stored.apply(c.config.Preferences, update)
+		return stored.apply(cfg, update)
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return prefs.listing(c.config.Preferences, func(key string) string { return c.translateText(r, key) }), nil
+	return prefs.listing(cfg, func(key string) string { return c.translateText(r, key) }), nil
 }
 
 // open marks a notification as read and redirects to its URL. Inertia visits a URL on another

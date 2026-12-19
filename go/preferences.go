@@ -181,6 +181,22 @@ func (p Preferences) channel(key string) (PreferenceChannel, bool) {
 	return p.Channels[i], true
 }
 
+// forRecipient limits the preference controls, without changing the delivery configuration.
+func (p Preferences) forRecipient(to recipient) Preferences {
+	if to.preferenceCategories == nil {
+		return p
+	}
+	categories := make([]Category, 0, len(p.Categories))
+	for _, category := range p.Categories {
+		if slices.Contains(to.preferenceCategories, category.Key) {
+			categories = append(categories, category)
+		}
+	}
+	p.Categories = categories
+
+	return p
+}
+
 // category returns the configured category with this key.
 func (p Preferences) category(key string) (Category, bool) {
 	i := slices.IndexFunc(p.Categories, func(c Category) bool { return c.Key == key })

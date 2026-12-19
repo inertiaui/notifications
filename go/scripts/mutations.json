@@ -78,6 +78,18 @@
         "new": "return !cfg.hasChannel(category, channel) ||"
     },
     {
+        "name": "an empty preference allowlist offers every category",
+        "file": "preferences.go",
+        "old": "if to.preferenceCategories == nil {",
+        "new": "if len(to.preferenceCategories) == 0 {"
+    },
+    {
+        "name": "application updates change hidden preference categories",
+        "file": "settings.go",
+        "old": "s.apply(c.config.Preferences.forRecipient(to), update)",
+        "new": "s.apply(c.config.Preferences, update)"
+    },
+    {
         "name": "notification hours don't run past midnight",
         "file": "preferences.go",
         "old": "if r[1] <= r[0] && now < r[1] {",
