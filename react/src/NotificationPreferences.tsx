@@ -36,7 +36,7 @@ export interface NotificationPreferencesProps {
     renderGroup?: (group: PreferenceGroup) => ReactNode
     /** Replaces the label of each channel's column. */
     renderChannel?: (channel: PreferenceChannel) => ReactNode
-    /** Replaces the text shown when there are no categories. */
+    /** Replaces the text shown when there are no categories or global controls. */
     renderEmpty?: () => ReactNode
 }
 
@@ -107,7 +107,7 @@ export default function NotificationPreferences({
         )
     }
 
-    if (categories.length === 0) {
+    if (categories.length === 0 && (status !== 'ready' || (!table.hasGlobalSwitches && notificationHours === null && pushDevice === null))) {
         return (
             <div data-inbox-preferences="" className={styles.preferencesClass}>
                 {status === 'ready' ? (
@@ -126,7 +126,7 @@ export default function NotificationPreferences({
 
     return (
         <div data-inbox-preferences="" className={styles.preferencesClass}>
-            <div className={styles.preferencesTableScrollClass}>
+            <div hidden={categories.length === 0 && !table.hasGlobalSwitches} className={styles.preferencesTableScrollClass}>
                 <table className={cn(styles.preferencesTableClass, classes.table)}>
                     <caption className="sr-only">{t('title')}</caption>
                     <thead>

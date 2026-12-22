@@ -89,7 +89,7 @@ You may replace the headers of the table with slots in Vue or render props in Re
 | `category` | `renderCategory(category)` | The label, badge, and description of each category |
 | `group` | `renderGroup(group)` | The label and description of each group |
 | `channel` | `renderChannel(channel)` | The label of each channel's column |
-| `empty` | `renderEmpty` | The text shown when there are no categories |
+| `empty` | `renderEmpty` | The text shown when there are no categories or global controls |
 
 ```vue
 <!-- Vue -->
