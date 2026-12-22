@@ -27,6 +27,7 @@ let message = InboxMessage::new("Invoice :number paid")
 package notifications
 
 import (
+	"context"
 	"fmt"
 
 	notifications "github.com/inertiaui/notifications/go"
@@ -39,7 +40,7 @@ type InvoicePaid struct {
 	Invoice models.Invoice
 }
 
-func (n InvoicePaid) Messages(user *models.User) (notification.Messages, error) {
+func (n InvoicePaid) Messages(ctx context.Context, user *models.User) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{notifications.Message{
 			Title:   "Invoice :number paid",

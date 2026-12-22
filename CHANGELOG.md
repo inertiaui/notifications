@@ -9,11 +9,11 @@ All notable changes to `inertiaui/notifications` will be documented in this file
 - Store the Laravel Rust notifications through Laravel Rust's database layer, on the application's default connection: SQLite, PostgreSQL, MySQL or MariaDB. The provider registers the package migrations, so `migrate` creates the tables. `Notifications::default()` replaces `Notifications::sqlite()`, and `NotificationCenter::new()` no longer takes a pool. The crate now needs Laravel Rust, so the `laravel` feature and the plain axum mode are gone.
 - Replace the `inertia-notifications-push` executable with the `inertia-notifications:vapid`, `inertia-notifications:check-push`, `inertia-notifications:test-push` and `inertia-notifications:send-pushes` commands of the Laravel Rust provider.
 - Add `Inbox::update`, `Inbox::update_for`, `Inbox::retract` and `Inbox::retract_for` to Laravel Rust, to update or retract the notifications with a key from anywhere in the app.
-- Require Laravel Rust 0.4 for the `inertiaui-notifications` crate.
+- Require Laravel Rust 0.5 for the `inertiaui-notifications` crate.
 - Redact VAPID private keys, push endpoints, push tokens and device cookies in the `Debug` output of the Rust types.
 - Mark the Rust error enums as `#[non_exhaustive]`, so a later release can add a variant without a breaking change.
 - Run the Laravel Rust provider in tests that use `refresh_database`, which create the notification tables in each test's database.
-- Add Laravel Go support with the `github.com/inertiaui/notifications/go` module, which requires Go 1.27 and Laravel Go 0.3. Install it with `notifications.New[models.User]()` in the `Packages` of the application's options, and share `notifications.Shared` under `notifications.Prop` from the Inertia middleware. The Vue and React components work the same with every backend.
+- Add Laravel Go support with the `github.com/inertiaui/notifications/go` module, which requires Go 1.27 and Laravel Go 0.5. Install it with `notifications.New[models.User]()` in the `Packages` of the application's options, and share `notifications.Shared` under `notifications.Prop` from the Inertia middleware. The Vue and React components work the same with every backend.
 - Add toasts to Laravel Go with `notifications.NewToast`, `Success`, `Info`, `Warning`, `Error`, `Loading` and `NewAction`, flashed with `Flash`, or sent to a JSON endpoint's caller with `notifications.WithToasts`.
 - Add the Laravel Go notification center: the `notifications.Message` of the inbox channel, `Decide` for mail and other channels, `Page`, `CountsOf`, `CountsIn`, `MarkAsRead`, `Find` with the methods of `Notification`, `Update`, `UpdateFor`, `Retract`, `RetractFor`, `Complete`, `CompleteFor`, `RevertResult`, `RevertResultFor`, `Mute`, `Unmute`, `Muted`, `Import` and `Announcement`. The package schedules the `inertia-notifications:unsnooze` and `inertia-notifications:prune` commands.
 - Add Laravel Go notification preferences, with `notifications.PreferencesOf`, `UpdatePreferences`, `Pause` and `Resume`, and the `PreferencesChanged`, `Paused` and `Resumed` events.
@@ -26,6 +26,7 @@ All notable changes to `inertiaui/notifications` will be documented in this file
 - Send a Laravel Go waiting channel when the user turned off the notification center for the category, since no notification was stored to read.
 - Include the announcements of the user's audiences in the counts that Laravel Go broadcasts, and drop the queued push of a Laravel Go user who was deleted.
 - Keep every digit of the integers in a Laravel Go message's replacements and data, return a copy of the configured hours from `UserPreferences.NotificationHours`, and match a tab's data only by equality on PostgreSQL, MySQL and MariaDB, as on SQLite.
+- Take a `context.Context` first in the Laravel Go `Digest.Messages` and `DigestMail.Build` methods, as the notifications and mailables of Laravel Go 0.5 do.
 
 ## [1.2.0](https://github.com/inertiaui/notifications/compare/1.1.2...1.2.0) - 2026-12-15
 

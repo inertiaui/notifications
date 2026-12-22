@@ -64,6 +64,7 @@ impl InvoicePaid {
 package notifications
 
 import (
+	"context"
 	"fmt"
 
 	notifications "github.com/inertiaui/notifications/go"
@@ -76,7 +77,7 @@ type InvoicePaid struct {
 	Invoice models.Invoice
 }
 
-func (n InvoicePaid) Messages(user *models.User) (notification.Messages, error) {
+func (n InvoicePaid) Messages(ctx context.Context, user *models.User) (notification.Messages, error) {
 	url := fmt.Sprintf("/invoices/%d", n.Invoice.ID)
 
 	return notification.Messages{
@@ -350,7 +351,7 @@ let delay_minutes = message.read_delay("mail").unwrap_or(0);
 #
 # type InvoicePaid struct{ Message notifications.Message }
 #
-# func (n InvoicePaid) Messages(*models.User) (notification.Messages, error) {
+# func (n InvoicePaid) Messages(context.Context, *models.User) (notification.Messages, error) {
 # 	return notification.Messages{Channels: []any{n.Message}}, nil
 # }
 #

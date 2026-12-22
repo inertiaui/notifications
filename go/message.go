@@ -14,7 +14,7 @@ import (
 // stores. Return it from a notification's Messages method, in the Channels of
 // notification.Messages:
 //
-//	func (n InvoicePaid) Messages(user *models.User) (notification.Messages, error) {
+//	func (n InvoicePaid) Messages(ctx context.Context, user *models.User) (notification.Messages, error) {
 //		return notification.Messages{
 //			Channels: []any{notifications.Message{
 //				Title:    "Invoice :number paid",

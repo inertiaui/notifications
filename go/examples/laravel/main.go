@@ -184,7 +184,7 @@ func logout(r *web.Request) *web.Response {
 // demoNotification is the notification that the Send notification button sends.
 type demoNotification struct{}
 
-func (demoNotification) Messages(*User) (notification.Messages, error) {
+func (demoNotification) Messages(context.Context, *User) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{notifications.Message{
 			Type:     "demo",

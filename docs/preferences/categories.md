@@ -199,6 +199,8 @@ let payment_failed = InboxDelivery::new(
 # package notifications
 #
 # import (
+# 	"context"
+#
 # 	notifications "github.com/inertiaui/notifications/go"
 # 	"go.laravel.com/notification"
 #
@@ -207,7 +209,7 @@ let payment_failed = InboxDelivery::new(
 #
 type PaymentFailed struct{}
 
-func (n PaymentFailed) Messages(user *models.User) (notification.Messages, error) {
+func (n PaymentFailed) Messages(ctx context.Context, user *models.User) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{notifications.Message{
 			Title:    "Payment failed",

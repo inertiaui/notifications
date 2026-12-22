@@ -189,7 +189,7 @@ let payment_failed = InboxDelivery::new(
 // Laravel Go
 type PaymentFailed struct{}
 
-func (n PaymentFailed) Messages(user *models.User) (notification.Messages, error) {
+func (n PaymentFailed) Messages(ctx context.Context, user *models.User) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{notifications.Message{
 			Title:    "Payment failed",
