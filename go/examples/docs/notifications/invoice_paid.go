@@ -2,6 +2,7 @@
 package notifications
 
 import (
+	"context"
 	"strconv"
 
 	notifications "github.com/inertiaui/notifications/go"
@@ -14,7 +15,7 @@ type InvoicePaid struct {
 	Invoice models.Invoice
 }
 
-func (n InvoicePaid) Messages(user *models.User) (notification.Messages, error) {
+func (n InvoicePaid) Messages(ctx context.Context, user *models.User) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{notifications.Message{
 			Title:    "Invoice :number paid",

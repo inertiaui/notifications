@@ -50,7 +50,7 @@ type Digest[U any] struct {
 }
 
 // Messages returns the digest's mail, or its message on another channel.
-func (d Digest[U]) Messages(*U) (notification.Messages, error) {
+func (d Digest[U]) Messages(context.Context, *U) (notification.Messages, error) {
 	if d.message == nil {
 		return notification.Messages{}, errors.New("notifications: the inertia-notifications:send-digests command sends digests")
 	}
@@ -144,7 +144,7 @@ type DigestMail struct {
 }
 
 // Build returns the mail message, with the DigestMail as its views' data.
-func (m DigestMail) Build() mail.Message {
+func (m DigestMail) Build(context.Context) mail.Message {
 	return mail.Message{Subject: m.Subject, View: m.View, TextView: m.TextView, Data: m}
 }
 

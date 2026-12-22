@@ -15,7 +15,7 @@
 // Send a notification to the notification center by returning a [Message] in the Channels of a
 // notification's messages, next to its email:
 //
-//	func (n InvoicePaid) Messages(user *models.User) (notification.Messages, error) {
+//	func (n InvoicePaid) Messages(ctx context.Context, user *models.User) (notification.Messages, error) {
 //		return notification.Messages{
 //			Channels: []any{notifications.Message{
 //				Title:    "Invoice :number paid",

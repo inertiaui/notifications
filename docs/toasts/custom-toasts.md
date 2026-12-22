@@ -36,6 +36,8 @@ let message = InboxMessage::new("Deployment finished").toast("deployment");
 package deployments
 
 import (
+	"context"
+
 	notifications "github.com/inertiaui/notifications/go"
 	"go.laravel.com/notification"
 	"go.laravel.com/web"
@@ -51,7 +53,7 @@ func Finish(r *web.Request) *web.Response {
 
 type DeploymentFinished struct{}
 
-func (n DeploymentFinished) Messages(user *models.User) (notification.Messages, error) {
+func (n DeploymentFinished) Messages(ctx context.Context, user *models.User) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{notifications.Message{
 			Title: "Deployment finished",

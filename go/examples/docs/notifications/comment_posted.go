@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"context"
 	notifications "github.com/inertiaui/notifications/go"
 	"go.laravel.com/notification"
 
@@ -23,6 +24,6 @@ func (n CommentPosted) Message() notifications.Message {
 	}
 }
 
-func (n CommentPosted) Messages(user *models.User) (notification.Messages, error) {
+func (n CommentPosted) Messages(ctx context.Context, user *models.User) (notification.Messages, error) {
 	return notification.Messages{Channels: []any{n.Message()}}, nil
 }

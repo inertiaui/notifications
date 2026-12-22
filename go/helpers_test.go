@@ -72,7 +72,7 @@ type sent struct {
 	message notifications.Message
 }
 
-func (n sent) Messages(*User) (notification.Messages, error) {
+func (n sent) Messages(context.Context, *User) (notification.Messages, error) {
 	return notification.Messages{Channels: []any{n.message}}, nil
 }
 
