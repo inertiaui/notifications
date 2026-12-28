@@ -614,6 +614,15 @@ impl StoredPreferences {
         cfg: &PreferenceConfig,
         translate: impl Fn(&str) -> String,
     ) -> Value {
+        self.listing_categories(cfg, cfg.categories.iter(), translate)
+    }
+
+    fn listing_categories<'a>(
+        &self,
+        cfg: &PreferenceConfig,
+        categories: impl IntoIterator<Item = (&'a String, &'a Category)>,
+        translate: impl Fn(&str) -> String,
+    ) -> Value {
         let offered = cfg.offered();
         let channels: Vec<_> = offered.iter().map(|(key,c)| json!({
             "key":key, "label":translate(&c.label), "globalSwitch":c.global_switch,
@@ -621,9 +630,9 @@ impl StoredPreferences {
             "inbox":c.via.iter().any(|v|v == "inbox"),"push":c.via.iter().any(|v|v == "push")
         })).collect();
         let mut groups = cfg.groups.clone();
-        let mut categories = vec![];
+        let mut rows = vec![];
         let mut used_groups = std::collections::BTreeSet::new();
-        for (key, cat) in cfg.categories.iter().filter(|(k, _)| k.as_str() != "*") {
+        for (key, cat) in categories.into_iter().filter(|(k, _)| k.as_str() != "*") {
             if let Some(g) = &cat.group {
                 used_groups.insert(g);
                 groups.entry(g.clone()).or_default();
@@ -633,14 +642,14 @@ impl StoredPreferences {
                 .filter(|(c, _)| cfg.has_channel(cat, c))
                 .map(|(channel, _)| (channel, self.choice(cfg, key, channel)))
                 .collect();
-            categories.push(json!({"key":key,"label":translate(cat.label.as_deref().unwrap_or(key)),
+            rows.push(json!({"key":key,"label":translate(cat.label.as_deref().unwrap_or(key)),
                 "description":cat.description.as_deref().map(&translate),"group":cat.group,"locked":cat.locked,
                 "channels":choices,"frequency":cfg.offers_digest(cat).then(|| self.frequency(cfg,key))}));
         }
         let groups:Vec<_> = groups.into_iter().filter(|(k,_)| used_groups.contains(k)).map(|(key,g)| json!({
             "key":key,"label":translate(g.label.as_deref().unwrap_or(&key)),"description":g.description.as_deref().map(&translate)
         })).collect();
-        json!({"channels":channels, "groups":groups,"categories":categories,
+        json!({"channels":channels, "groups":groups,"categories":rows,
             "frequencies":cfg.offered_frequencies(),"notificationHours":cfg.notification_hours_enabled.then(|| self.notification_hours(cfg))})
     }
 
@@ -994,12 +1003,18 @@ impl<'a> RecipientPreferences<'a> {
         Ok(self.snapshot(stored))
     }
 
-    /// Apply an update and return the committed settings. Invalid input returns
-    /// [`PreferenceError::Invalid`] and saves nothing.
+    /// Apply an update and return the committed settings. Hidden categories keep their saved
+    /// choices and frequencies. Invalid input returns [`PreferenceError::Invalid`] and saves nothing.
     pub async fn update(
         self,
-        changes: PreferenceUpdate,
+        mut changes: PreferenceUpdate,
     ) -> Result<PreferenceSnapshot<'a>, PreferenceError> {
+        changes
+            .preferences
+            .retain(|key, _| self.recipient.shows_preference_category(key));
+        changes
+            .frequencies
+            .retain(|key, _| self.recipient.shows_preference_category(key));
         let stored = self
             .store
             .update(&self.recipient.owner(), self.config, changes, self.now())
@@ -1056,11 +1071,18 @@ pub struct PreferenceSnapshot<'a> {
 }
 
 impl PreferenceSnapshot<'_> {
-    /// The settings component's response, translated for the recipient.
+    /// The settings component's response, limited to the recipient's visible categories and
+    /// translated for the recipient.
     pub fn listing(&self) -> Value {
-        self.stored.listing_with(self.scope.config, |key| {
-            (self.scope.recipient.translate)(key)
-        })
+        self.stored.listing_categories(
+            self.scope.config,
+            self.scope
+                .config
+                .categories
+                .iter()
+                .filter(|(key, _)| self.scope.recipient.shows_preference_category(key)),
+            |key| (self.scope.recipient.translate)(key),
+        )
     }
 
     /// The global switch for a preference channel key. Channels without a switch are on.

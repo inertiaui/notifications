@@ -46,12 +46,13 @@ class NotificationPreferences
     public const array FREQUENCIES = ['instant', 'hourly', 'daily', 'weekly'];
 
     /**
-     * Flush the timezone resolver.
+     * Flush the category and timezone resolvers.
      *
      * The service provider calls this for each new application, so tests do not share it.
      */
     public static function flushState(): void
     {
+        static::$categoriesResolver = null;
         static::$timezoneResolver = null;
     }
 

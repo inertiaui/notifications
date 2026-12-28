@@ -1032,3 +1032,69 @@ func TestThePackageSchedulesTheDigests(t *testing.T) {
 
 	client.Command("schedule:list").AssertSuccessful().AssertOutputContains("inertia-notifications:send-digests")
 }
+
+func TestHiddenPreferenceCategoriesKeepTheirDeliveryChoices(t *testing.T) {
+	client := newClient(t, nil, func(cfg *notifications.Config) {
+		fixturePreferences(cfg)
+		cfg.Preferences.Categories = append(cfg.Preferences.Categories, notifications.Category{Key: "product", OptIn: true})
+	})
+	client.TravelTo(fifteenth)
+	ctx := client.Context()
+	user, other := newUser(t, client, "taylor"), newUser(t, client, "abigail")
+	update(t, ctx, &user, notifications.PreferenceChange{
+		Categories:  map[string]map[string]bool{"billing": {"inbox": false}, "product": {"mail": true}},
+		Frequencies: map[string]notifications.Frequency{"billing": notifications.Daily},
+	})
+	invoice := notifications.Message{ID: str.UUID(), Title: "Invoice paid", Category: "billing"}
+	if got := notify(t, ctx, &user, invoice, "mail"); got != notifications.DecisionHeld {
+		t.Fatalf("the daily invoice got %s", got)
+	}
+	before := sendAt(t, ctx, &user)
+
+	user.PreferenceCategories, other.PreferenceCategories = []string{}, []string{}
+	update(t, ctx, &user, notifications.PreferenceChange{
+		Categories:  map[string]map[string]bool{"billing": {"inbox": true, "mail": false}, "product": {"mail": false}},
+		Frequencies: map[string]notifications.Frequency{"billing": notifications.Weekly},
+		Channels:    map[string]bool{"devices": false},
+	})
+	update(t, ctx, &other, notifications.PreferenceChange{
+		Categories: map[string]map[string]bool{"product": {"inbox": true, "mail": true}},
+	})
+	if after := sendAt(t, ctx, &user); after != before {
+		t.Errorf("hiding the daily category rescheduled its digest from %s to %s", before, after)
+	}
+	prefs, err := notifications.PreferencesOf(ctx, user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if prefs.Allows("billing", "inbox") || !prefs.Allows("product", "mail") || prefs.Frequency("billing") != notifications.Daily {
+		t.Errorf("reading preferences lost hidden delivery choices: billing %v, product %v, frequency %s",
+			prefs.Allows("billing", "inbox"), prefs.Allows("product", "mail"), prefs.Frequency("billing"))
+	}
+
+	for _, tc := range []struct {
+		user            *User
+		title, category string
+		inbox           bool
+		decision        notifications.Decision
+	}{
+		{&user, "Another invoice", "billing", false, notifications.DecisionHeld},
+		{&user, "A new comment", "comments", true, notifications.DecisionSend},
+		{&user, "Subscribed product news", "product", false, notifications.DecisionSend},
+		{&other, "Unsubscribed product news", "product", false, notifications.DecisionDisabled},
+		{&user, "New sign-in", "security", true, notifications.DecisionSend},
+		{&user, "Welcome", "unlisted", true, notifications.DecisionSend},
+	} {
+		t.Run(tc.title, func(t *testing.T) {
+			message := notifications.Message{ID: str.UUID(), Title: tc.title, Category: tc.category}
+			if got := notify(t, ctx, tc.user, message, "mail"); got != tc.decision {
+				t.Errorf("hidden %s got %s, want %s", tc.category, got, tc.decision)
+			}
+			if tc.inbox {
+				notificationstest.AssertInboxMessage(t, ctx, tc.user, tc.title)
+			} else {
+				notificationstest.AssertInboxMessageMissing(t, ctx, tc.user, tc.title)
+			}
+		})
+	}
+}

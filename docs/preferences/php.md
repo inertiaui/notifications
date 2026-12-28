@@ -82,7 +82,7 @@ For an individual delivery, check the category together with the channel. PHP’
 
 To display the user’s switches, use `NotificationPreferences::for($user)` or `prefs.get().await?.listing()`. Both return the translated payload read by the settings component. A Rust update returns the committed snapshot so you can also use its listing immediately. On Laravel Go, the [preferences endpoint](/preferences/custom-forms#json-endpoints) returns this payload, and `notifications.UpdatePreferences` returns the saved `UserPreferences`.
 
-Updates apply to editable choices offered by the configuration. Locked categories and channels without a [global switch](/preferences/categories#turning-off-a-channel) keep their configured behavior.
+Updates apply to editable choices offered by the configuration and visible to the recipient. [Filtering Categories per User](/preferences/categories#filtering-categories-per-user) also filters the built-in endpoints and ignores updates to hidden categories without deleting their saved choices. Locked categories and channels without a [global switch](/preferences/categories#turning-off-a-channel) keep their configured behavior.
 
 ## Frequencies and Notification Hours
 

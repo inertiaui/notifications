@@ -33,14 +33,15 @@ import (
 // User receives notifications. Its InboxRoute scopes its notification center to its team, when
 // it has one.
 type User struct {
-	ID            int64     `json:"id"`
-	Name          string    `json:"name"`
-	Email         string    `json:"email"`
-	Password      string    `json:"-"`
-	RememberToken *string   `json:"-"`
-	TeamID        *int64    `json:"team_id"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID                   int64     `json:"id"`
+	Name                 string    `json:"name"`
+	Email                string    `json:"email"`
+	Password             string    `json:"-"`
+	RememberToken        *string   `json:"-"`
+	TeamID               *int64    `json:"team_id"`
+	CreatedAt            time.Time `json:"created_at"`
+	UpdatedAt            time.Time `json:"updated_at"`
+	PreferenceCategories []string  `json:"-" db:"-"`
 }
 
 func (u User) AuthIdentifier() string {
@@ -56,11 +57,13 @@ func (u User) AuthRememberToken() string {
 }
 
 func (u User) InboxRoute() notifications.Route {
+	route := notifications.Route{Audiences: []string{"customers"}, PreferenceCategories: u.PreferenceCategories}
 	if u.TeamID == nil {
-		return notifications.Route{Audiences: []string{"customers"}}
+		return route
 	}
+	route.Context = "team-" + strconv.FormatInt(*u.TeamID, 10)
 
-	return notifications.Route{Context: "team-" + strconv.FormatInt(*u.TeamID, 10), Audiences: []string{"customers"}}
+	return route
 }
 
 var views = fstest.MapFS{

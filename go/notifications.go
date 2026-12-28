@@ -320,6 +320,7 @@ func (p *Package[U]) Register(app *laravel.Registrar) error {
 		if router, ok := any(user).(interface{ InboxRoute() Route }); ok {
 			route := router.InboxRoute()
 			to.context, to.audiences = route.Context, route.Audiences
+			to.preferenceCategories = route.PreferenceCategories
 		}
 
 		return to

@@ -249,6 +249,153 @@ async fn validates_authentication_actions_queries_and_preference_bodies() {
 }
 
 #[laravel::test(app = application)]
+async fn preference_routes_filter_categories_and_preserve_hidden_settings() {
+    use inertiaui_notifications::InboxRoute;
+    use inertiaui_notifications::preferences::{Category, Group};
+
+    let mut center = NotificationCenter::new();
+    center
+        .config
+        .preferences
+        .groups
+        .insert("finance".into(), Group::default());
+    center
+        .config
+        .preferences
+        .categories
+        .insert("comments".into(), Category::default());
+    center.config.preferences.categories.insert(
+        "billing".into(),
+        Category {
+            digest: true,
+            group: Some("finance".into()),
+            ..Default::default()
+        },
+    );
+    let app = router(center);
+    let user = Recipient::new("User", 42);
+    let initial = data(
+        request(
+            &app,
+            "POST",
+            Some(&user),
+            "/preferences",
+            Some(json!({
+                "preferences":{"billing":{"mail":false}},
+                "frequencies":{"billing":"daily"}
+            })),
+            &[],
+        )
+        .await,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(initial["categories"].as_array().unwrap().len(), 2);
+
+    let scoped = InboxRoute(user.clone())
+        .preference_categories(["comments"])
+        .0;
+    let visible = data(
+        request(&app, "GET", Some(&scoped), "/preferences", None, &[]).await,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(visible["categories"], json!([initial["categories"][0]]));
+    assert_eq!(visible["groups"], json!([]));
+    let changed = data(
+        request(
+            &app,
+            "POST",
+            Some(&scoped),
+            "/preferences",
+            Some(json!({
+                "preferences":{"billing":{"mail":true},"comments":{"inbox":false}},
+                "frequencies":{"billing":"weekly"},
+                "channels":{"mail":false}
+            })),
+            &[],
+        )
+        .await,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(changed["categories"][0]["channels"]["inbox"], false);
+    assert_eq!(changed["categories"].as_array().unwrap().len(), 1);
+    assert_eq!(changed["channels"][1]["enabled"], false);
+
+    let hidden = InboxRoute(user.clone())
+        .preference_categories(Vec::<String>::new())
+        .0;
+    let changed = data(
+        request(
+            &app,
+            "POST",
+            Some(&hidden),
+            "/preferences",
+            Some(json!({
+                "preferences":{"billing":{"mail":true},"comments":{"inbox":true}},
+                "frequencies":{"billing":"instant"},
+                "channels":{"mail":true}
+            })),
+            &[],
+        )
+        .await,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(changed["categories"], json!([]));
+    assert_eq!(changed["groups"], json!([]));
+    assert_eq!(changed["channels"][1]["enabled"], true);
+    let ignored = data(
+        request(
+            &app,
+            "POST",
+            Some(&hidden),
+            "/preferences",
+            Some(json!({
+                "preferences":{"billing":{"mail":true}},"frequencies":{"billing":"weekly"}
+            })),
+            &[],
+        )
+        .await,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(ignored, changed);
+
+    let revealed = data(
+        request(&app, "GET", Some(&user), "/preferences", None, &[]).await,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(revealed["categories"][0]["channels"]["inbox"], false);
+    assert_eq!(revealed["categories"][1], initial["categories"][1]);
+    assert_eq!(revealed["groups"], initial["groups"]);
+    let other = InboxRoute(Recipient::new("User", 43))
+        .preference_categories(["billing"])
+        .0;
+    let untouched = data(
+        request(&app, "GET", Some(&other), "/preferences", None, &[]).await,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(untouched["categories"][0]["key"], "billing");
+    assert_eq!(untouched["categories"][0]["channels"]["mail"], true);
+    assert_eq!(untouched["categories"][0]["frequency"], "instant");
+    for body in [
+        json!({"preferences":{"billing":{"mail":"yes"}}}),
+        json!({"frequencies":{"billing":"never"}}),
+    ] {
+        assert_eq!(
+            request(&app, "POST", Some(&hidden), "/preferences", Some(body), &[])
+                .await
+                .status(),
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
+    }
+}
+
+#[laravel::test(app = application)]
 async fn opening_push_marks_only_the_recipient_row_and_handles_inertia_locations() {
     let center = NotificationCenter::new();
     let sender = Recipient::new("User", 1);

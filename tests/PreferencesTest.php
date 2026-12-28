@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use InertiaUI\Notifications\Events\NotificationPreferencesChanged;
@@ -159,6 +160,120 @@ it('lists the groups that have categories, in the order of the config', function
             ['key' => 'activity', 'label' => 'activity', 'description' => null],
         ])
         ->assertJsonPath('categories.*.group', ['account', 'activity', 'account', null]);
+});
+
+it('lists only the categories of each user in config order and leaves out their empty groups', function (): void {
+    config()->set('inertia-notifications.preferences.groups', [
+        'admin' => ['label' => 'Administration'],
+        'account' => ['label' => 'Account'],
+        'activity' => ['label' => 'Activity'],
+    ]);
+    config()->set('inertia-notifications.preferences.categories.billing.group', 'account');
+    config()->set('inertia-notifications.preferences.categories.comments.group', 'activity');
+    config()->set('inertia-notifications.preferences.categories.security.group', 'admin');
+
+    NotificationPreferences::categoriesUsing(fn (User $user, array $categories): array => $user->name === 'Sophie'
+        ? $categories
+        : ['product' => [], 'unknown' => [], ...Arr::only($categories, ['comments'])]);
+
+    $this->actingAs($this->user)
+        ->getJson('/_inertia-notifications/preferences')
+        ->assertOk()
+        ->assertJsonPath('categories.*.key', ['comments', 'product'])
+        ->assertJsonPath('categories.1.label', 'Product updates')
+        ->assertJsonPath('groups.*.key', ['activity']);
+
+    $this->actingAs(User::named('Sophie'))
+        ->getJson('/_inertia-notifications/preferences')
+        ->assertOk()
+        ->assertJsonPath('categories.*.key', ['billing', 'comments', 'security', 'product'])
+        ->assertJsonPath('groups.*.key', ['admin', 'account', 'activity']);
+
+    expect(array_column(NotificationPreferences::for($this->user)['categories'], 'key'))
+        ->toBe(['comments', 'product']);
+});
+
+it('ignores hidden choices and frequencies without changing stored preferences or delivery', function (): void {
+    config()->set('inertia-notifications.preferences.categories.billing.digest', true);
+
+    NotificationPreferences::update(
+        $this->user,
+        ['billing' => ['inbox' => false]],
+        frequencies: ['billing' => 'daily'],
+    );
+    NotificationPreferences::categoriesUsing(
+        fn (User $user, array $categories): array => Arr::only($categories, ['comments']),
+    );
+
+    Event::fake(NotificationPreferencesChanged::class);
+
+    $this->actingAs($this->user)
+        ->postJson('/_inertia-notifications/preferences', [
+            'preferences' => [
+                'billing' => ['inbox' => true],
+                'comments' => ['inbox' => false],
+                'product' => ['inbox' => true],
+            ],
+            'channels' => ['mail' => false],
+            'frequencies' => ['billing' => 'weekly'],
+        ])
+        ->assertOk()
+        ->assertJsonPath('categories.*.key', ['comments'])
+        ->assertJsonPath('categories.0.channels.inbox', false)
+        ->assertJsonPath('channels.1.enabled', false);
+
+    Event::assertDispatched(
+        NotificationPreferencesChanged::class,
+        fn (NotificationPreferencesChanged $event): bool => $event->categories === ['comments' => ['inbox' => false]]
+            && $event->frequencies === []
+            && $event->channels === ['mail' => false],
+    );
+
+    NotificationPreferences::update(
+        $this->user,
+        ['billing' => ['inbox' => true], 'product' => ['inbox' => true]],
+        frequencies: ['billing' => 'weekly'],
+    );
+
+    Event::assertDispatchedTimes(NotificationPreferencesChanged::class, 1);
+
+    $this->user->notify(new InvoicePaid);
+    $this->user->notify(categorized('product'));
+    $this->user->notify(categorized('security'));
+
+    expect(Inbox::query($this->user)->count())->toBe(1)
+        ->and(NotificationPreferences::frequency($this->user, 'billing'))->toBe('daily');
+
+    NotificationPreferences::categoriesUsing(null);
+
+    $this->getJson('/_inertia-notifications/preferences')
+        ->assertOk()
+        ->assertJsonPath('categories.0.channels.inbox', false)
+        ->assertJsonPath('categories.0.frequency', 'daily')
+        ->assertJsonPath('categories.1.channels.inbox', false)
+        ->assertJsonPath('categories.3.channels.inbox', false);
+});
+
+it('allows no visible categories and restores all categories after the resolver is flushed', function (): void {
+    config()->set('inertia-notifications.preferences.categories.billing.group', 'account');
+
+    NotificationPreferences::categoriesUsing(fn (): array => []);
+
+    $this->actingAs($this->user)
+        ->getJson('/_inertia-notifications/preferences')
+        ->assertOk()
+        ->assertJsonPath('categories', [])
+        ->assertJsonPath('groups', [])
+        ->assertJsonCount(2, 'channels');
+
+    NotificationPreferences::update($this->user, ['billing' => ['inbox' => false]], ['inbox' => false]);
+
+    expect(NotificationPreference::query()->sole()->category)->toBe('*');
+
+    NotificationPreferences::flushState();
+
+    expect(array_column(NotificationPreferences::for($this->user)['categories'], 'key'))
+        ->toBe(['billing', 'comments', 'security', 'product']);
 });
 
 it('answers with the preferences that the frontend tests read', function (): void {

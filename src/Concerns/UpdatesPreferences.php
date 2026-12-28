@@ -23,10 +23,10 @@ trait UpdatesPreferences
      * Save the choices of the given notifiable model, by category and channel, its switches of channels, the
      * frequencies of its categories, and its notification hours.
      *
-     * Locked categories, channels without a switch for every category, categories that may not be received
-     * in a digest, frequencies that the application does not offer, and categories and channels that the
-     * config does not list, are left out, and so are the notification hours while the application does
-     * not offer them. The timezone, such as the one of the user's browser, is saved too. A
+     * Hidden and locked categories, channels without a switch for every category, categories that may not be
+     * received in a digest, frequencies that the application does not offer, and categories and channels
+     * that the config does not list, are left out, and so are the notification hours while the application
+     * does not offer them. The timezone, such as the one of the user's browser, is saved too. A
      * `NotificationPreferencesChanged` event is dispatched with what changed.
      *
      * @param  array<string, array<string, bool>>  $categories
@@ -44,9 +44,10 @@ trait UpdatesPreferences
         ?NotificationHoursChange $notificationHours = null,
     ): void {
         $stored = self::stored($notifiable);
-        $categories = self::categoryChoices($categories);
+        $visibleCategories = self::categoriesFor($notifiable);
+        $categories = self::categoryChoices(array_intersect_key($categories, $visibleCategories));
         $channels = self::channelChoices($channels);
-        $frequencies = self::frequencyChoices($frequencies);
+        $frequencies = self::frequencyChoices(array_intersect_key($frequencies, $visibleCategories));
 
         self::ensureTimezone($timezone);
 

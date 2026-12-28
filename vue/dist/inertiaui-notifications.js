@@ -5213,11 +5213,11 @@ var ol = { class: "sr-only" }, sl = { class: "sr-only" }, cl = {
 					part: "loading"
 				},
 				class: h(Fi)
-			}, null, 8, ["class"]), o("span", ol, O(L("loading")), 1)], 2)) : A(f).length === 0 ? (S(), a("div", {
+			}, null, 8, ["class"]), o("span", ol, O(L("loading")), 1)], 2)) : A(f).length === 0 && !I.value.hasGlobalSwitches && A(m) === null && R.value === null ? (S(), a("div", {
 				key: 2,
 				"data-inbox-preferences-empty": "",
 				class: h(so)
-			}, [T(t.$slots, "empty", {}, () => [o("p", null, O(L("empty")), 1)])], 2)) : (S(), a("div", {
+			}, [T(t.$slots, "empty", {}, () => [o("p", null, O(L("empty")), 1)])], 2)) : A(f).length > 0 || I.value.hasGlobalSwitches ? (S(), a("div", {
 				key: 3,
 				class: h(fo)
 			}, [o("table", { class: h(A(J)(po, s.classes.table)) }, [
@@ -5332,8 +5332,8 @@ var ol = { class: "sr-only" }, sl = { class: "sr-only" }, cl = {
 						value: e.value
 					}, O(e.label), 9, gl))), 128))], 42, hl))], 2)) : i("", !0)
 				], 10, pl))), 128))], 8, dl))), 128))
-			], 2)], 2)),
-			R.value !== null && A(u) !== "error" && A(f).length > 0 ? (S(), a("div", {
+			], 2)], 2)) : i("", !0),
+			R.value !== null && A(u) !== "error" ? (S(), a("div", {
 				key: 4,
 				"data-inbox-push-device": "",
 				"data-state": R.value.state,
@@ -5381,7 +5381,7 @@ var ol = { class: "sr-only" }, sl = { class: "sr-only" }, cl = {
 				class: h(A(J)(Za, Mo)),
 				onClick: (t) => A(P).removeDevice(e.id)
 			}, O(L("pushDeviceRemove")), 11, Sl)], 2))), 128))], 10, xl)], 2)) : i("", !0)], 10, _l)) : i("", !0),
-			A(m) !== null && A(u) !== "error" && A(f).length > 0 ? (S(), a("div", {
+			A(m) !== null && A(u) !== "error" ? (S(), a("div", {
 				key: 5,
 				"data-inbox-preferences-notification-hours": "",
 				class: h(Lo)

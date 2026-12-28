@@ -66,6 +66,12 @@
         "new": "        false\n            || !cfg.has_channel(cat, channel)"
     },
     {
+        "name": "hidden preference categories remain visible and editable",
+        "file": "src/center.rs",
+        "old": ".is_none_or(|categories| categories.iter().any(|category| category == key))",
+        "new": ".is_none_or(|categories| true || categories.iter().any(|category| category == key))"
+    },
+    {
         "name": "digest HTML is not escaped",
         "file": "src/digest.rs",
         "old": ".replace('<', \"&lt;\")",

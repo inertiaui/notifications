@@ -25,7 +25,7 @@ pub const SHARED_PROP: &str = "inertiauiInbox";
 pub const ANNOUNCEMENTS_CHANNEL: &str = "inertiaui.announcements";
 
 /// The application supplies this extension from its authenticated session.
-/// Context and audience membership must be resolved on the server.
+/// Context, audience membership and preference categories must be resolved on the server.
 #[derive(Clone)]
 pub struct Recipient {
     /// The recipient's morph type, such as `user` or `App\Models\User`.
@@ -36,6 +36,9 @@ pub struct Recipient {
     pub context: Option<String>,
     /// The announcement audiences the recipient belongs to.
     pub audiences: Vec<String>,
+    /// The category keys shown in preferences. `None` shows every configured category;
+    /// an empty list shows none. This does not change notification delivery.
+    pub preference_categories: Option<Vec<String>>,
     /// The private broadcast channel. `None` uses the kind, with dots for backslashes,
     /// and the ID, such as `App.Models.User.1`.
     pub broadcast_channel: Option<String>,
@@ -52,6 +55,7 @@ impl std::fmt::Debug for Recipient {
             .field("id", &self.id)
             .field("context", &self.context)
             .field("audiences", &self.audiences)
+            .field("preference_categories", &self.preference_categories)
             .field("broadcast_channel", &self.broadcast_channel)
             .field("locale", &self.locale)
             .finish_non_exhaustive()
@@ -66,6 +70,7 @@ impl Recipient {
             id: id.to_string(),
             context: None,
             audiences: Vec::new(),
+            preference_categories: None,
             broadcast_channel: None,
             locale: None,
             translate: Arc::new(str::to_owned),
@@ -82,6 +87,12 @@ impl Recipient {
         self.broadcast_channel
             .clone()
             .unwrap_or_else(|| format!("{}.{}", self.kind.replace('\\', "."), self.id))
+    }
+
+    pub(crate) fn shows_preference_category(&self, key: &str) -> bool {
+        self.preference_categories
+            .as_ref()
+            .is_none_or(|categories| categories.iter().any(|category| category == key))
     }
 
     fn identity(&self) -> String {

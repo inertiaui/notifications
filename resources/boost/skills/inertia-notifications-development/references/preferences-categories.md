@@ -113,6 +113,64 @@ The component shows each group's categories below a heading with the group's lab
 
 Grouping affects the settings page. Delivery still follows each category’s channel choices.
 
+## Filtering Categories per User
+
+To show only the categories relevant to a user's role or enabled modules, you may filter their preference categories. Hidden categories and groups without visible categories are left out of the preferences response.
+
+In Laravel PHP, register a `categoriesUsing` callback in your service provider's `boot` method. In Laravel Rust and Laravel Go, select the category keys in the user model's inbox route:
+
+**Laravel PHP**
+
+```php
+use App\Models\User;
+use Illuminate\Support\Arr;
+use InertiaUI\Notifications\NotificationPreferences;
+
+// In the boot() method of your AppServiceProvider.
+NotificationPreferences::categoriesUsing(function (User $user, array $categories): array {
+    if ($user->is_admin) {
+        return $categories;
+    }
+
+    return Arr::only($categories, ['comments', 'security']);
+});
+```
+
+**Laravel Rust**
+
+```rust
+// In the authenticated user's Receives<Inbox>::route implementation.
+let route = InboxRoute::for_model(self);
+
+Some(if self.is_admin {
+    route
+} else {
+    route.preference_categories(["comments", "security"])
+})
+```
+
+```go
+// Laravel Go
+// models/user.go
+func (u User) InboxRoute() notifications.Route {
+	var route notifications.Route
+	if !u.IsAdmin {
+		route.PreferenceCategories = []string{"comments", "security"}
+	}
+
+	return route
+}
+```
+
+The PHP callback receives the normalized categories keyed by their configured names. It selects which keys remain visible; the configured definitions and display order stay unchanged. Register the callback outside your configuration file so `config:cache` continues to work.
+
+Every configured category remains visible without a filter. An empty PHP result, an empty Rust category list, or a non-nil empty Go slice hides every category. Rust's `None` and Go's `nil` leave the list unfiltered. Unknown keys are ignored. To remove the PHP callback, pass `null` to `NotificationPreferences::categoriesUsing`.
+
+The same filter applies to the built-in endpoints and backend preference updates. Updates to hidden category switches and digest frequencies are ignored. Saved choices stay in place and appear again once the category becomes visible. Global channel switches, notification hours and pauses remain available.
+
+> [!WARNING] Preference visibility and delivery
+> Filtering controls which preferences a user may view and change. It does not authorize notification delivery. Your application should still send each category only to its intended recipients. Saved preferences, opt-in defaults, locked categories and digest frequencies continue to apply to hidden categories.
+
 ## Turning Off a Channel
 
 Users may also turn a channel off for every category at once, such as all email. The component shows these switches in an **All notifications** row above the categories.

@@ -44,7 +44,7 @@ defineSlots<{
     group?(props: { group: PreferenceGroup }): unknown
     /** Replaces the label of each channel's column. */
     channel?(props: { channel: PreferenceChannel }): unknown
-    /** Replaces the text shown when there are no categories. */
+    /** Replaces the text shown when there are no categories or global controls. */
     empty?(): unknown
 }>()
 
@@ -142,12 +142,16 @@ const changeTime = (day: PreferenceWeekday, index: number, field: 'start' | 'end
             <Icon name="spinner" :context="{ component: 'NotificationPreferences', part: 'loading' }" :class="styles.spinnerClass" />
             <span class="sr-only">{{ t('loading') }}</span>
         </div>
-        <div v-else-if="categories.length === 0" data-inbox-preferences-empty :class="styles.stateClass">
+        <div
+            v-else-if="categories.length === 0 && !table.hasGlobalSwitches && notificationHours === null && pushDevice === null"
+            data-inbox-preferences-empty
+            :class="styles.stateClass"
+        >
             <slot name="empty">
                 <p>{{ t('empty') }}</p>
             </slot>
         </div>
-        <div v-else :class="styles.preferencesTableScrollClass">
+        <div v-else-if="categories.length > 0 || table.hasGlobalSwitches" :class="styles.preferencesTableScrollClass">
             <table :class="cn(styles.preferencesTableClass, props.classes.table)">
                 <caption class="sr-only">
                     {{ t('title') }}
@@ -245,7 +249,7 @@ const changeTime = (day: PreferenceWeekday, index: number, field: 'start' | 'end
             </table>
         </div>
         <div
-            v-if="pushDevice !== null && status !== 'error' && categories.length > 0"
+            v-if="pushDevice !== null && status !== 'error'"
             data-inbox-push-device
             :data-state="pushDevice.state"
             :aria-busy="pushDevice.state === 'busy' ? 'true' : undefined"
@@ -298,7 +302,7 @@ const changeTime = (day: PreferenceWeekday, index: number, field: 'start' | 'end
             </div>
         </div>
         <div
-            v-if="notificationHours !== null && status !== 'error' && categories.length > 0"
+            v-if="notificationHours !== null && status !== 'error'"
             data-inbox-preferences-notification-hours
             :class="styles.preferencesNotificationHoursClass"
         >

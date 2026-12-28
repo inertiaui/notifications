@@ -2,6 +2,8 @@
 
 namespace InertiaUI\Notifications\Concerns;
 
+use Closure;
+use Illuminate\Database\Eloquent\Model;
 use InertiaUI\Notifications\Channels\InboxChannel;
 use InertiaUI\Notifications\Push;
 
@@ -10,6 +12,23 @@ use InertiaUI\Notifications\Push;
  */
 trait DefinesPreferenceCategories
 {
+    /**
+     * The callback that filters the preference categories of a notifiable model.
+     *
+     * @var (Closure(Model, array<string, array<string, mixed>>): array<string, array<string, mixed>>)|null
+     */
+    protected static ?Closure $categoriesResolver = null;
+
+    /**
+     * Set the callback that filters the configured categories a notifiable model may view and update.
+     *
+     * @param  (Closure(Model, array<string, array<string, mixed>>): array<string, array<string, mixed>>)|null  $callback
+     */
+    public static function categoriesUsing(?Closure $callback): void
+    {
+        static::$categoriesResolver = $callback;
+    }
+
     /**
      * Get the channels that users choose from, by key.
      *
@@ -156,6 +175,30 @@ trait DefinesPreferenceCategories
         $key = collect(self::channels())->search(fn (array $config): bool => in_array($channel, $config['via'], true));
 
         return $key === false ? null : $key;
+    }
+
+    /**
+     * Get the configured categories that the notifiable model may view and update, in their configured order.
+     *
+     * @return array<string, array{
+     *     label: string,
+     *     description: string|null,
+     *     group: string|null,
+     *     locked: bool,
+     *     opt_in: bool,
+     *     digest: bool,
+     *     channels: list<string>,
+     * }>
+     */
+    protected static function categoriesFor(Model $notifiable): array
+    {
+        $categories = self::categories();
+
+        if (! static::$categoriesResolver instanceof Closure) {
+            return $categories;
+        }
+
+        return array_intersect_key($categories, (static::$categoriesResolver)($notifiable, $categories));
     }
 
     /**

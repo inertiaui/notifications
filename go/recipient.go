@@ -28,13 +28,18 @@ type Route struct {
 	Context string
 	// Audiences are the announcement audiences the user belongs to.
 	Audiences []string
+	// PreferenceCategories are the configured categories the user may see and change on their
+	// settings page. Nil offers every category; an empty, non-nil slice offers none. This doesn't
+	// change delivery or the user's saved choices for hidden categories.
+	PreferenceCategories []string
 }
 
-// recipient is who receives notifications: a user, with the context and audiences of its Route.
+// recipient is who receives notifications: a user, with the settings of its Route.
 type recipient struct {
-	kind, id  string
-	context   string
-	audiences []string
+	kind, id             string
+	context              string
+	audiences            []string
+	preferenceCategories []string
 }
 
 // owner returns the key of the recipient's notifications, the JSON array ["kind","id"].

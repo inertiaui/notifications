@@ -897,7 +897,7 @@ export declare interface NotificationPreferencesProps {
     renderGroup?: (group: PreferenceGroup) => ReactNode;
     /** Replaces the label of each channel's column. */
     renderChannel?: (channel: PreferenceChannel) => ReactNode;
-    /** Replaces the text shown when there are no categories. */
+    /** Replaces the text shown when there are no categories or global controls. */
     renderEmpty?: () => ReactNode;
 }
 
